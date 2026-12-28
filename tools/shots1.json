@@ -1,0 +1,10 @@
+[
+  {
+    "out": "/tmp/chase.png",
+    "js": "__GAME.debugTeleport(0.985,0,0); const c=__GAME.car; __GAME.camera.position.set(c.pos.x-Math.sin(c.yaw)*6.8, c.pos.y+2.45, c.pos.z-Math.cos(c.yaw)*6.8); __GAME.camera.lookAt(c.pos.x+Math.sin(c.yaw)*4.8, c.pos.y+1.05, c.pos.z+Math.cos(c.yaw)*4.8); __GAME.camera.fov=55; __GAME.camera.updateProjectionMatrix(); __GAME.debugRender();"
+  },
+  {
+    "out": "/tmp/title.png",
+    "js": "document.getElementById('ui').style.display='block'; document.getElementById('title').classList.remove('hidden'); __GAME.state='title'; __GAME.freeze=false; setTimeout(()=>{__GAME.freeze=true; __GAME.debugRender();}, 500);"
+  }
+]

@@ -1,0 +1,43 @@
+{
+  "name": "nocna-poczta",
+  "version": "1.0.0",
+  "description": "Nocna Poczta — a cozy 3D winter delivery game built with Three.js. PL/EN.",
+  "author": "Dread Thorn Studio",
+  "license": "MIT",
+  "private": false,
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Holofernes79/nocna-poczta.git"
+  },
+  "homepage": "https://github.com/Holofernes79/nocna-poczta#readme",
+  "bugs": {
+    "url": "https://github.com/Holofernes79/nocna-poczta/issues"
+  },
+  "keywords": [
+    "threejs",
+    "webgl",
+    "game",
+    "winter",
+    "driving",
+    "browser-game",
+    "cozy",
+    "polish"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "single": "node tools/make_single.mjs"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^25.19.0",
+    "vite": "^8.4.6"
+  }
+}

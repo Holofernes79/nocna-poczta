@@ -1,0 +1,11 @@
+node_modules/
+dist/
+eksport/
+reference images/
+.DS_Store
+*.log
+.env
+.env.*
+!.env.example
+models/fiat125p/*.blend1
+models/fiat125p/*.blend2

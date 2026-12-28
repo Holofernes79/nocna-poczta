@@ -1,0 +1,11 @@
+import puppeteer from 'puppeteer-core';
+const browser = await puppeteer.connect({ browserURL: 'http://127.0.0.1:9222', defaultViewport: null });
+const pages = (await browser.pages()).filter(p=>p.url().startsWith('http'));
+console.log(pages.map(p=>p.url()));
+const page = pages[0];
+console.log('url', await page.url());
+console.log(await page.evaluate(() => ({ game: typeof window.__GAME, ready: window.__GAME && window.__GAME.ready, state: window.__GAME && window.__GAME.state, err: window.__ERRORS })));
+await new Promise(r=>setTimeout(r,3000));
+console.log(await page.evaluate(() => ({ game: typeof window.__GAME, ready: window.__GAME && window.__GAME.ready, state: window.__GAME && window.__GAME.state })));
+await page.screenshot({path:'/tmp/probe.png'});
+await browser.disconnect();
