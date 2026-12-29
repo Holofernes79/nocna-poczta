@@ -130,6 +130,8 @@ export function buildWorld(renderer, scene) {
     pointPool.push(l);
   }
 
+  let lightBudget = pointPool.length;
+
   // window halos (one draw call)
   const halos = new GlowPoints(housePack.haloPoints, materials.glowTex, 0xffb066, 0.9);
   halos.uniforms.uOpacity.value = 0.22;
@@ -233,6 +235,18 @@ export function buildWorld(renderer, scene) {
     skyGroup, skyMat, starMat, moon, hemi, ambient,
     pointPool, anchors, halos, smoke, colliders, start,
     housePack, propsPak, pennants,
+    // Regulator wydajności (src/perf.js): mniej świateł punktowych = mniej kosztowny
+    // shader i krótszy czas klatki na słabych GPU (np. Firefox na Intel UHD).
+    setLightBudget(n) {
+      lightBudget = Math.max(0, Math.min(pointPool.length, n | 0));
+      for (let i = 0; i < pointPool.length; i++) pointPool[i].visible = i < lightBudget;
+    },
+    getLightBudget() { return lightBudget; },
+    setShadowSize(px) {
+      if (moon.shadow.mapSize.x === px) return;
+      moon.shadow.mapSize.set(px, px);
+      if (moon.shadow.map) { moon.shadow.map.dispose(); moon.shadow.map = null; }
+    },
     updateWarmLights(carPos, strength = 1) {
       // assign the pool to the closest warm sources
       const scored = [];
@@ -241,9 +255,10 @@ export function buildWorld(renderer, scene) {
         if (d2 < 60 * 60) scored.push({ a, d2 });
       }
       scored.sort((p, q) => p.d2 - q.d2);
+      const active = Math.min(lightBudget, pointPool.length);
       for (let i = 0; i < pointPool.length; i++) {
         const l = pointPool[i];
-        if (i < scored.length) {
+        if (i < active && i < scored.length) {
           const { a } = scored[i];
           l.position.set(a.x, a.y, a.z);
           l.distance = a.radius || 16;

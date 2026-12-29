@@ -155,3 +155,12 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:9px;height
   #parcels{font-size:9px}
   .title-controls{max-width:280px;margin-left:auto;margin-right:auto;line-height:2}
 }
+
+/* Ekran awaryjny — gra otwierana wprost z pliku (file://) nie może „umrzeć” po cichu. */
+.fatal{position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;padding:32px;background:radial-gradient(70% 60% at 50% 40%,rgba(14,22,36,.96),rgba(4,7,12,.99))}
+.fatal[hidden]{display:none}
+.fatal-box{max-width:560px;text-align:center}
+.fatal-box h2{font-family:var(--serif);font-weight:500;font-size:clamp(26px,3.4vw,40px);margin:0 0 14px;color:#f6f2ea}
+.fatal-box p{font-size:13px;line-height:1.65;color:var(--muted);margin:0 0 10px}
+.fatal-box .fatal-sub{font-size:11px;color:var(--faint);letter-spacing:.02em}
+.fatal-box pre{margin:16px 0 0;font-size:10px;line-height:1.5;color:rgba(255,196,124,.72);white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,Consolas,monospace}

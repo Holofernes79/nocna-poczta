@@ -16,6 +16,10 @@
   <img alt="WebGL 2" src="https://img.shields.io/badge/WebGL-2-5588aa">
 </p>
 
+## Zagraj online
+
+▶ **https://holofernes79.github.io/nocna-poczta/** — wersja przeglądarkowa, bez instalacji (GitHub Pages).
+
 Krótka, stylizowana gra 3D o rozwożeniu paczek w górskiej wiosce. Noc, śnieg, ciepłe okna i mały Fiat 125p Kombi. Bez pośpiechu, bez walki, bez licznika czasu — tylko ty, droga i osiem adresów.
 
 **Night Mail** is a short, stylised winter driving game: deliver eight parcels through a snowy mountain village, follow the green arrow and enjoy the quiet. No timer, no combat — just the road, warm windows and a little Fiat 125p estate.
@@ -54,9 +58,31 @@ Krótka, stylizowana gra 3D o rozwożeniu paczek w górskiej wiosce. Noc, śnieg
 | `Space` | hamulec ręczny |
 | `C` | zmiana kamery |
 | `M` | dźwięk włącz / wyłącz |
+| `F` | licznik FPS (pokazuje poziom wydajności, dpr, liczbę świateł) |
 | `Esc` | pauza |
 
 ## Uruchomienie
+
+### Bez serwera — dwuklik na pliku
+
+Najprościej: weź `eksport/Nocna-Poczta.html` i otwórz go podwójnym kliknięciem. Jeden plik, ~3 MB, bez internetu, bez Node, bez instalacji — wszystko (kod, model auta, czcionki) jest w środku.
+
+```bash
+npm run paczka          # = vite build + node tools/make_single.mjs
+```
+
+Build `dist/` **nie** zadziała z pliku (`file://`) — przeglądarki blokują zewnętrzne moduły ES z dysku. Dlatego skrypt pakujący wstrzykuje bundel jako zwykły `<script>` na końcu `<body>`, a `vite.config.js` ustawia `base: './'` dla ścieżek względnych. Jeśli gra mimo to nie wstanie, zamiast pustego ekranu pokaże się ekran z przyczyną (brak WebGL 2, błąd skryptu, zablokowany moduł).
+
+### Wydajność (Firefox vs Chrome)
+
+Firefox na tym samym GPU wypada wyraźnie słabiej niż Chrome, więc gra ma **regulator wydajności** (`src/perf.js`): mierzy realny czas klatki i sam dobiera rozdzielczość renderowania (1,5 → 1,25 → 1,0 → 0,85 → 0,72), liczbę świateł punktowych (9 → 6 → 4), rozmiar mapy cieni (2048 → 1024) oraz bloom/SMAA. Poziom zmienia się co ~1,5 s w dół i co ~4,5 s w górę, gdy klatki są szybkie.
+
+- Firefox startuje na poziomie `mid` (dpr 1,0, bez SMAA), Chrome/Edge na `max`.
+- W pauzie (Esc) przyciski **Płynna / Ostra** przypinają poziom na stałe i wyłączają automat.
+- `F` pokazuje licznik: `58 fps · dpr 1.25 · high · świateł 9 · cień 2048`.
+- Wymuszenie z adresu: `?quality=low` albo `?dpr=0.85`.
+
+### Serwer deweloperski
 
 ```bash
 npm install

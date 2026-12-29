@@ -10,7 +10,7 @@
     "type": "git",
     "url": "git+https://github.com/Holofernes79/nocna-poczta.git"
   },
-  "homepage": "https://github.com/Holofernes79/nocna-poczta#readme",
+  "homepage": "https://holofernes79.github.io/nocna-poczta/",
   "bugs": {
     "url": "https://github.com/Holofernes79/nocna-poczta/issues"
   },
@@ -31,7 +31,8 @@
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "single": "node tools/make_single.mjs"
+    "single": "node tools/make_single.mjs",
+    "paczka": "vite build && node tools/make_single.mjs"
   },
   "dependencies": {
     "three": "^0.188.0"

@@ -10,6 +10,7 @@ import { SkidMarks } from './fx/skid.js';
 import { DeliveryBeacon } from './world/beacon.js';
 import { damp, clamp, wrap, smoothstep, mulberry32 } from './util/math.js';
 import { MOON_DIR } from './world/sky.js';
+import { PERF_LEVELS, PerfGovernor } from './perf.js';
 
 const params = new URLSearchParams(location.search);
 
@@ -33,7 +34,16 @@ export class Game {
     this.nextTarget = 0;
     this.drivingTime = 0;
     this.quality = params.get('quality') || 'high';
-    this.dpr = parseFloat(params.get('dpr') || '') || (this.quality === 'high' ? Math.min(window.devicePixelRatio || 1, 1.5) : 1);
+    // Firefox na tym samym GPU jest wyraźnie wolniejszy od Chrome, więc startuje
+    // niżej, a regulator (src/perf.js) podnosi poziom, jeśli klatki są szybkie.
+    this.isFirefox = /firefox/i.test(navigator.userAgent || '');
+    this.manualQuality = params.has('quality');
+    const startLevel = this.manualQuality
+      ? (this.quality === 'high' ? 0 : 3)
+      : (this.isFirefox ? 2 : 0);
+    this.perf = new PerfGovernor({ level: startLevel });
+    this.perfLevel = this.perf.level;
+    this.dpr = parseFloat(params.get('dpr') || '') || this.effectiveDpr(this.perfLevel);
 
     this.canvas = document.getElementById('scene');
     this.renderer = new THREE.WebGLRenderer({
@@ -262,13 +272,61 @@ export class Game {
     }
   }
 
+  // ---- regulacja wydajności -------------------------------------------------
+  effectiveDpr(level) {
+    const cap = PERF_LEVELS[level].dpr;
+    const native = window.devicePixelRatio || 1;
+    // cap to górna granica; powyżej natywnej nie ma sensu, poniżej 1 renderujemy taniej.
+    return Math.min(cap, Math.max(1, native));
+  }
+
+  applyPerfLevel(level) {
+    const L = PERF_LEVELS[Math.max(0, Math.min(PERF_LEVELS.length - 1, level))];
+    this.perfLevel = PERF_LEVELS.indexOf(L);
+    this.dpr = this.effectiveDpr(this.perfLevel);
+    this.renderer.setPixelRatio(this.dpr);
+    if (this.post) {
+      this.post.setQuality(L.bloom ? 'high' : 'low');
+      this.post.bloom.enabled = L.bloom;
+      this.post.smaa.enabled = L.smaa;
+    }
+    if (this.world) {
+      if (this.world.setLightBudget) this.world.setLightBudget(L.lights);
+      if (this.world.setShadowSize) this.world.setShadowSize(L.shadow);
+    }
+    this.renderer.shadowMap.enabled = L.shadow > 0;
+    this.onResize();
+    return L;
+  }
+
   setQuality(q) {
     this.quality = q;
-    this.dpr = q === 'high' ? Math.min(window.devicePixelRatio || 1, 1.5) : 1;
-    this.renderer.setPixelRatio(this.dpr);
-    this.post.setQuality(q);
+    const target = q === 'high' ? 0 : 3;   // "Ostra" = pełny poziom, "Płynna" = poziom 3
+    this.perf.setMin(q === 'high' ? 0 : 3);
+    this.applyPerfLevel(this.perf.pin(target));
     this.ui.setQualityButtons(q);
-    this.onResize();
+  }
+
+  // ---- licznik FPS (klawisz F) ----------------------------------------------
+  toggleFps() {
+    if (!this.fpsEl) {
+      const d = document.createElement('div');
+      d.id = 'fps';
+      d.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:20;padding:4px 8px;border-radius:3px;'
+        + 'background:rgba(6,10,18,.72);color:#bcd3f5;font:11px/1.4 ui-monospace,Consolas,monospace;'
+        + 'letter-spacing:.04em;pointer-events:none;display:none';
+      document.body.appendChild(d);
+      this.fpsEl = d;
+    }
+    this.fpsOn = !this.fpsOn;
+    this.fpsEl.style.display = this.fpsOn ? 'block' : 'none';
+  }
+
+  updateFpsHud() {
+    if (!this.fpsOn || !this.fpsEl) return;
+    const L = PERF_LEVELS[this.perfLevel];
+    this.fpsEl.textContent = `${Math.round(this.perf.fps || 0)} fps · dpr ${this.dpr.toFixed(2)} · ${L.name}`
+      + ` · świateł ${L.lights} · cień ${L.shadow}${this.perf.auto ? '' : ' · ręcznie'}`;
   }
 
   onResize() {
@@ -320,6 +378,9 @@ export class Game {
         this.audio.resume();
         this.audio.setMuted(!this.audio.muted);
         this.ui.toast(this.audio.muted ? this.ui.t('toast.muted') : this.ui.t('toast.unmuted'), 1600);
+      }
+      if (e.code === 'KeyF') {
+        this.toggleFps();
       }
       if (e.code === 'KeyC' && this.state === 'playing') {
         this.cameraMode = (this.cameraMode + 1) % 3;
@@ -798,7 +859,12 @@ export class Game {
       return;
     }
     this.stepSim(dt);
+    if (now) {
+      const r = this.perf.sample(dt);
+      if (r.changed) this.applyPerfLevel(r.level);
+    }
     this.post.render(this.time);
+    this.updateFpsHud();
   }
 
   stepSim(dt) {
