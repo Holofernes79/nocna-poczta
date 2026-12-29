@@ -3,7 +3,7 @@
 **Cel:** podnieść Nocną Pocztę z „ładnej gry przeglądarkowej" do poziomu odczuciowego −34° Endless Rally: kamera z kabiny, mgła i światło jako warstwa filmowa, dźwięk silnika i opon, dopracowane kombi z napisem POCZTA i paczkami na dachu.
 
 **Punkt odniesienia:** https://imperatoranton.itch.io/minus-34 — bierzemy metodę, nie assety.
-**Moodboard:** `docs/ref/moodboard.html` (referencje + paleta + zasady).
+**Moodboard:** `docs/ref/moodboard-links.html` (wersja w repo, kadry podlinkowane do oryginału). Wersja offline z obrazami w środku oraz PDF są w pakiecie `eksport/Nocna-Poczta-2.0-dokumenty.zip`.
 
 **Zasada nadrzędna:** nie przepisujemy działających modułów. Każda faza dokłada warstwę i musi zostawić grę uruchamialną z pliku (`npm run paczka` → `eksport/Nocna-Poczta.html`).
 

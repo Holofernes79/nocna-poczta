@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Nocna Poczta 2.0 — moodboard</title>
+<style>
+  :root{
+    --bg:#070b12; --panel:#0d1420; --line:rgba(170,196,230,.14);
+    --ink:#e9f0fb; --muted:#8ea2bb; --warm:#ffb066; --red:#e8452f; --snow:#f6ecd8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 "Inter",system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+  .wrap{max-width:1180px;margin:0 auto;padding:40px 28px 80px}
+  header{border-bottom:1px solid var(--line);padding-bottom:22px;margin-bottom:34px}
+  h1{font:500 40px/1.1 "Cormorant Garamond",Georgia,serif;margin:0 0 10px}
+  .kicker{font-size:10px;letter-spacing:.32em;text-transform:uppercase;color:var(--warm);margin-bottom:14px}
+  .sub{color:var(--muted);max-width:760px}
+  h2{font:400 22px/1.3 "Cormorant Garamond",Georgia,serif;margin:44px 0 6px}
+  .h2note{color:var(--muted);font-size:12px;margin:0 0 18px}
+  .grid{display:grid;gap:18px}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+  figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  figure img{display:block;width:100%;height:220px;object-fit:cover}
+  figcaption{padding:12px 14px;font-size:12px;color:var(--muted)}
+  figcaption b{display:block;color:var(--ink);font-weight:600;margin-bottom:4px;font-size:13px}
+  .tag{display:inline-block;font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--warm);border:1px solid rgba(255,176,102,.35);border-radius:2px;padding:2px 7px;margin-bottom:8px}
+  .pal{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:14px}
+  .sw{border:1px solid var(--line);border-radius:4px;overflow:hidden}
+  .sw i{display:block;height:76px}
+  .sw span{display:block;padding:8px 9px;font:11px/1.35 ui-monospace,Consolas,monospace;color:var(--muted)}
+  .rules{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-top:10px}
+  .rule{background:var(--panel);border:1px solid var(--line);border-left:2px solid var(--warm);border-radius:4px;padding:14px 16px}
+  .rule b{display:block;margin-bottom:5px}
+  .rule span{color:var(--muted);font-size:12.5px}
+  table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12.5px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:600;font-size:10px;letter-spacing:.14em;text-transform:uppercase}
+  a{color:var(--warm);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .note{margin-top:34px;padding:14px 16px;border:1px solid rgba(255,176,102,.22);background:rgba(255,176,102,.05);border-radius:4px;color:var(--muted);font-size:12px}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:760px){.split{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="kicker">Nocna Poczta 2.0 — moodboard</div>
+  <h1>Zimna noc, ciepła kabina</h1>
+  <p class="sub">Punkt odniesienia: <b>−34° Endless Rally</b> (imperatoranton, itch.io). Nie kopiujemy assetów — bierzemy <b>metodę</b>: jedna decyzja artystyczna, diegetyczny interfejs, mgła i światło jako warstwa filmowa, dźwięk jako połowa wrażenia.</p>
+</header>
+
+<h2>1. Referencje: co dokładnie bierzemy</h2>
+<p class="h2note">Kadry autora gry −34° podlinkowane do oryginału (hotlink, bez kopii w repozytorium). Prawa należą do autora gry — materiał wyłącznie referencyjny.</p>
+<div class="grid g3">
+  <figure>
+    <img src="https://img.itch.zone/aW1hZ2UvNTY4OTg3Mi8zNDM5MTI2NS5qcGc=/original/jy%2BTor.jpg" alt="−34° — widok z kabiny, zegary">
+    <figcaption><span class="tag">kabina</span><small style="display:block;color:#6e8199;font-size:10px;margin-bottom:6px">źródło: imperatoranton.itch.io/minus-34</small><b>Deska rozdzielcza jako HUD</b>Bursztynowe zegary to jedyny „interfejs". Kamera na wysokości oczu, wnętrze w mroku, światło tylko z przyrządów i z zewnątrz.</figcaption>
+  </figure>
+  <figure>
+    <img src="https://img.itch.zone/aW1hZ2UvNTY4OTg3Mi8zNDM5MTI3OC5qcGc=/original/BleXqc.jpg" alt="−34° — zamieć, tunel światła">
+    <figcaption><span class="tag">światło</span><b>Tunel światła w zamieci</b>Reflektory wycinają stożek w gęstej mgle; wszystko poza nim gaśnie. Mgła + bloom, nie liczba trójkątów.</figcaption>
+  </figure>
+  <figure>
+    <img src="https://img.itch.zone/aW1hZ2UvNTY4OTg3Mi8zNDM5MTYxOC5wbmc=/original/rZ9nw2.png" alt="−34° — dodatkowy kadr">
+    <figcaption><span class="tag">nastrój</span><b>Zimno na zewnątrz, ciepło w środku</b>Jeden kontrast rządzi całą paletą: grafitowo-błękitne tło, dwa akcenty — bursztyn i czerwień.</figcaption>
+  </figure>
+</div>
+
+<h2>2. Paleta</h2>
+<p class="h2note">Wyciągnięta z referencji; te same wartości wchodzą do shaderów, mgły i UI.</p>
+<div class="pal">
+  <div class="sw"><i style="background:#070b12"></i><span>#070b12<br>niebo / tło</span></div>
+  <div class="sw"><i style="background:#16212e"></i><span>#16212e<br>cień śniegu</span></div>
+  <div class="sw"><i style="background:#2b3a4d"></i><span>#2b3a4d<br>połysk lodu</span></div>
+  <div class="sw"><i style="background:#7f93ab"></i><span>#7f93ab<br>mgła</span></div>
+  <div class="sw"><i style="background:#cdd9e8"></i><span>#cdd9e8<br>śnieg w cieniu</span></div>
+  <div class="sw"><i style="background:#f6ecd8"></i><span>#f6ecd8<br>śnieg w świetle</span></div>
+  <div class="sw"><i style="background:#ffb066"></i><span>#ffb066<br>okna / reflektory</span></div>
+  <div class="sw"><i style="background:#e8452f"></i><span>#e8452f<br>zegary / znaki</span></div>
+</div>
+
+<h2>3. Pięć zasad, po których poznasz, że to działa</h2>
+<div class="rules">
+  <div class="rule"><b>Jedno źródło światła na kadr</b><span>Reflektory albo latarnia. Reszta gaśnie w mgle. Więcej świateł = mniej nastroju, nie więcej.</span></div>
+  <div class="rule"><b>Interfejs w świecie</b><span>Prędkość z zegarów, cel z drogi. Ekranowe paski tylko wtedy, gdy gracz musi coś zawczasu wiedzieć.</span></div>
+  <div class="rule"><b>Szyba jako filtr</b><span>Płatki i krople na szybie, nie tylko w powietrzu. Warstwa przed kamerą kupuje realizm taniej niż geometria.</span></div>
+  <div class="rule"><b>Dźwięk przed teksturą</b><span>Silnik, opony na śniegu, wycieraczki, muzyka z radia. Cicha scena jest martwa niezależnie od grafiki.</span></div>
+  <div class="rule"><b>Feel przed modelem</b><span>Masa, przenoszenie ciężaru, hamulec ręczny. Gracze piszą o fizyce, nie o polach trójkątów.</span></div>
+</div>
+
+<h2>4. Punkt startowy: co już mamy</h2>
+<p class="h2note">Obecna Nocna Poczta — dobre mięso: kombi z paczkami na dachu, droga, wioska, śnieg. Brakuje kabiny, szyby, mgły i dźwięku.</p>
+<div class="split">
+  <figure><img src="../village.jpg" alt="Nocna Poczta — wieś nocą"><figcaption><b>Mamy</b>ciepłe okna, girlandy, śnieg na dachach, kombi z ładunkiem.</figcaption></figure>
+  <figure><img src="../beams.jpg" alt="Nocna Poczta — stożki świateł"><figcaption><b>Mamy</b>dwa osobne stożki reflektora — to już fundament „tunelu światła".</figcaption></figure>
+</div>
+
+<h2>5. Auto: duży Fiat kombi — co znalezłem</h2>
+<p class="h2note">Sprawdzone 2026-12-29. Sedanów 125p jest kilka na wolnych licencjach, ale <b>kombi</b> — nie ma ani jednego darmowego z licencją, którą można wpuścić do gry.</p>
+<table>
+  <tr><th>Model</th><th>Format / licencja</th><th>Kombi?</th><th>Ocena</th></tr>
+  <tr><td><a href="https://sketchfab.com/3d-models/fiat-125p-01de3a195d6349519d84e472208c9e5e">Fiat 125p — miechh</a></td><td>GLB/FBX, CC BY 4.0, 82,3k tri</td><td>nie (sedan)</td><td>Najsensowniejszy darmowy punkt wyjścia</td></tr>
+  <tr><td><a href="https://sketchfab.com/3d-models/polski-fiat-125p-passenger-car-dbb23e029fec4a42aa92ebca647ba7ed">Polski Fiat 125p — Muzeum MIT Kraków</a></td><td>glTF, CC BY, 562k tri</td><td>nie (sedan MR75)</td><td>Za ciężki na grę (562k), dobry do referencji proporcji</td></tr>
+  <tr><td><a href="https://sketchfab.com/3d-models/psx-fiat-125p-ec8b20f30c7e4b54be279bc31c2c395f">PSX Fiat 125p</a></td><td>CC BY, 8,7k tri</td><td>nie</td><td>Styl PSX, nie pasuje do reszty sceny</td></tr>
+  <tr><td><a href="https://www.cgtrader.com/free-3d-models/car/car/fiat-125p-lookalike">Fiat 125p lookalike — CGTrader</a></td><td>.blend/.obj, tylko non-commercial, &lt;4k tri</td><td>nie</td><td>Licencja nie pozwala na grę publiczną</td></tr>
+  <tr><td><a href="https://www.artstation.com/artwork/qk51N">Polski Fiat 125p Kombi (Racer Game)</a></td><td>portfolio, brak licencji</td><td>tak</td><td>Nie do użycia — trzeba by kupić/uzgodnić z autorem</td></tr>
+  <tr><td><b>Nasz model proceduralny</b> <code>models/fiat125p/</code></td><td>Blender + GLB, nasz, CC BY 4.0</td><td><b>tak</b></td><td>Mamy kontrole nad UV drzwi (napis POCZTA), paką na dachu i kolorem</td></tr>
+</table>
+<div class="note"><b>Wniosek:</b> nie ma czego pobrać — jest co ulepszyć. Nasze kombi już ma osobny materiał <code>decal</code> na drzwi i paczki na dachu, więc napis „POCZTA" i ładunek to kwestia tekstury i kilku brył w Blenderze, nie licencji. Opcja zapasowa: zlecić/kupić kombi (ArtStation, CGTrader) albo przerobić tył sedana 125p (miechh, CC BY) — ale to więcej pracy niż dopracowanie własnego modelu.</div>
+
+</div>
+</body>
+</html>
