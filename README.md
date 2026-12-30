@@ -20,9 +20,9 @@
 
 ▶ **https://holofernes79.github.io/nocna-poczta/** — wersja przeglądarkowa, bez instalacji (GitHub Pages).
 
-Krótka, stylizowana gra 3D o rozwożeniu paczek w górskiej wiosce. Noc, śnieg, ciepłe okna i mały Fiat 125p Kombi. Bez pośpiechu, bez walki, bez licznika czasu — tylko ty, droga i osiem adresów.
+Krótka, stylizowana gra 3D o rozwożeniu paczek w górskiej wiosce. Noc, śnieg, ciepłe okna i mały Fiat 125p. Bez pośpiechu, bez walki, bez licznika czasu — tylko ty, droga i osiem adresów.
 
-**Night Mail** is a short, stylised winter driving game: deliver eight parcels through a snowy mountain village, follow the green arrow and enjoy the quiet. No timer, no combat — just the road, warm windows and a little Fiat 125p estate.
+**Night Mail** is a short, stylised winter driving game: deliver eight parcels through a snowy mountain village, follow the green arrow and enjoy the quiet. No timer, no combat — just the road, warm windows and a little Fiat 125p.
 
 ## Zrzuty ekranu
 
@@ -42,7 +42,7 @@ Krótka, stylizowana gra 3D o rozwożeniu paczek w górskiej wiosce. Noc, śnieg
 - **Osiem dostaw** w górskiej wiosce — chaty, kościół, staw, zagroda.
 - **Zielona strzałka** z pierścieniem i wiązką; opada z góry na skrzynkę i wskazuje miejsce dostawy.
 - **Minimapa** z trasą, ośmioma numerami, bieżącym celem i linią do celu.
-- **Fiat 125p Kombi** — model proceduralny z Blendera, światła mijania, stopu, cofania, kierunkowskazy, pakiety na dachu.
+- **Fiat 125p** — model z Sketchfab (miechh, CC BY 4.0) z kołami z modelu proceduralnego, światła mijania, stopu, cofania, kierunkowskazy.
 - **Fizyka**: napęd na tylną oś, skręt do 37,8°, ręczny zarzucający tyłem, cofanie z obrotem kamery o 180°.
 - **Ślady na śniegu**, animowane proporczyki, dym z kominów, padający śnieg, ciepłe światła okien.
 - **PL/EN** — cały interfejs i nazwy domów w dwóch językach.
@@ -113,7 +113,7 @@ src/
   game.js      pętla gry i kamera
   main.js      wejście
 public/
-  models/      fiat125p_kombi.glb
+  models/      fiat125p_scene.glb
   fonts/       Inter i Cormorant Garamond (OFL)
 models/fiat125p/   źródło modelu: Blender, skrypty, tekstury, rendery
 tools/             skrypty weryfikacji i eksportu (mapa, fizyka, single-file)
@@ -122,9 +122,16 @@ docs/              zrzuty ekranu do README
 
 ## Model auta
 
-Fiat 125p Kombi został zbudowany **proceduralnie** w Blenderze 5.3 skryptem `models/fiat125p/build_fiat125p.py` według wymiarów katalogowych FSO 125p Kombi. Źródło (`.blend`, skrypty, tekstury, rendery) jest w repozytorium w `models/fiat125p/`.
+Fiat 125p pochodzi z modelu **miechh** opublikowanego na Sketchfab
+([Fiat 125p](https://sketchfab.com/3d-models/fiat-125p-01de3a195d6349519d84e472208c9e5e)),
+licencja **CC BY 4.0**. Model nie ma kół — dołączyłem koła z wcześniejszego
+modelu proceduralnego (`.blend` i skrypty w `models/fiat125p/`), przeskalowałem
+nadwozie do wymiarów katalogowych i wyeksportowałem całość jako
+`public/models/fiat125p_scene.glb` skryptem `tools/blender_merge_cars.py`.
 
-To projekt fanowski. „Fiat” i „125p” są znakami towarowymi ich właścicieli; projekt nie jest z nimi powiązany. Model i grafika są udostępnione na licencji CC BY 4.0 — szczegóły w [ASSETS.md](ASSETS.md).
+To projekt fanowski. „Fiat” i „125p” są znakami towarowymi ich właścicieli;
+projekt nie jest z nimi powiązany. Model i grafika są udostępnione na licencji
+CC BY 4.0 — szczegóły w [ASSETS.md](ASSETS.md).
 
 ## Testy i weryfikacja
 

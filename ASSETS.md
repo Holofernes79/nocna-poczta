@@ -17,17 +17,17 @@ Możesz ją kopiować, zmieniać i wykorzystywać komercyjnie, pod warunkiem
 podania autorstwa: **Dread Thorn Studio, Nocna Poczta (2026)** oraz linku do
 reprezentacji licencji. Pełny tekst: https://creativecommons.org/licenses/by/4.0/legalcode
 
-## Model Fiat 125p Kombi — CC BY 4.0
+## Model Fiat 125p — CC BY 4.0
 
-Model został zbudowany proceduralnie w Blenderze 5.3 (skrypt
-`models/fiat125p/build_fiat125p.py`) na podstawie wymiarów katalogowych
-FSO 125p Kombi. Źródło modelu (`.blend`, skrypty, tekstury, rendery) znajduje
-się w `models/fiat125p/`.
+Model nadwozia: **„Fiat 125p” by miechh**,
+https://sketchfab.com/3d-models/fiat-125p-01de3a195d6349519d84e472208c9e5e,
+licencja **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/).
+Koła pochodzą z wcześniejszego modelu proceduralnego Dread Thorn Studio.
+Całość została połączona i wyskalowana skryptem `tools/blender_merge_cars.py`
+do pliku `public/models/fiat125p_scene.glb`.
 
 Model jest fanowski. **Fiat** i **125p** są znakami towarowymi ich właścicieli;
 projekt nie jest z nimi powiązany ani przez nie autoryzowany.
-
-Model i jego tekstury są objęte CC BY 4.0, tak jak pozostała autorska grafika.
 
 ## Czcionki / Fonts — SIL Open Font License 1.1
 

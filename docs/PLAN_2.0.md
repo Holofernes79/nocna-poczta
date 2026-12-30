@@ -111,7 +111,7 @@ Strona modelu Polonez Caro: **brak przycisku „Download 3D Model", brak pola li
 To znaczy: **nie da się go legalnie pobrać ani użyć**. Ten sam autor ma natomiast **Fiat 125p sedan** (`01de3a195d6349519d84e472208c9e5e`, CC BY 4.0, 82,3k tri, z przyciskiem pobierania — wymaga darmowego konta Sketchfab).
 
 Warianty do rozstrzygnięcia po powrocie:
-- **B1**: pobrać 125p sedana (CC BY 4.0, 82,3k tri), przebudować tył na kombi, dorobić wnętrze, dach pod paczki, UV drzwi pod napis POCZTA. Atrybucja „miechh, CC BY 4.0" w grze.
+- **B1**: użyty **Fiat 125p sedan** miechh (CC BY 4.0, 82,3k tri); koła z modelu proceduralnego; atrybucja „miechh, CC BY 4.0” w README/ASSETS. Przebudowa tyłu na kombi i wnętrze — późniejsze fazy.
 - **B2**: zostawić nasz proceduralny model kombi i tylko go dopracować (bez zewnętrznego modelu).
 - **B3**: napisać do autora Poloneza z prośbą o plik i licencję — czas nieokreślony, więc nie blokuje pracy nad resztą.
 
