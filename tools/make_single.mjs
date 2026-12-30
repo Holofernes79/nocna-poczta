@@ -26,7 +26,7 @@ let js = fs.readFileSync(path.join(dist, jsSrc), 'utf8');
 const glb = fs.readFileSync(path.join(dist, 'models', 'fiat125p_kombi.glb'));
 const glbData = `data:model/gltf-binary;base64,${glb.toString('base64')}`;
 const before = js.length;
-js = js.replace(/(["'`])\/?models\/fiat125p_kombi\.glb\1/g, JSON.stringify(glbData));
+js = js.replace(/(["'`])(?:\.\/)?\/?models\/fiat125p_kombi\.glb\1/g, JSON.stringify(glbData));
 if (js.length === before) throw new Error('GLB URL not found in bundle');
 if (/^\s*(import|export)\s/m.test(js) || js.includes('import.meta')) {
   throw new Error('bundle zawiera składnię ESM — nie da się wstawić jako klasyczny skrypt');

@@ -75,6 +75,9 @@ export class UI {
     document.querySelectorAll('[data-quality]').forEach((b) => {
       b.addEventListener('click', () => this.h.onQuality && this.h.onQuality(b.dataset.quality));
     });
+    document.querySelectorAll('[data-fog]').forEach((b) => {
+      b.addEventListener('click', () => this.h.onFog && this.h.onFog(b.dataset.fog === 'on'));
+    });
     this.els.volume.addEventListener('input', () => {
       this.h.onVolume && this.h.onVolume(parseInt(this.els.volume.value, 10) / 100);
     });
@@ -295,6 +298,10 @@ export class UI {
 
   setQualityButtons(q) {
     document.querySelectorAll('[data-quality]').forEach((b) => b.classList.toggle('on', b.dataset.quality === q));
+  }
+
+  setFogButtons(on) {
+    document.querySelectorAll('[data-fog]').forEach((b) => b.classList.toggle('on', b.dataset.fog === (on ? 'on' : 'off')));
   }
 
   setVolume(v) {

@@ -9,7 +9,7 @@ import { clamp, damp, lerp, smoothstep } from '../util/math.js';
 // roof_rack (roof_rack_frame, packages_group -> pkg_01..pkg_03).
 const WHEEL_R = 0.30;            // tyre outer radius in the GLB (dia 600 mm)
 const WHEELBASE = 2.50;          // front axle at +1.447, rear at -1.059 (in model X)
-const CAR_URL = '/models/fiat125p_kombi.glb';
+const CAR_URL = `${import.meta.env.BASE_URL}models/fiat125p_kombi.glb`;
 
 function makeCarEnv() {
   // cheap painted environment for paint/chrome reflections

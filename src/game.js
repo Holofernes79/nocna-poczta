@@ -71,6 +71,7 @@ export class Game {
       onRestart: () => this.restart(),
       onFree: () => this.continueDriving(),
       onQuality: (q) => this.setQuality(q),
+      onFog: (on) => this.setFog(on),
       onVolume: (v) => { this.audio.setVolume(v); },
       onGesture: () => { this.audio.init(); this.audio.resume(); },
     });
@@ -90,6 +91,7 @@ export class Game {
     this.ui.showLoading(true);
     this.ui.showTitle(false);
     this.ui.setQualityButtons(this.quality);
+    this.fogOn = false;
 
     window.addEventListener('resize', () => this.onResize());
     this.bindInput();
@@ -110,6 +112,8 @@ export class Game {
     this.world = buildWorld(this.renderer, this.scene);
     console.timeEnd('buildWorld');
     console.log('world stats', this.scene.children.length);
+    if (this.world.setFog) this.world.setFog(this.fogOn);
+    this.ui.setFogButtons(this.fogOn);
     this.materials = this.world.materials;
     this.car = new Car(this.materials);
     this.skids = new SkidMarks(this.scene);
@@ -297,6 +301,12 @@ export class Game {
     this.renderer.shadowMap.enabled = L.shadow > 0;
     this.onResize();
     return L;
+  }
+
+  setFog(on) {
+    this.fogOn = !!on;
+    if (this.world && this.world.setFog) this.world.setFog(this.fogOn);
+    this.ui.setFogButtons(this.fogOn);
   }
 
   setQuality(q) {

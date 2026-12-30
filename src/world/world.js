@@ -23,9 +23,10 @@ export function buildWorld(renderer, scene) {
 
   const materials = createMaterials(null);
 
-  // fog + sky
+  // fog + sky — the fog is optional (pause menu); density 0 means off.
   const fogColor = new THREE.Color(0x2a3f5e);
-    scene.fog = null;
+  const fog = new THREE.FogExp2(fogColor.getHex(), 0);
+  scene.fog = fog;
   scene.background = new THREE.Color(0x05080f);
 
   const { group: skyGroup, skyMat, starMat } = buildSky(materials.glowTex);
@@ -237,6 +238,12 @@ export function buildWorld(renderer, scene) {
     housePack, propsPak, pennants,
     // Regulator wydajności (src/perf.js): mniej świateł punktowych = mniej kosztowny
     // shader i krótszy czas klatki na słabych GPU (np. Firefox na Intel UHD).
+    // Opcjonalna mgła (pauza → Mgła). Domyślnie wyłączona; 0 = brak.
+    setFog(on, density = 0.012) {
+      scene.fog.density = on ? density : 0;
+      scene.fog.color.copy(fogColor);
+    },
+    isFogOn() { return scene.fog.density > 0.0001; },
     setLightBudget(n) {
       lightBudget = Math.max(0, Math.min(pointPool.length, n | 0));
       for (let i = 0; i < pointPool.length; i++) pointPool[i].visible = i < lightBudget;
