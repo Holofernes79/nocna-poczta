@@ -7,8 +7,8 @@ const V = (e, a) => new THREE.Vector3(Math.cos(e) * Math.sin(a), Math.sin(e), Ma
 // Colours are linear-ish hex picked against ACES; `night` drives windows and lamps.
 export const TIMES = {
   swit: { name: { pl: 'Świt', en: 'Dawn' }, top: 0x5b7fae, mid: 0xb9b4bd, hor: 0xf3c79c, sun: 0xffd2a0, dir: V(0.2, 1.1), si: 2.6, hs: 0xa9bddb, hg: 0x6e6048, hi: 1.0, fog: 0xd8c3b2, fd: 0.0019, night: 0.75, stars: 0.05, exp: 1.0 },
-  dzien: { name: { pl: 'Dzień', en: 'Day' }, top: 0x2f78c8, mid: 0x78b2e4, hor: 0xd4e8f4, sun: 0xfff0d2, dir: V(0.72, 2.4), si: 3.4, hs: 0xb4d4f4, hg: 0x7f8054, hi: 1.15, fog: 0xc6dcea, fd: 0.00085, night: 0.0, stars: 0, exp: 0.95 },
-  zlota: { name: { pl: 'Złota godzina', en: 'Golden hour' }, top: 0x6f86a8, mid: 0xe0a878, hor: 0xffcf8c, sun: 0xffb566, dir: V(0.27, -0.95), si: 3.5, hs: 0xcbb2a6, hg: 0x84592e, hi: 0.95, fog: 0xe6b581, fd: 0.0014, night: 0.8, stars: 0, exp: 0.98 },
+  dzien: { name: { pl: 'Dzień', en: 'Day' }, top: 0x5a9ad8, mid: 0x9cc9ec, hor: 0xe2f0f7, sun: 0xfff0d2, dir: V(0.72, 2.4), si: 3.4, hs: 0xb4d4f4, hg: 0x7f8054, hi: 1.15, fog: 0xc6dcea, fd: 0.00085, night: 0.0, stars: 0, exp: 0.95 },
+  zlota: { name: { pl: 'Złota godzina', en: 'Golden hour' }, top: 0x8ba0bd, mid: 0xe6c2a0, hor: 0xffdcaa, sun: 0xffc27a, dir: V(0.3, -0.95), si: 3.6, hs: 0xcbb2a6, hg: 0x84592e, hi: 0.95, fog: 0xecc9a2, fd: 0.0014, night: 0.8, stars: 0, exp: 0.98 },
   noc: { name: { pl: 'Noc', en: 'Night' }, top: 0x050b1e, mid: 0x0e1c40, hor: 0x2b3a66, sun: 0x9db8f0, dir: V(0.62, 2.2), si: 1.15, hs: 0x3c568e, hg: 0x1b2238, hi: 1.0, fog: 0x1c2a4c, fd: 0.0013, night: 1.0, stars: 1, exp: 1.18 },
 };
 export const WEATHERS = { czysto: { name: { pl: 'Czysto', en: 'Clear' } }, mgla: { name: { pl: 'Mgła', en: 'Fog' } }, opad: { name: { pl: 'Opady', en: 'Snow / rain' } } };
@@ -51,7 +51,7 @@ export class Sky {
 
   _clouds(map) { // faceted clouds, as on the reference sheets
     const r = mulberry32(9), g = new GB();
-    for (let i = 0; i < 6; i++) g.blob(9 + r() * 7, 1, (i - 2.5) * 10, r() * 4, (r() - 0.5) * 8, 0xffffff, { sy: 0.55, jitter: 0.12, seed: i + 3 });
+    for (let i = 0; i < 6; i++) g.blob([9, 14, 19, 16, 11, 7][i], 1, [-24, -13, 1, 15, 27, 36][i], [2, 5, 9, 6, 2, 0][i], (r() - 0.5) * 9, 0xffffff, { sy: 0.68, jitter: 0.1, seed: i + 3 });
     const geo = g.build(); this.cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true, fog: false, transparent: true });
     const m = (this.clouds = new THREE.InstancedMesh(geo, this.cloudMat, 16)), o = new THREE.Object3D();
     for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.28 + r(), R = 900 + r() * 1100; o.position.set(Math.cos(a) * R, 230 + r() * 190, Math.sin(a) * R); o.rotation.y = r() * 6; o.scale.setScalar(1.6 + r() * 2.2); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }

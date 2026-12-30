@@ -104,9 +104,9 @@ export class Terrain {
 
   _shore(h, wd) {
     if (wd < 0) return -Math.min(5, 0.35 - wd * 0.28);
-    const soft = this.map.city ? 0.01 : (this.map.dune ? 34 : 24);
+    const soft = this.map.dune ? 34 : this.track.rivers.length ? 62 : 26;
     if (this.map.city) return Math.max(h, 2.1);
-    return lerp(0.12 + wd * 0.045, h, smoothstep(0, soft, wd));
+    return lerp(0.12 + wd * 0.06, Math.max(h, 0.9), smoothstep(0, soft, wd));
   }
 
   _heights() {
@@ -324,7 +324,7 @@ export class Terrain {
           P.push(t.x[i] + lx * l, t.h[i] + dy, t.z[i] + lz * l);
           N.push(-t.tx[i] * gr * nl, nl, -t.tz[i] * gr * nl); U.push(u, ((s0 + k) * DS) / 8);
         }
-        if (k < cnt) for (let q = 0; q < 6; q++) { const a = k * 7 + q, b = a + 7; I.push(a, a + 1, b, a + 1, b + 1, b); }
+        if (k < cnt) for (let q = 0; q < 6; q++) { const a = k * 7 + q, b = a + 7; I.push(a, b, a + 1, a + 1, b, b + 1); }
       }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setIndex(I);

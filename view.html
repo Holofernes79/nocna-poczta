@@ -1,0 +1,11 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0;background:#000}canvas{display:block}</style><canvas id=c></canvas>
+<script type=module>
+import * as THREE from 'three'; import {World} from '/src/core/world.js'; import {MAPS} from '/src/maps/index.js';
+window.THREE=THREE;
+const r=new THREE.WebGLRenderer({canvas:c,antialias:true}); r.setSize(innerWidth,innerHeight); r.toneMapping=THREE.ACESFilmicToneMapping; r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFShadowMap; r.info.autoReset=true;
+const cam=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.3,5000); let w;
+window.load=(id)=>{const t=performance.now(); if(w)w.dispose(); w=window.w=new World(r,MAPS.find(m=>m.id===id)); return (performance.now()-t)|0};
+window.shot=(f,o={})=>{const t=w.track; if(o.time)w.setAtmosphere(o.time,o.weather||'czysto'); const i=Math.floor(f*t.n)%t.n,j=(i+14)%t.n; if(o.top){cam.position.set(o.x??(w.terrain.x0+w.terrain.x1)/2,o.h||900,(o.z??(w.terrain.z0+w.terrain.z1)/2)+(o.h||900)*(o.k??.7));cam.lookAt(o.x??(w.terrain.x0+w.terrain.x1)/2,0,o.z??(w.terrain.z0+w.terrain.z1)/2)} else {const up=o.up||2.6,L=o.lat||0; cam.position.set(t.x[i]+t.tz[i]*L,t.h[i]+up,t.z[i]-t.tx[i]*L);cam.lookAt(t.x[j],t.h[j]+(o.ly??1.4),t.z[j])}
+ if(o.top)w.scene.fog.density=0; cam.updateMatrixWorld(); const F=new THREE.Vector3(t.x[j],t.h[j],t.z[j]); w.scatter.update(cam,true); w.update(.016,F,cam,innerHeight); r.render(w.scene,cam); return {calls:r.info.render.calls,tris:r.info.render.triangles,trees:[...w.scatter.kinds.values()].reduce((s,k)=>s+k.n,0)}};
+window.ready=1;
+</script>

@@ -151,7 +151,7 @@ export class Track {
   }
 
   // nearest point starting from a hint index; returns s, lateral (+ = left of travel), index
-  project(x, z, hint, span = 6) {
+  project(x, z, hint = -1, span = 6) {
     const n = this.n;
     let bi = hint, bd = 1e18;
     if (hint < 0) { for (let i = 0; i < n; i++) { const d = (this.x[i] - x) ** 2 + (this.z[i] - z) ** 2; if (d < bd) { bd = d; bi = i; } } } else {

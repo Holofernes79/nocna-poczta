@@ -1,0 +1,171 @@
+import * as THREE from 'three';
+import { mulberry32, clamp, smoothstep, wrap } from '../util/math.js';
+import { NATURE } from '../props/nature.js';
+import { STREET, LAMP_H } from '../props/street.js';
+import { BUILDINGS } from '../props/buildings.js';
+import { GB } from '../props/builder.js';
+import { DS } from './track.js';
+
+// cheap distant stand-ins: [w, d, wall h, roof h, wall, roof(summer), ridge along z?]
+const FAR = {
+  goralska: [9.4, 7.4, 3.6, 4.7, 0x5a3b25, 0x4a3a30], chata: [8, 5.6, 2.9, 3, 0x6a4a31, 0x4b4038], willa: [10, 8, 5.8, 4.4, 0x86694c, 0x6a3a2c], szopa: [6, 4.4, 2.4, 1.9, 0x5e4a38, 0x4a4038],
+  ceglany: [9, 6.6, 3.1, 3.5, 0xae5633, 0xbc4f2b], dworek: [9.5, 7, 3.2, 4.1, 0xefe7d6, 0xb4502e], kamienica: [9, 10, 7, 4, 0xeeddbb, 0xb4512e, 1], spichlerz: [9, 11, 5, 6.4, 0xc9b48c, 0xa84a2a, 1],
+  gdanska: [6.4, 11, 11.5, 4.8, 0xb27a56, 0xb04a2c, 1], checz: [8, 6, 2.6, 3.2, 0x74503b, 0x6a4334], bielona: [9.5, 5.8, 2.5, 3.5, 0xf1eee2, 0xa58c5a],
+};
+const GDA = [0xb5694f, 0xd9b88c, 0x9a7260, 0xc98f66, 0xe3d2b0, 0x94614f, 0xc09a74, 0xa3a394];
+function farHouse(kind, v, snow) {
+  const f = FAR[kind]; if (!f) return null; let [w, d, h, r, wc, rc, z] = f; const g = new GB();
+  if (kind === 'gdanska') { h = (4 + (v % 2)) * 2.75; wc = GDA[v]; }
+  if (snow) rc = 0xdfe8f6;
+  g.box(w, h, d, 0, h / 2, 0, wc); if (z) { g.push(0, 0, 0, Math.PI / 2);[w, d] = [d, w]; } g.gable(w, d, r, 0, h, 0, wc); g.roof(w, d, r, 0.4, 0, h, 0, rc); if (z) { g.pop();[w, d] = [d, w]; }
+  if (kind === 'gdanska') for (const s of [-1, 1]) g.box(w, 2, 0.3, 0, h + 0.9, s * d / 2, wc).box(w * 0.5, 2.6, 0.3, 0, h + 3, s * d / 2, wc);
+  const rows = Math.max(1, Math.round(h / 2.8)), n = Math.max(2, Math.round(w / 2.6));
+  for (let y = 0; y < rows; y++) for (let i = 0; i < n; i++) for (const s of [-1, 1]) { const x = (i - (n - 1) / 2) * (w / n), Y = (y + 0.58) * (h / rows), Z = s * (d / 2 + 0.03), q = 0.5; g.quad([x - q, Y - 0.6, Z], [x + q, Y - 0.6, Z], [x + q, Y + 0.6, Z], [x - q, Y + 0.6, Z], 0xffc873, 1); }
+  return g.build();
+}
+
+const cache = new Map();
+const lib = (key, fn) => { if (!cache.has(key)) cache.set(key, fn()); return cache.get(key); };
+const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+const faceX = (dx, dz) => Math.atan2(-dz, dx), faceZ = (dx, dz) => Math.atan2(dx, dz);
+
+export function placeAll(world) {
+  const { map, track: t, terrain: T, scatter: sc, colliders: col } = world, r = mulberry32(map.len * 7 + 1), snow = !!map.winter, hw = map.width / 2, SC = t.scale;
+  const occ = new Map();
+  const ok = (x, z, R) => { const c = Math.ceil((R + 14) / 12); const cx = Math.floor(x / 12), cz = Math.floor(z / 12); for (let i = -c; i <= c; i++) for (let j = -c; j <= c; j++) { const a = occ.get((cx + i) * 65536 + cz + j); if (a) for (const o of a) if ((o[0] - x) ** 2 + (o[1] - z) ** 2 < (o[2] + R) ** 2) return false; } return true; };
+  const take = (x, z, R) => { const k = Math.floor(x / 12) * 65536 + Math.floor(z / 12); if (!occ.has(k)) occ.set(k, []); occ.get(k).push([x, z, Math.min(R, 26)]); };
+  const rd = (x, z) => T.field(T.roadDist, x, z), wd = (x, z) => T.field(T.waterDist, x, z);
+  const tint = (k = 0.1) => { const b = 1 + (r() - 0.5) * k * 2; return [b * (1 + (r() - 0.5) * k * 0.6), b, b * (1 + (r() - 0.5) * k * 0.6)]; };
+  const def = (name, key, make) => sc.kinds.get(name) || sc.define(name, lib(key, make));
+  const street = (kind) => { const k = snow && STREET[kind + 'Snow'] ? kind + 'Snow' : kind; def(k, 's:' + k, STREET[k]); return k; };
+  const nature = (kind) => { def(kind, 'n:' + kind, NATURE[kind]); return kind; };
+
+  const put = (name, x, z, ry, s = 1, o = {}) => {
+    const d = sc.kinds.get(name), y = (o.y ?? T.groundAt(x, z)) + (o.dy || 0);
+    M.compose(P.set(x, y, z), Q.setFromAxisAngle(UP, ry), S.set(s * (o.sx || 1), s * (o.sy || 1), s * (o.sx || 1))); sc.add(name, M, tint(o.tint ?? d.tint ?? 0.04));
+    if (d.r && o.collide !== false) col.circle(x, z, d.r * s, y, 4); return y;
+  };
+  const seg = (name, x0, z0, y0, x1, z1, y1, L, h) => { // sheared so that posts stay upright on slopes
+    const dx = (x1 - x0) / L, dz = (z1 - z0) / L, l = Math.hypot(dx, dz); M.set(dz / l, 0, dx, (x0 + x1) / 2, 0, 1, (y1 - y0) / L, (y0 + y1) / 2, -dx / l, 0, dz, (z0 + z1) / 2, 0, 0, 0, 1); sc.add(name, M, tint(0.08));
+    if (h) col.box((x0 + x1) / 2, (z0 + z1) / 2, 0.14, L * l / 2, Math.atan2(dx, dz), (y0 + y1) / 2, h);
+  };
+  const side = (i, lat) => [t.x[i] + t.tz[i] * lat, t.z[i] - t.tx[i] * lat];
+  const smoke = [], lampList = [], beacons = []; world.houses = [];
+
+  const building = (kind, x, z, ry, scale = 1, o = {}) => {
+    const vs = BUILDINGS[kind], v = (r() * vs.length) | 0, name = kind + v, d = def(name, `b:${name}:${snow}`, () => { const b = vs[v](snow); return { ...b, far: farHouse(kind, v, snow), lod: kind === 'gdanska' ? 85 : 120, tint: 0.05 }; });
+    const [w, dp] = d.box || [0, 0], R = Math.hypot(w, dp) / 2 * scale;
+    let y; if (d.noFlat) y = o.y; else if (map.city) y = T.groundAt(x, z); else y = T.flatten(x, z, (d.pad || R) * (d.pad ? scale : 0.92));
+    put(name, x, z, ry, scale, { y, collide: false });
+    if (w) { col.box(x, z, (w / 2) * scale, (dp / 2) * scale, ry, y, d.h || 8); take(x, z, R + (o.gap ?? 1.5)); }
+    const loc = (p) => [x + (Math.cos(ry) * p[0] + Math.sin(ry) * p[2]) * scale, y + p[1] * scale, z + (-Math.sin(ry) * p[0] + Math.cos(ry) * p[2]) * scale];
+    if (d.smoke && (snow || r() < 0.55)) smoke.push(loc(d.smoke)); if (d.beacon) beacons.push(loc(d.beacon)); if (d.glow) lampList.push({ p: loc(d.glow), big: 1 });
+    if (d.columns) for (let i = 0; i <= d.columns.n; i++) { const c = loc([(i - d.columns.n / 2) * d.columns.sp, 0, 0]); col.circle(c[0], c[2], d.columns.r, y - 40, 60); take(c[0], c[2], 4); }
+    if (w && w < 15) world.houses.push([x, z]); return d;
+  };
+  const roadDir = (x, z) => { const p = t.project(x, z); return [t.x[p.i] - x, t.z[p.i] - z, p]; };
+
+  // ---- landmarks
+  for (const L of map.landmarks || []) {
+    let x = t.wx(L.x), z = t.wz(L.y); const vs = BUILDINGS[L.kind][0](snow), sc0 = L.scale || 1;
+    if (L.kind === 'wiadukt') { let y = 0; for (let k = -40; k <= 40; k += 10) y = Math.max(y, T.terrainAt(x + Math.cos(L.rot) * k, z - Math.sin(L.rot) * k)); building('wiadukt', x, z, L.rot, 1, { y: Math.min(y + 13, T.terrainAt(x, z) + 24) }); continue; }
+    const R = Math.hypot(...(vs.box || [4, 4])) / 2 * sc0; const small = R < 4;
+    for (let k = 0; k < 40; k++) { const p = t.project(x, z), need = hw + 3.5 + (small ? R : Math.min(R, 0.62 * R + 4)); if (p.d >= need && wd(x, z) > (map.city ? R * 0.3 : R * 0.5)) break; const dx = x - t.x[p.i], dz = z - t.z[p.i], l = Math.hypot(dx, dz) || 1; if (p.d < need) { x += dx / l * 3; z += dz / l * 3; } else { x += (r() - 0.5) * 10; z += (r() - 0.5) * 10; } }
+    const [dx, dz] = roadDir(x, z), ew = ['kosciolDrewniany', 'cerkiew', 'wang', 'fara', 'mariacka'].includes(L.kind);
+    building(L.kind, x, z, L.rot ?? (ew ? (L.kind === 'mariacka' ? 0 : Math.round(faceX(-dx, -dz) / 0.4) * 0.4) : L.kind === 'zuraw' ? 0 : faceZ(dx, dz)), sc0);
+  }
+
+  // ---- villages: houses line the road first, then fill in behind
+  const tryHouse = (kinds, x, z, ry, gap = 2, near = 3.2) => {
+    const kind = kinds[(r() * kinds.length) | 0], b = FAR[kind], R = Math.hypot(b[0], b[1]) / 2 + 0.8;
+    if (!T.inside(x, z, 12) || rd(x, z) < hw + near + b[1] / 2 || wd(x, z) < (map.city ? 6 : R + 4) || !ok(x, z, R)) return false;
+    building(kind, x, z, ry, 1, { gap }); return true;
+  };
+  for (const c of map.clusters || []) {
+    const cx = t.wx(c.x), cz = t.wz(c.y), R = c.r * SC; let n = 0; const S0 = []; for (let i = 0; i < t.n; i += 2) if ((t.x[i] - cx) ** 2 + (t.z[i] - cz) ** 2 < (R * 1.15) ** 2) S0.push(i);
+    for (let k = 0; k < c.n * 14 && n < c.n * 0.7 && S0.length; k++) { const i = S0[(r() * S0.length) | 0], s = r() < 0.5 ? 1 : -1, [x, z] = side(i, s * (hw + 9 + r() * r() * 22)); if (tryHouse(c.kinds, x, z, faceZ(-t.tz[i] * s, t.tx[i] * s) + (r() - 0.5) * 0.24, 2.5)) n++; }
+    for (let k = 0; k < c.n * 20 && n < c.n; k++) { const a = r() * 6.28, q = Math.sqrt(r()) * R, x = cx + Math.cos(a) * q, z = cz + Math.sin(a) * q; const [dx, dz] = roadDir(x, z); if (tryHouse(c.kinds, x, z, faceZ(dx, dz) + (r() - 0.5) * 0.5, 3)) n++; }
+  }
+  if (map.facades) for (const s of [-1, 1]) { let acc = 0; for (let i = 0; i < t.n; i++) { acc += DS * (1 - Math.max(-0.6, Math.min(0.6, t.curv[i] * (s > 0 ? -1 : 1) * -14))) ; if (acc < 6.45) continue; const [x, z] = side(i, s * (hw + 11.2)); const [fx, fz] = side(i, s * (hw + 4)); if (t.bridge[i] || wd(x, z) < 9 || wd(fx, fz) < 3 || !ok(x, z, 2.2)) continue; if (rd(x, z) < hw + 9.6) continue; building('gdanska', x, z, faceZ(-t.tz[i] * s, t.tx[i] * s), 1, { gap: -4.4 }); acc = 0; } }
+  if (map.grid) {
+    const g = map.grid, x0 = t.wx(g.x0), x1 = t.wx(g.x1), z0 = t.wz(g.y0), z1 = t.wz(g.y1), city = map.city;
+    if (city) for (let z = T.z0 + 14, row = 0; z < T.z1 - 14; row++, z += (z > z0 && z < z1) ? 31 : 43) for (let x = T.x0 + 10; x < T.x1 - 10; x += 6.45) { if ((Math.floor((x - x0 + 6450) / 6.45) % 15) > 12 || rd(x, z) < hw + 11 || wd(x, z) < 11 || !ok(x, z, 2.2)) continue; building('gdanska', x, z, 0, 1, { gap: -4.4 }); }
+    else for (let z = z0; z < z1; z += g.step) for (let x = x0; x < x1; x += g.step * 0.82) { const X = x + (r() - 0.5) * 4, Z = z + (r() - 0.5) * 4; if (r() < 0.2) continue; const [dx, dz] = roadDir(X, Z); tryHouse(g.kinds, X, Z, Math.round(faceZ(dx, dz) / (Math.PI / 2)) * (Math.PI / 2) + 0.14, 1.2); }
+  }
+
+  // ---- delivery stops: next to houses when there are any
+  const stops = (world.stops = []), nStops = 8, H = world.houses;
+  const score = (i) => { let b = 1e9; for (const h of H) b = Math.min(b, (h[0] - t.x[i]) ** 2 + (h[1] - t.z[i]) ** 2); return Math.sqrt(b); };
+  for (let k = 0; k < nStops; k++) {
+    const a = Math.round(((k + 0.62) / nStops) * t.n), w = Math.round(t.n / nStops * 0.38); let best = a, bs = 1e9;
+    for (let i = a - w; i <= a + w; i += 3) { const j = wrap(i, t.n); if (t.bridge[j] || Math.abs(t.curv[j]) > 0.02) continue; const q = Math.min(score(j), 90) + Math.abs(t.curv[j]) * 900 + Math.abs(t.grade[j]) * 160; if (q < bs) { bs = q; best = j; } }
+    let s = -1; { const d = (sg) => { const [x, z] = side(best, sg * 14); let b = 1e9; for (const h of H) b = Math.min(b, Math.hypot(h[0] - x, h[1] - z)); return b; }; if (d(1) + 8 < d(-1)) s = 1; } // right-hand side unless the house is across the road
+    const [x, z] = side(best, s * (hw + 1.7)), [px, pz] = side(best, s * (hw * 0.45));
+    put(street('skrzynka'), x, z, faceX(-t.tz[best] * s, t.tx[best] * s), 1.15, { collide: false }); take(x, z, 2); stops.push({ i: best, s: best * DS, side: s, x: px, z: pz, bx: x, bz: z, y: T.groundAt(px, pz) });
+  }
+  stops.sort((a, b) => a.i - b.i);
+
+  // ---- lamps
+  if (map.lamps) {
+    const kind = street(map.lamps === 'miejska' ? 'lampaMiejska' : 'lampaDrewniana'), def0 = sc.kinds.get(kind), inR = (f) => (map.lampRanges || [[0, 1]]).some(([a, b]) => (a < b ? f >= a && f <= b : f >= a || f <= b)); let s = 1;
+    for (let i = 4; i < t.n; i += map.lamps === 'miejska' ? 11 : 13) { if (!inR(i / t.n) || t.bridge[i]) { if (!(map.city && t.bridge[i])) continue; } s = -s; const [x, z] = side(i, s * (hw + (t.bridge[i] ? 0.35 : 1.5))); if (!t.bridge[i] && !ok(x, z, 0.6)) continue; const ry = faceX(-t.tz[i] * s, t.tx[i] * s), y = put(kind, x, z, ry, 1.05, { y: t.bridge[i] ? t.h[i] - 0.1 : undefined }); take(x, z, 1); const L = def0.lamp; lampList.push({ p: [x + Math.cos(ry) * L[0] * 1.05, y + L[1] * 1.05, z - Math.sin(ry) * L[0] * 1.05], g: [x, y, z] }); }
+  }
+  // a lamp at every delivery stop, so the postbox can be found at night
+  for (const st of stops) if (!map.city) { const [x, z] = side(wrap(st.i + 3, t.n), st.side * (hw + 2)); if (!ok(x, z, 0.5)) continue; const k = street(map.lamps === 'miejska' || map.dune ? 'lampaMiejska' : 'lampaDrewniana'), d = sc.kinds.get(k), ry = faceX(-t.tz[st.i] * st.side, t.tx[st.i] * st.side), y = put(k, x, z, ry, 1.05); take(x, z, 1); lampList.push({ p: [x + Math.cos(ry) * d.lamp[0] * 1.05, y + d.lamp[1] * 1.05, z - Math.sin(ry) * d.lamp[0] * 1.05], g: [x, y, z] }); }
+
+  // ---- bridges
+  const rail = street(map.city ? 'poreczMiasto' : 'porecz'); street('filar');
+  for (let i = 0; i < t.n; i += 2) { const j = (i + 2) % t.n; if (!(t.bridge[i] || t.bridge[j] || t.bridge[wrap(i - 2, t.n)])) continue; for (const s of [-1, 1]) { const [x0, z0] = side(i, s * (hw + 0.25)), [x1, z1] = side(j, s * (hw + 0.25)); seg(rail, x0, z0, t.h[i], x1, z1, t.h[j], 4, 1.2); } if (i % 6 === 0 && t.bridge[i]) { M.compose(P.set(t.x[i], t.h[i], t.z[i]), Q.setFromAxisAngle(UP, faceZ(t.tx[i], t.tz[i])), S.set(1, 1, 1)); sc.add('filar', M, [1, 1, 1]); } }
+
+  // ---- sharp bends: chevrons (asphalt) or wooden rail on the drop side
+  for (let i = 0; i < t.n; i += 2) {
+    const c = t.curv[i], out = c > 0 ? 1 : -1; if (t.bridge[i]) continue; // curv + = right-hander, outside is left (+lat)
+    const [ox, oz] = side(i, out * (hw + 9)), drop = t.h[i] - T.terrainAt(ox, oz);
+    if (Math.abs(c) > 0.022 && !map.city && i % 6 === 0) { const [x, z] = side(i, out * (hw + 2.6)); if (ok(x, z, 1)) { put(street('szewron'), x, z, faceX(-t.tz[i] * out, t.tx[i] * out), 0.9); take(x, z, 1.6); } }
+    else if ((Math.abs(c) > 0.009 || drop > 2.2) && map.rail && drop > 0.8) { const j = (i + 2) % t.n, [x0, z0] = side(i, out * (hw + 1.2)), [x1, z1] = side(j, out * (hw + 1.2)); if (ok(x0, z0, 0.4) && ok(x1, z1, 0.4)) { seg(street('balustrada'), x0, z0, T.groundAt(x0, z0), x1, z1, T.groundAt(x1, z1), 4, 0.9); take((x0 + x1) / 2, (z0 + z1) / 2, 0.8); } }
+  }
+
+  // ---- fences and stone walls in long runs
+  if (map.fence) for (const s of [-1, 1]) {
+    let run = 0, gap = 6, kind = null, off = 3;
+    for (let i = 0; i < t.n - 2; i += 2) {
+      if (run <= 0) { if (gap-- > 0) continue; run = 8 + ((r() * 22) | 0); gap = 4 + ((r() * 14) | 0); const vil = score(i) < 45; kind = street(map.wall && r() < 0.35 ? 'mur' : vil && !map.dune ? 'sztachety' : map.fence); off = 2.5 + r() * 1.6; }
+      run--; const [x0, z0] = side(i, s * (hw + off)), [x1, z1] = side(i + 2, s * (hw + off)); if (t.bridge[i] || t.bridge[i + 2] || !ok(x0, z0, 0.9) || !ok(x1, z1, 0.9) || wd(x0, z0) < 2) continue; const len = Math.hypot(x1 - x0, z1 - z0); if (len > 5.4 || len < 2.6) continue;
+      seg(kind, x0, z0, T.groundAt(x0, z0) - 0.04, x1, z1, T.groundAt(x1, z1) - 0.04, 4, 1); take((x0 + x1) / 2, (z0 + z1) / 2, 0.85);
+    }
+  }
+  // ---- power line with sagging wires
+  const wires = [];
+  if (map.poles) { const k = street('slup'); let prev = null; const s = r() < 0.5 ? 1 : -1; for (let i = 0; i < t.n; i += 20) { const [x, z] = side(i, s * (hw + 6.5)); if (t.bridge[i] || wd(x, z) < 3 || rd(x, z) < hw + 5 || !ok(x, z, 0.8)) { prev = null; continue; } const ry = faceZ(t.tz[i], -t.tx[i]), y = put(k, x, z, ry, 1); take(x, z, 1.6); const cur = [-0.95, 0.95].map((o) => [x + Math.sin(ry) * o, y + 7.62, z + Math.cos(ry) * o]); if (prev && Math.hypot(prev[0][0] - x, prev[0][2] - z) < 60) cur.forEach((c, q) => wires.push([prev[q], c])); prev = cur; } }
+  if (map.posts || map.tyczki) { const k = street(map.tyczki ? 'tyczka' : 'pachołek'); for (let i = 6; i < t.n; i += map.tyczki ? 12 : 20) for (const s of [-1, 1]) { const [x, z] = side(i, s * (hw + 0.95)); if (t.bridge[i] || !ok(x, z, 0.3)) continue; put(k, x, z, faceZ(t.tx[i], t.tz[i]) + (s < 0 ? Math.PI : 0)); take(x, z, 0.4); } }
+  if (map.bollards) { const k = street('polerek'); for (let i = 0; i < t.n; i += 2) for (const s of [-1, 1]) { const [x, z] = side(i, s * (hw + 0.6)); if (!t.bridge[i] && ok(x, z, 0.3)) put(k, x, z, 0); } }
+
+  // ---- small street furniture around houses and stops
+  const near = (kind, i, s, lat, ry0 = 0, R = 1) => { const [x, z] = side(wrap(i, t.n), s * (hw + lat)); if (t.bridge[wrap(i, t.n)] || wd(x, z) < 1.5 || !ok(x, z, R)) return false; put(street(kind), x, z, faceX(-t.tz[wrap(i, t.n)] * s, t.tx[wrap(i, t.n)] * s) + ry0); take(x, z, R + 0.3); return true; };
+  for (const st of stops) { near('lawka', st.i - 3, st.side, 2.6); near(map.city ? 'beczki' : snow ? 'drewno' : 'beczki', st.i - 6, st.side, 3.6, 0, 1.4); near('drogowskaz', st.i + 6, -st.side, 2.4); }
+  near('tablica', 14, -1, 2.4, Math.PI / 2); // town sign facing the traffic
+  for (let i = 0; i < t.n; i += 9) { const sc1 = score(i), s = r() < 0.5 ? 1 : -1; if (sc1 < 40) { const q = r(); if (q < 0.25) near('lawka', i, s, 2.4 + r()); else if (q < 0.45 && !map.dune) near('drewno', i, s, 4 + r() * 3, r(), 1.5); else if (q < 0.6 && !snow) near('beczki', i, s, 3.5 + r() * 2, r() * 6, 1.3); else if (q < 0.72 && (map.city || map.id === 'kazimierz')) near('parasol', i, s, 4.2, r(), 1.7); } else if (r() < 0.03) near('lawka', i, s, 2.8); }
+
+  // ---- shoreline: jetties, boats, reeds, groynes
+  if (map.piers) { const k = street('pomost'); for (const [px, py, deg] of map.piers) { let x = t.wx(px), z = t.wz(py), a = -deg * Math.PI / 180, dx = Math.cos(a), dz = -Math.sin(a); for (let q = 0; q < 60 && T.terrainAt(x, z) < 0.35; q++) { x -= dx; z -= dz; } for (let q = 0; q < 60 && T.terrainAt(x, z) > 0.55; q++) { x += dx; z += dz; } if (Math.abs(wd(x, z)) > 14) continue; put(k, x, z, faceX(dx, dz), 1, { y: 0 }); const b = street('lodka'); for (const o of [-2.4, 2.6]) { const bx = x + dx * (6 + o) + dz * o * 0.8, bz = z + dz * (6 + o) - dx * o * 0.8; if (T.terrainAt(bx, bz) < -0.3) world.floats.push([b, bx, bz, r() * 6]); } } }
+  if (map.boats) { const k = street({ zagle: 'zaglowka', barki: 'barka', kutry: 'kuter' }[map.boats]); let n = 0; for (let q = 0; q < 900 && n < 15; q++) { const x = T.x0 + r() * (T.x1 - T.x0), z = T.z0 + r() * (T.z1 - T.z0), w = wd(x, z); if (w > -9 || w < -160 || rd(x, z) < 16) continue; if (world.floats.some((f) => Math.hypot(f[1] - x, f[2] - z) < 30)) continue; world.floats.push([k, x, z, r() * 6]); n++; } }
+  if (map.groynes) { const k = street('ostroga'); for (let x = T.x0 + 60; x < T.x1 - 60; x += 46) for (const d of [-1, 1]) { let z = d < 0 ? T.z0 + 30 : T.z1 - 30, hit = 0; for (let q = 0; q < 400; q++) { z -= d; if (T.terrainAt(x, z) > 0.4) { hit = 1; break; } } if (hit && rd(x, z) > 12) put(k, x, z, faceX(0, d), 1, { y: 0, collide: false }); } }
+  if (T.hasWater && !map.city) for (let q = 0; q < 9000; q++) { const x = T.x0 + r() * (T.x1 - T.x0), z = T.z0 + r() * (T.z1 - T.z0), w = wd(x, z); if (map.reeds && w < 0.5 && w > -3.5 && rd(x, z) > hw + 2) put(nature('reeds'), x, z, r() * 6, 0.8 + r() * 0.6, { y: Math.max(T.terrainAt(x, z), -0.6) }); else if (!map.dune && w > -2.5 && w < 3 && r() < 0.35 && rd(x, z) > hw + 2.5) put(nature(snow ? 'rockSnow' : 'rock1'), x, z, r() * 6, 0.3 + r() * 0.7, { dy: -0.2 }); }
+
+  // ---- limestone crags, bales
+  if (map.limestone) { nature('crag1'); nature('crag2'); let n = 0; for (let q = 0; q < 2500 && n < 85; q++) { const x = T.x0 + 20 + r() * (T.x1 - T.x0 - 40), z = T.z0 + 20 + r() * (T.z1 - T.z0 - 40), d = rd(x, z), s = 0.55 + r() * 0.8; if (d < hw + 7 * s + 2 || (d > 60 && r() < 0.75) || !ok(x, z, 7 * s)) continue; put(r() < 0.5 ? 'crag1' : 'crag2', x, z, r() * 6, s, { dy: -0.6 }); take(x, z, 6.5 * s); n++; } }
+  if (map.bales) { nature('bale'); for (let q = 0, n = 0; q < 900 && n < 70; q++) { const x = T.x0 + r() * (T.x1 - T.x0), z = T.z0 + r() * (T.z1 - T.z0), d = rd(x, z); if (d < hw + 9 || d > 80 || wd(x, z) < 12 || !ok(x, z, 1.5)) continue; put('bale', x, z, r() * 6); take(x, z, 1.5); n++; } }
+
+  // ---- vegetation: jittered grid with clearings
+  const kinds = map.trees, pick = () => { let q = r(), i = 0; while (i < kinds.length - 1 && q > kinds[i][1]) { q -= kinds[i][1]; i++; } return kinds[i][0]; }; kinds.forEach((k) => nature(k[0]));
+  const STEP = 6.2, bush = map.dune ? 'bushSand' : map.leaves ? 'bushRed' : 'bushGreen', rocks = snow ? ['rockSnow'] : ['rock1', 'rock2'];
+  for (let z = T.z0 + 6; z < T.z1 - 6; z += STEP) for (let x = T.x0 + 6; x < T.x1 - 6; x += STEP) {
+    const X = x + (r() - 0.5) * STEP * 0.95, Z = z + (r() - 0.5) * STEP * 0.95, d = rd(X, Z); const q = r(); if (d < hw + 2.6 || wd(X, Z) < 3) continue;
+    const n = T.noise.fbm(X * 0.009 + 5, Z * 0.009, 3) * 0.5 + 0.5, f = 1.35 * map.treeDensity * (smoothstep(0.34, 0.62, n) * 0.85 + 0.07) * (d < 60 ? 1 : d < 140 ? 0.62 : 0.4) * (d < hw + 5 ? 0.35 : 1);
+    if (q < f) { if (!ok(X, Z, 1.6)) continue; const sl = Math.abs(T.terrainAt(X + 2, Z) - T.terrainAt(X - 2, Z)) + Math.abs(T.terrainAt(X, Z + 2) - T.terrainAt(X, Z - 2)); if (sl > 6.5) continue; const s = 0.72 + r() * 0.62; put(pick(), X, Z, r() * 6.28, s, { dy: -0.12, sy: 0.88 + r() * 0.3 }); take(X, Z, d < 40 ? 1.7 : 1.3); }
+    else if (d < 65 && !map.city) { const e = r(); if (e < 0.035) { if (ok(X, Z, 1)) put(nature(rocks[(r() * rocks.length) | 0]), X, Z, r() * 6, 0.35 + r() * r() * 1.3, { dy: -0.18, collide: r() < 2 }); } else if (e < (snow ? 0.09 : 0.13)) { if (ok(X, Z, 0.9)) put(nature(snow ? (r() < 0.5 ? 'twig' : 'snowdrift') : bush), X, Z, r() * 6, 0.6 + r() * 0.7, { dy: -0.08 }); } else if (map.flowers && e < 0.34 && ok(X, Z, 0.4)) put(nature('flowersMix'), X, Z, r() * 6, 1); }
+  }
+  if (map.city) for (let i = 0; i < t.n; i += 8) for (const s of [-1, 1]) { const [x, z] = side(i, s * (hw + 2.6)); if (t.bridge[i] || r() < 0.55 || wd(x, z) < 2 || !ok(x, z, 1.2)) continue; put(pick(), x, z, r() * 6, 0.62 + r() * 0.2); take(x, z, 1.8); }
+
+  world.smoke = smoke; world.lamps = lampList; world.beacons = beacons; world.wires = wires; world.streetDef = street;
+}
