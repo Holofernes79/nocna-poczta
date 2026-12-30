@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clamp, damp, lerp, smoothstep } from '../util/math.js';
+import { adaptFiatMaterials } from './fiatMaterials.js';
 
 // Fiat 125p Kombi "Nocna Poczta" — the visual model comes from a Blender-built GLB
 // (models/fiat125p, copied to /public/models/fiat125p_kombi.glb).
@@ -63,6 +64,7 @@ export class Car {
     this.headlightMeshes = [];
     this.parcels = [];
     this.tailMat = null;
+    this.revMat = null;
     this.env = makeCarEnv();
     this.ready = false;
     this.modelLoaded = false;
@@ -110,7 +112,7 @@ export class Car {
         map: materials.glowTex, color: 0xff2f1c, transparent: true, opacity: 0.55,
         blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
       }));
-      glow.position.set(side * 0.655, 0.73, -2.11);
+      glow.position.set(side * 0.56, 0.56, -2.13);
       glow.scale.setScalar(0.55);
       this.chassis.add(glow);
       this.tailGlowSprites = this.tailGlowSprites || [];
@@ -148,6 +150,7 @@ export class Car {
     loader.load(CAR_URL, (gltf) => {
       const root = gltf.scene;
       root.name = 'fiat125p_root';
+      adaptFiatMaterials(root);
 
       // --- wheels: pivot node (steer) -> mesh node (spin about local Z)
       const wheelDefs = [
@@ -210,7 +213,8 @@ export class Car {
         } else if (nm === 'lens_amber') {
           m.emissiveIntensity = 0.9;
         } else if (nm === 'lens_rev') {
-          m.emissiveIntensity = 0.35;
+          m.emissiveIntensity = 0;
+          this.revMat = m;
         } else if (nm === 'lens_red' && !this.tailMat) {
           // clone so braking can drive emissive without touching other meshes
           this.tailMat = m.clone();
@@ -396,15 +400,19 @@ export class Car {
     // headlights respond to speed
     const target = 10 + Math.abs(this.forwardVel) * 0.06;
     for (const h of this.headlights) h.intensity = damp(h.intensity, target, 3, dt);
-    // brake lamps: S/Down or the handbrake
-    const braking = input.throttle < -0.05 || input.handbrake;
+    // brake lamps: pedal against the direction of travel, or the handbrake
+    const reversing = this.forwardVel < -0.3;
+    const braking = input.handbrake || (reversing ? input.throttle > 0.05 : input.throttle < -0.05);
     this.brakeAmount = damp(this.brakeAmount, braking ? 1 : 0, 18, dt);
     const b = this.brakeAmount;
+    const on = this.headlightsOn ? 1 : 0;
+    for (const h of this.headlightMeshes) h.material.emissiveIntensity = 1.5 * on;
+    if (this.revMat) this.revMat.emissiveIntensity = reversing ? 1.6 : 0;
     for (const s of this.tailGlowSprites) {
-      s.material.opacity = 0.28 + 0.48 * b;
+      s.material.opacity = 0.28 * on + 0.48 * b;
       s.scale.setScalar(0.5 + 0.26 * b);
     }
-    if (this.tailMat) this.tailMat.emissiveIntensity = this.tailMatBase + 2.2 * b;
+    if (this.tailMat) this.tailMat.emissiveIntensity = this.tailMatBase * on + 2.2 * b;
     if (this.brakeLight) this.brakeLight.intensity = 1.4 * b;
     if (this.interior) this.interior.material.opacity = 0.42 + 0.06 * Math.sin(performance.now() * 0.002);
 
@@ -415,8 +423,8 @@ export class Car {
 
   worldHeadlightPositions(out) {
     // chassis frame: +Z is the nose, +X is the car's left
-    out[0].set(-0.42, 0.66, 2.02).applyMatrix4(this.chassis.matrixWorld);
-    out[1].set(0.42, 0.66, 2.02).applyMatrix4(this.chassis.matrixWorld);
+    out[0].set(-0.46, 0.57, 2.05).applyMatrix4(this.chassis.matrixWorld);
+    out[1].set(0.46, 0.57, 2.05).applyMatrix4(this.chassis.matrixWorld);
     return out;
   }
 }

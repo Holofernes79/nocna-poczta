@@ -526,6 +526,7 @@ export class Game {
 
     // car lights
     const lightsOn = this.headlightsOn;
+    car.headlightsOn = lightsOn;
     const forTarget = 10;
     for (const l of car.headlights) l.intensity = lightsOn ? forTarget : 0;
     for (const m of car.headlightMeshes) m.visible = true;
