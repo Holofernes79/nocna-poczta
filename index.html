@@ -2,192 +2,48 @@
 <html lang="pl">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-<meta name="theme-color" content="#070d18" />
-<title>Nocna Poczta — Night Mail</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0a0f19" />
+<title>Nocna Poczta</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMwYTE0MjQiLz48Y2lyY2xlIGN4PSIzMiIgY3k9IjI1IiByPSIxMSIgZmlsbD0iI2YzYzk4YiIvPjxwYXRoIGQ9Ik0xMCA0OWg0NHY1SDEweiIgZmlsbD0iI2QzZGVlYyIvPjxwYXRoIGQ9Ik0yMCAzOGg4djExaC04eiIgZmlsbD0iI2ZmYjA2NiIvPjwvc3ZnPg==">
-<link rel="preload" href="/fonts/CormorantGaramond-500-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/Inter-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/src/style.css" />
 </head>
-<body>
-<div id="app">
-  <canvas id="scene"></canvas>
+<body data-state="load">
+<canvas id="scene"></canvas>
 
-  <div id="ui" aria-live="polite">
-    <div id="topbar">
-      <div id="parcels"><span class="parcel-icon" aria-hidden="true"></span><span class="parcel-label" data-i18n="hud.parcels">Paczki</span><b id="parcel-count">0 / 8</b></div>
-      <div id="lang-toggle" role="group" aria-label="Language">
-        <button type="button" data-lang="pl">PL</button><button type="button" data-lang="en">EN</button>
-      </div>
-    </div>
+<main id="menu" class="scr">
+  <section id="left" class="glass">
+    <div><h1>Nocna Poczta</h1><p class="sub" data-t="sub"></p></div>
+    <div><p class="lb" data-t="mode"></p><div class="seg" id="modes"><button type="button" data-id="deliver" data-t="deliver"></button><button type="button" data-id="trial" data-t="trial"></button></div><p id="moded"></p></div>
+    <div><p class="lb" data-t="map"></p><div id="maps"></div></div>
+    <div><p class="lb" data-t="time"></p><div class="seg" id="times"></div></div>
+    <div><p class="lb" data-t="weather"></p><div class="seg" id="weathers"></div></div>
+    <button type="button" class="go" data-a="start" data-t="start"></button>
+    <p class="cred"><span data-t="credit"></span> <a href="https://sketchfab.com/3d-models/fiat-125p-01de3a195d6349519d84e472208c9e5e" target="_blank" rel="noopener noreferrer">Fiat 125p</a>, <span data-t="by"></span> <a href="https://sketchfab.com/miechh" target="_blank" rel="noopener noreferrer">miechh</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" data-t="changes"></a>. Dread Thorn Studio.</p>
+  </section>
+  <nav id="top"><button type="button" class="glass pill" data-a="sound"></button><button type="button" class="glass pill" data-a="music"></button><button type="button" class="glass pill" data-lang="pl">PL</button><button type="button" class="glass pill" data-lang="en">EN</button></nav>
+  <section id="carp" class="glass">
+    <div id="carh"><button type="button" class="ar" data-a="prev" aria-label="&lt;">‹</button><div><h2 id="carn"></h2><p id="carm"></p></div><button type="button" class="ar" data-a="next" aria-label="&gt;">›</button></div>
+    <p id="cart"></p>
+    <div id="bars"><div><span data-t="speed"></span><i id="b-speed"></i></div><div><span data-t="grip"></span><i id="b-grip"></i></div><div><span data-t="accel"></span><i id="b-accel"></i></div><div><span data-t="off"></span><i id="b-off"></i></div></div>
+    <div id="colors"></div><p id="rec"></p>
+  </section>
+</main>
 
-    <div id="destination">
-      <svg id="dest-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L18 20 L12 16.4 L6 20 Z"/></svg>
-      <div class="dest-text"><span class="dest-kicker" data-i18n="hud.next">Następnie</span><span class="dest-name">—</span></div>
-      <span class="dest-dist">—</span>
-    </div>
-
-    <div id="minimap" aria-hidden="true">
-      <canvas id="minimap-canvas"></canvas>
-      <span class="minimap-label" data-i18n="hud.map">Trasa</span>
-      <span class="minimap-n">N</span>
-    </div>
-
-    <div id="deliver-prompt">
-      <svg class="ring" viewBox="0 0 44 44" aria-hidden="true">
-        <circle class="ring-bg" cx="22" cy="22" r="19"/>
-        <circle class="ring-fg" cx="22" cy="22" r="19"/>
-      </svg>
-      <div class="deliver-copy"><b data-i18n="hud.deliver">Dostarcz paczkę</b><span data-i18n="hud.stop">Zatrzymaj się przy zielonej strzałce</span></div>
-    </div>
-
-    <div id="speedo">
-      <svg viewBox="0 0 180 120" aria-hidden="true">
-        <defs>
-          <linearGradient id="gaugeArc" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stop-color="#ffc479"/><stop offset="1" stop-color="#ff9a4c"/>
-          </linearGradient>
-        </defs>
-        <path class="speedo-track" d="M 22 106 A 68 68 0 0 1 158 106" />
-        <path id="speedo-fill" class="speedo-fill" d="M 22 106 A 68 68 0 0 1 158 106" />
-        <g id="speedo-ticks"></g>
-        <line id="speedo-needle" class="speedo-needle" x1="90" y1="106" x2="90" y2="52"/>
-        <circle class="speedo-hub" cx="90" cy="106" r="4.5"/>
-      </svg>
-      <div class="speedo-read"><b id="speed-val">0</b><span>km/h</span></div>
-    </div>
-
-    <div id="hints">
-      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <em data-i18n="hint.drive">jazda</em></span>
-      <span><kbd>SPACJA</kbd> <em data-i18n="hint.brake">hamulec ręczny</em></span>
-      <span><kbd>C</kbd> <em data-i18n="hint.camera">kamera</em></span>
-      <span><kbd>M</kbd> <em data-i18n="hint.audio">dźwięk</em></span>
-      <span><kbd>ESC</kbd> <em data-i18n="hint.pause">pauza</em></span>
-    </div>
-
-    <div id="toast"></div>
-  </div>
-
-  <div id="loading" class="screen">
-    <div class="loading-inner">
-      <div class="brand-small">NOCNA POCZTA</div>
-      <div class="loading-line"><i></i></div>
-      <div class="loading-copy" data-i18n="loading">Zapalam latarnie…</div>
-    </div>
-  </div>
-
-  <div id="title" class="screen hidden">
-    <div class="title-grain"></div>
-    <div class="title-content">
-      <div class="title-kicker" data-i18n="title.kicker">Wigilijna noc · 24 grudnia</div>
-      <h1>Nocna Poczta</h1>
-      <div class="title-rule"><span></span></div>
-      <p class="title-sub" data-i18n="title.sub">Zimowa noc w górskiej wiosce.<br>Rozwieź paczki. Nie spiesz się.</p>
-      <button id="start-btn" type="button"><span data-i18n="title.start">Wciśnij SPACJĘ</span></button>
-      <div class="title-controls" data-i18n="title.controls">WASD / strzałki — jazda · SPACJA — hamulec ręczny · C — kamera · M — dźwięk</div>
-    </div>
-    <div class="title-foot">
-      <span>Dread Thorn Studio · 2026</span>
-      <span class="title-lang"><button type="button" data-lang="pl">Polski</button><i>·</i><button type="button" data-lang="en">English</button></span>
-    </div>
-  </div>
-
-  <div id="pause" class="screen hidden">
-    <div class="panel">
-      <div class="panel-kicker" data-i18n="pause.kicker">Zatrzymani w śniegu</div>
-      <h2 data-i18n="pause.title">Pauza</h2>
-      <div class="panel-actions">
-        <button type="button" data-action="resume" data-i18n="pause.resume">Wróć do jazdy</button>
-        <button type="button" data-action="restart" data-i18n="pause.restart">Od początku</button>
-      </div>
-      <div class="panel-row">
-        <span data-i18n="pause.lang">Język</span>
-        <div class="seg"><button type="button" data-lang="pl">PL</button><button type="button" data-lang="en">EN</button></div>
-      </div>
-      <div class="panel-row">
-        <span data-i18n="pause.quality">Jakość obrazu</span>
-        <div class="seg"><button type="button" data-quality="low" data-i18n="q.low">Płynna</button><button type="button" data-quality="high" data-i18n="q.high">Ostra</button></div>
-      </div>
-      <div class="panel-row">
-        <span data-i18n="pause.fog">Mgła</span>
-        <div class="seg"><button type="button" data-fog="off" data-i18n="fog.off">Bez mgły</button><button type="button" data-fog="on" data-i18n="fog.on">Mgła</button></div>
-      </div>
-      <div class="panel-row">
-        <span data-i18n="pause.volume">Dźwięk</span>
-        <input id="volume" type="range" min="0" max="100" value="70" aria-label="Volume">
-      </div>
-      <div class="panel-foot" data-i18n="pause.foot">Esc — powrót</div>
-    </div>
-  </div>
-
-  <div id="finale" class="screen hidden">
-    <div class="finale-inner">
-      <div class="finale-kicker" data-i18n="finale.kicker">Wszystkie paczki dostarczone</div>
-      <h2 data-i18n="finale.title">Wesołych Świąt</h2>
-      <p class="finale-sub" data-i18n="finale.sub">Wioska śpi. Zostań jeszcze chwilę.</p>
-      <div class="finale-stats">
-        <div><b id="stat-distance">0 km</b><span data-i18n="finale.distance">przejechane</span></div>
-        <div><b id="stat-time">0:00</b><span data-i18n="finale.time">na drodze</span></div>
-      </div>
-      <button type="button" data-action="free" data-i18n="finale.continue">Jedź dalej</button>
-    </div>
-  </div>
+<div id="hud" class="scr">
+  <div id="stat" class="glass"><div><span id="stl1"></span><b id="st1"></b></div><div><span id="stl2"></span><b id="st2"></b></div><i id="care"></i></div>
+  <div id="tg" class="glass"><svg id="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l7 19-7-4.5L5 21z"/></svg><span id="tgl"></span><b id="dist"></b></div>
+  <div id="map" class="glass"><canvas id="mm"></canvas><canvas id="ep"></canvas><span id="alt"></span></div>
+  <div id="sp" class="glass"><span id="spd">0</span><div><span id="gear">1</span><small>km/h</small></div><i id="rpm"></i></div>
+  <div id="hbtn"><button type="button" class="glass pill" data-a="pause" aria-label="Pauza">II</button></div>
+  <div id="toast" class="glass" role="status"></div><div id="hold" class="glass"><i></i><span data-t="stop"></span></div><div id="big"></div><div id="keys"></div>
+  <div id="touch"><button type="button" class="glass" data-k="KeyA">◀</button><button type="button" class="glass" data-k="KeyD">▶</button><button type="button" class="glass" data-k="KeyW">▲</button><button type="button" class="glass" data-k="KeyS">▼</button><button type="button" class="glass" data-k="Space">P</button></div>
+  <section id="end" class="glass mid" hidden><h2 id="endt"></h2><div id="endr"></div><button type="button" class="go" data-a="again" data-t="again"></button><button type="button" class="btn" data-a="menu" data-t="menu"></button></section>
 </div>
 
-<div id="fatal" class="fatal"
-     style="position:fixed;inset:0;z-index:99;display:none;align-items:center;justify-content:center;padding:32px;background:#070c14;color:#eaf0fb;font-family:system-ui,-apple-system,'Segoe UI',Arial,sans-serif">
-  <div class="fatal-box" style="max-width:560px;text-align:center">
-    <h2 style="font-size:28px;font-weight:600;margin:0 0 14px;color:#f6f2ea">Nie można uruchomić gry</h2>
-    <p style="font-size:14px;line-height:1.6;margin:0 0 10px;color:#c8d4e8">Ta przeglądarka nie udostępnia WebGL 2 albo gra napotkała błąd.</p>
-    <p class="fatal-sub" style="font-size:12px;line-height:1.6;color:#8fa0b8;margin:0">Spróbuj Chrome, Edge lub Firefox w najnowszej wersji. / This browser does not provide WebGL 2, or the game hit an error. Please try the latest Chrome, Edge or Firefox.</p>
-    <pre id="fatal-detail" style="margin:16px 0 0;font-size:11px;line-height:1.5;color:#ffc37c;white-space:pre-wrap;word-break:break-word;text-align:left;font-family:ui-monospace,Consolas,monospace"></pre>
-  </div>
-</div>
-<noscript>
-  <div class="fatal" style="position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;background:#070c14;color:#eaf0fb;font-family:system-ui,Arial,sans-serif;text-align:center;padding:32px"><div><h2>Włącz JavaScript</h2><p>Gra wymaga włączonego JavaScriptu. / This game requires JavaScript.</p></div></div>
-</noscript>
-
-<script>
-  // Bez serwera: gra bywa otwierana wprost z pliku (file://) i wtedy każdy błąd
-  // kończy się pustym ekranem. Ten strażnik pokazuje powód zamiast ciszy.
-  (function () {
-    var shown = false;
-    function fatal(msg) {
-      if (shown) return;
-      shown = true;
-      var box = document.getElementById('fatal');
-      if (!box) return;
-      var d = document.getElementById('fatal-detail');
-      if (d) d.textContent = msg || '';
-      box.hidden = false;
-      box.style.display = 'flex';
-      document.body.style.overflow = 'hidden';
-    }
-    try {
-      var probe = document.createElement('canvas');
-      if (!probe.getContext('webgl2')) fatal('WebGL 2: brak kontekstu');
-    } catch (e) {
-      fatal('WebGL 2: ' + (e && e.message));
-    }
-    window.addEventListener('error', function (e) {
-      if (e && e.target && e.target.tagName === 'SCRIPT') {
-        fatal('Nie udało się wczytać skryptu gry (' + (e.target.src || 'inline') + ').\n' +
-              'Jeśli otwierasz plik z dysku, użyj wersji jednoplikowej Nocna-Poczta.html —\n' +
-              'przeglądarki blokują zewnętrzne moduły ES z adresów file://.');
-      } else if (e && e.message) fatal(e.message);
-    }, true); // faza przechwytywania: błędy wczytywania zasobów nie bąbelkują
-    window.addEventListener('unhandledrejection', function (e) {
-      var r = e && e.reason;
-      fatal('Promise: ' + (r && (r.message || r)));
-    });
-    // Ostatnia linia obrony: jeśli po 10 s gra nie powstała, nie udawaj, że wszystko gra.
-    setTimeout(function () {
-      if (!window.__GAME) fatal('Gra nie wystartowała w tej przeglądarce.');
-    }, 10000);
-  })();
-</script>
-
+<div id="pause" class="scr"><section class="glass mid"><h2 data-t="pause"></h2><button type="button" class="go" data-a="resume" data-t="resume"></button><button type="button" class="btn" data-a="restart" data-t="restart"></button><button type="button" class="btn" data-a="photo" data-t="photo"></button><button type="button" class="btn" data-a="sound"></button><button type="button" class="btn" data-a="music"></button><button type="button" class="btn" data-a="menu" data-t="menu"></button></section></div>
+<div id="photo" class="scr"><p id="photoh" class="glass" data-t="photoH"></p><div id="photob" class="glass"><label><span data-t="lens"></span><input id="lens" type="range" min="12" max="95" step="1" /></label><button type="button" class="pill" data-a="shot" data-t="save"></button><button type="button" class="pill" data-a="photoexit" data-t="exit"></button></div></div>
+<aside id="debug" class="glass" hidden></aside>
+<div id="load" class="on"><b>Nocna Poczta</b><span data-t="loading">Zapalam latarnie…</span></div>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>
