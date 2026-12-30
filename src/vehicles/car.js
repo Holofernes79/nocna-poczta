@@ -1,0 +1,59 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { buildBody, wheelGeometry, buildDriver, plateTexture } from './body.js';
+import { adaptFiatMaterials } from './fiatMaterials.js';
+import { axles } from './specs.js';
+
+const base = import.meta.env?.BASE_URL || '/';
+let glbCache = null;
+export const loadSedan = () => (glbCache ||= new GLTFLoader().loadAsync(window.__FIAT_GLB || `${base}models/fiat125p_scene.glb`));
+
+/** Visual car. Origin = ground level under the middle of the body, +Z ahead, +X left. */
+export class Car {
+  constructor(spec, colorIndex = 0) {
+    this.spec = spec; this.group = new THREE.Group(); this.body = new THREE.Group(); this.group.add(this.body); this.wheels = []; this.lights = true; this.axles = axles(spec);
+    const lamp = (hex, e) => new THREE.MeshStandardMaterial({ color: hex, emissive: e, emissiveIntensity: 0, roughness: 0.25, vertexColors: false });
+    this.m = { head: lamp(0xf2efe6, 0xffe6bc), tail: lamp(0x9a100a, 0xff1a08), amber: lamp(0xe87a1a, 0xff8010), rev: lamp(0xe8e6de, 0xfff2dc), fog: lamp(0xf2ecd4, 0xffdf9a) };
+    this.color = spec.colors[colorIndex % spec.colors.length]; this.ready = spec.glb ? this._sedan() : Promise.resolve(this._procedural(colorIndex)); this._flares();
+  }
+
+  _procedural(ci) {
+    const s = this.spec, b = (this.info = buildBody(s, this.color, s.color2 ? s.color2[ci % s.color2.length] : this.color)), wag = s.round || s.van;
+    const mats = { paint: new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: s.id === 'honker' ? 0.62 : 0.38, metalness: 0.05, clearcoat: s.id === 'honker' ? 0.15 : 0.75, clearcoatRoughness: 0.12, envMapIntensity: 0.9 }), matte: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, side: THREE.DoubleSide, envMapIntensity: 0.4 }), canvas: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.35 }), chrome: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.16, metalness: 1, envMapIntensity: 1.5 }), glass: new THREE.MeshPhysicalMaterial({ color: 0x18242c, transparent: true, opacity: 0.32, roughness: 0.04, metalness: 0, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.6, specularIntensity: 1 }), ...this.m };
+    for (const k in b.geo) { const g = b.geo[k]; if (!g || !g.attributes.position.count) continue; const m = new THREE.Mesh(g, mats[k]); m.castShadow = k === 'paint' || k === 'canvas'; m.receiveShadow = k !== 'glass'; if (k === 'glass') m.renderOrder = 4; m.name = k; this.body.add(m); }
+    this.mats = mats; const pt = plateTexture(s.plate || `NP ${1000 + ((s.L * 7919) | 0) % 8999}`), pm = new THREE.MeshStandardMaterial({ map: pt, roughness: 0.6, emissive: 0xffffff, emissiveMap: pt, emissiveIntensity: 0 }); this.plateMat = pm;
+    for (const [x, y, z, f] of b.plates) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.1), pm); p.position.set(x, y, z + f * 0.006); if (f < 0) p.rotation.y = Math.PI; this.body.add(p); }
+    const wg = wheelGeometry(s), wm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, envMapIntensity: 0.5 });
+    for (let i = 0; i < 4; i++) { const p = new THREE.Group(), m = new THREE.Mesh(wg, wm), left = i % 2 === 0; m.castShadow = true; const flip = new THREE.Group(); if (!left) flip.rotation.y = Math.PI; flip.add(m); p.add(flip); p.spin = m; p.dir = left ? 1 : -1; this.group.add(p); this.wheels.push(p); }
+    this.driver = buildDriver(b.seat, b.dash); this.body.add(this.driver.group); this.eye = b.eye; this.rack = b.rack; this.zN = b.zN; this.zT = b.zT; this._rest(); return this;
+  }
+
+  async _sedan() { // "Fiat 125p" by miechh, CC BY 4.0
+    const s = this.spec, src = (await loadSedan()).scene, root = src.clone(true); root.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); } }); adaptFiatMaterials(root);
+    const holder = new THREE.Group(); holder.rotation.y = -Math.PI / 2; holder.add(root); this.body.add(holder); holder.updateMatrixWorld(true);
+    for (const [i, n] of ['wheel_front_L', 'wheel_front_R', 'wheel_rear_L', 'wheel_rear_R'].entries()) {
+      const piv = root.getObjectByName(n), mesh = root.getObjectByName(n + '_mesh') || piv.children[0]; mesh.rotation.set(0, 0, 0); piv.rotation.set(0, 0, 0); this.body.updateMatrixWorld(true);
+      const bb = new THREE.Box3().setFromObject(mesh), c = bb.getCenter(new THREE.Vector3()); this.group.worldToLocal(c); const p = new THREE.Group(); p.position.copy(c); const orient = new THREE.Group(); orient.rotation.y = -Math.PI / 2; p.add(orient); mesh.removeFromParent(); mesh.position.set(0, 0, 0); orient.add(mesh); mesh.traverse((o) => { if (o.isMesh) o.castShadow = true; }); p.spin = mesh; p.axis = 'z'; p.dir = -1; p.rest = c.clone(); this.group.add(p); this.wheels.push(p);
+    }
+    const z = this.wheels.map((w) => w.rest.z); s.zf = (z[0] + z[1]) / 2; s.zr = (z[2] + z[3]) / 2; s.wb = s.zf - s.zr; s.tr = Math.abs(this.wheels[0].rest.x - this.wheels[1].rest.x); s.wr = this.wheels[0].rest.y; this.axles = [s.zf, s.zr];
+    root.traverse((o) => { if (!o.isMesh) return; const m = o.material; o.receiveShadow = true; o.castShadow = !m.transparent; if (m.name === 'lens_white') this.m.head = m; else if (m.name === 'lens_red') this.m.tail = m; else if (m.name === 'lens_rev') this.m.rev = m; else if (m.name === 'glass') { m.depthWrite = false; o.renderOrder = 4; } m.envMapIntensity = m.metalness > 0.5 ? 1.3 : 0.8; });
+    this._halogens(); this.driver = buildDriver([0.36, 0.47, -0.12], [0.62, 0.9]); this.body.add(this.driver.group); this.eye = [0.36, 1.18, -0.1]; const bb = new THREE.Box3().setFromObject(this.body); this.zN = 2.1; this.zT = -2.1; this.rack = { z0: 0.35, z1: -0.75, y: s.roof.y + 0.03, w: 0.5, soft: 1 }; return this;
+  }
+  _halogens() { // round fog lamps over the broken pennant-textured ones under the bumper
+    const g = new THREE.Group(), rim = new THREE.MeshStandardMaterial({ color: 0xc9ced3, metalness: 1, roughness: 0.2 }), can = new THREE.MeshStandardMaterial({ color: 0x16181b, roughness: 0.6 }); const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), gr = x.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, '#fffbe8'); gr.addColorStop(0.35, '#f3e6b4'); gr.addColorStop(1, '#cdbd84'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); x.strokeStyle = 'rgba(120,104,60,.35)'; x.lineWidth = 2; for (let i = 8; i < 128; i += 10) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 128); x.stroke(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const lens = this.m.fog; lens.map = t; lens.emissiveMap = t; lens.color.set(0xffffff);
+    this.fogPos = []; for (const s of [-1, 1]) { const o = new THREE.Group(); o.position.set(s * 0.47, 0.3, 2.06); const r = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.07, 0.07, 22).rotateX(Math.PI / 2), can), k = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.01, 8, 26).translate(0, 0, 0.035), rim), l = new THREE.Mesh(new THREE.CircleGeometry(0.074, 24).translate(0, 0, 0.038), lens); o.add(r, k, l); g.add(o); } this.body.add(g);
+  }
+  _flares() { // glow sprites at the lamps
+    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.2, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); this.flares = {};
+    this.ready.then(() => { const add = (k, geo, col, size, dir) => { if (!geo?.attributes.position.count) return; const p = geo.attributes.position; let a = [0, 0, 0, 0], b = [0, 0, 0, 0]; for (let i = 0; i < p.count; i++) { const q = p.getX(i) > 0 ? a : b; q[0] += p.getX(i); q[1] += p.getY(i); q[2] += p.getZ(i); q[3]++; } mk(k, [a, b].filter((q) => q[3]).map((q) => [q[0] / q[3], q[1] / q[3], q[2] / q[3] + dir * 0.05]), col, size, dir); }, mk = (k, L, col, size, dir) => { const m = new THREE.SpriteMaterial({ map: t, color: col, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }); const S = L.map((p) => { const s = new THREE.Sprite(m); s.position.set(...p); s.scale.setScalar(size); this.body.add(s); return s; }); this.flares[k] = { m, S, dir }; };
+      if (this.info) { const G = this.info.geo; add('head', G.head, 0xffd9a0, 0.75, 1); add('tail', G.tail, 0xff2010, 0.5, -1); add('fog', G.fog, 0xffd080, 0.6, 1); add('rev', G.rev, 0xfff0d8, 0.35, -1); } else { mk('head', [[0.6, 0.62, 2.12], [-0.6, 0.62, 2.12]], 0xffd9a0, 0.75, 1); mk('tail', [[0.66, 0.68, -2.15], [-0.66, 0.68, -2.15]], 0xff2010, 0.5, -1); mk('fog', [[0.47, 0.3, 2.14], [-0.47, 0.3, 2.14]], 0xffd080, 0.6, 1); } });
+  }
+  _rest() { const s = this.spec, [zf, zr] = this.axles; this.wheels.forEach((w, i) => (w.rest = new THREE.Vector3((i % 2 ? -1 : 1) * s.tr / 2, s.wr, i < 2 ? zf : zr))); this.wheels.forEach((w) => w.position.copy(w.rest)); }
+
+  /** st: {lights, brake, reverse, night, steer, speed, cam} */
+  setLamps(st) {
+    const on = st.lights ? 1 : 0, n = 0.45 + 0.55 * st.night, m = this.m; m.head.emissiveIntensity = on * 2.6 * n; m.fog.emissiveIntensity = on * (st.night > 0.3 ? 2.2 : 0.8); m.tail.emissiveIntensity = st.brake ? 4.2 : on * 1.1; m.rev.emissiveIntensity = st.reverse ? 2.4 : 0; if (this.plateMat) this.plateMat.emissiveIntensity = on * 0.12 * st.night;
+    const f = this.flares, v = (k, o) => { if (f[k]) { f[k].m.opacity = o; f[k].S.forEach((s) => (s.visible = o > 0.01)); } }, d = st.facing; v('head', on * n * Math.max(0, d) * 0.9); v('fog', on * n * Math.max(0, d) * 0.6); v('tail', (st.brake ? 0.75 : on * 0.3 * n) * Math.max(0, -d + 0.2)); v('rev', st.reverse ? 0.5 * Math.max(0, -d) : 0);
+  }
+  dispose() { this.group.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); this.group.removeFromParent(); }
+}
