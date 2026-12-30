@@ -68,7 +68,7 @@ export class Sky {
     this.hemi.color.set(T.hs); this.hemi.groundColor.set(T.hg); this.hemi.intensity = T.hi * (1 + over * 0.35) * (this.map.winter && time === 'noc' ? 1.15 : 1);
     this.renderer.toneMappingExposure = T.exp;
     shared.uNight.value = Math.max(T.night, fogW ? 0.7 : fall ? 0.6 : 0); shared.uWet.value = fall && !this.map.winter ? 1 : this.map.road === 'brukMokry' ? 0.45 : 0;
-    shared.uWind.value = fall ? 1.7 : fogW ? 0.5 : 1;
+    shared.uCloud.value = T.stars > 0.5 || over ? 0 : time === 'dzien' ? 0.34 : 0.2; shared.uWind.value = fall ? 1.7 : fogW ? 0.5 : 1;
     this.clouds.visible = T.stars === 0 && !over; this.cloudMat.color.set(time === 'dzien' ? 0xffffff : 0xffe2c4); this.cloudMat.emissive = new THREE.Color(T.hor).multiplyScalar(0.25);
     // reflections come from the sky itself
     const s = new THREE.Scene(), d = new THREE.Mesh(this.dome.geometry, this.dome.material); s.add(d);

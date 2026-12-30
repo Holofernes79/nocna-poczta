@@ -3,7 +3,7 @@ import { mulberry32, Simplex2, smoothstep, clamp } from '../util/math.js';
 
 // uniforms shared by every patched material
 export const shared = {
-  uTime: { value: 0 }, uWind: { value: 1 }, uNight: { value: 1 }, uWet: { value: 0 }, uDetail: { value: null },
+  uTime: { value: 0 }, uWind: { value: 1 }, uNight: { value: 1 }, uWet: { value: 0 }, uDetail: { value: null }, uCloud: { value: 0 },
 };
 
 function canvas(w, h = w) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
@@ -113,13 +113,14 @@ export function makeMaterials(map) {
   const ground = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, envMapIntensity: 0.5 });
   const snow = !!map.winter;
   ground.onBeforeCompile = (s) => {
-    s.uniforms.uDetail = shared.uDetail;
+    s.uniforms.uDetail = shared.uDetail; s.uniforms.uTime = shared.uTime; s.uniforms.uCloud = shared.uCloud;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform sampler2D uDetail;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform sampler2D uDetail; uniform float uTime, uCloud;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec3 dA = texture2D(uDetail, vWP.xz * 0.055).rgb, dB = texture2D(uDetail, vWP.xz * 0.31).rgb;
         float dn = dA.r * 0.55 + dB.r * 0.45;
-        diffuseColor.rgb *= ${snow ? '0.90 + dn * 0.19' : '0.68 + dn * 0.62'};`)
+        diffuseColor.rgb *= ${snow ? '0.90 + dn * 0.19' : '0.68 + dn * 0.62'};
+        { vec2 cq = vWP.xz * 0.0011 + vec2(uTime * 0.0011, uTime * 0.0006); float cl = texture2D(uDetail, cq).r * 0.7 + texture2D(uDetail, cq * 2.7 + 0.3).r * 0.3; diffuseColor.rgb *= 1.0 - uCloud * smoothstep(0.48, 0.62, cl); }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { float e = 0.02; vec2 q = vWP.xz * 0.23;
           float h0 = texture2D(uDetail, q).r, hx = texture2D(uDetail, q + vec2(e, 0.)).r, hz = texture2D(uDetail, q + vec2(0., e)).r;
@@ -132,15 +133,16 @@ export function makeMaterials(map) {
   };
   const far = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   const rt = roadTextures(map.road, map.width);
-  const road = new THREE.MeshStandardMaterial({ ...rt, roughness: 1, metalness: 0, normalScale: new THREE.Vector2(0.9, 0.9), envMapIntensity: map.road === 'brukMokry' ? 1.1 : 0.5 });
+  const road = new THREE.MeshStandardMaterial({ ...rt, roughness: 1, metalness: 0, normalScale: new THREE.Vector2(1, 1).multiplyScalar(map.road === 'brukMokry' ? 0.5 : 0.9), envMapIntensity: map.road === 'brukMokry' ? 1.1 : 0.5 });
   road.onBeforeCompile = (s) => {
-    s.uniforms.uWet = shared.uWet; s.uniforms.uDetail = shared.uDetail;
+    s.uniforms.uWet = shared.uWet; s.uniforms.uDetail = shared.uDetail; s.uniforms.uTime = shared.uTime; s.uniforms.uCloud = shared.uCloud;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform float uWet; uniform sampler2D uDetail; float vPud;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform float uWet, uTime, uCloud; uniform sampler2D uDetail; float vPud;')
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         vPud = uWet * smoothstep(0.52, 0.66, texture2D(uDetail, vWP.xz * 0.021).r * 0.75 + texture2D(uDetail, vWP.xz * 0.09).g * 0.25);
         roughnessFactor = mix(mix(roughnessFactor, roughnessFactor * 0.45, uWet), 0.03, vPud);
-        diffuseColor.rgb *= mix(1.0, 0.62, max(uWet * 0.7, vPud));`)
+        diffuseColor.rgb *= mix(1.0, 0.62, max(uWet * 0.7, vPud));
+        { vec2 cq = vWP.xz * 0.0011 + vec2(uTime * 0.0011, uTime * 0.0006); float cl = texture2D(uDetail, cq).r * 0.7 + texture2D(uDetail, cq * 2.7 + 0.3).r * 0.3; diffuseColor.rgb *= 1.0 - uCloud * smoothstep(0.48, 0.62, cl); }`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, nonPerturbedNormal, vPud * 0.92));');
   };
   return { ground, far, road, prop: propMaterial() };
@@ -166,9 +168,9 @@ export function propMaterial() {
           transformed.xz += vec2(g, g * 0.6 + sin(uTime * 3.1 + position.x * 3. + ph) * 0.25) * aFx.y * uWind;
           float w = fract(sin(dot(floor(ip.xz * 3.) + floor(position.xz * .7), vec2(12.99, 78.23))) * 43758.5);
           float fl = w > 0.86 ? 0.75 + 0.25 * sin(uTime * (5. + w * 6.) + w * 40.) : 1.0;
-          vGlow = aFx.x * uNight * fl * (w < 0.16 && aFx.x < 1.5 ? 0.06 : 1.0); }`);
+          vGlow = aFx.x * uNight * uNight * fl * (w < mix(0.62, 0.2, smoothstep(0.65, 1.0, uNight)) && aFx.x < 1.5 ? 0.05 : 1.0); }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vGlow * 2.6;');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vGlow * 2.1;');
   };
   return _prop;
 }
