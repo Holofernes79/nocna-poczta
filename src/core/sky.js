@@ -6,9 +6,9 @@ import { propMaterial, shared } from './materials.js';
 const V = (e, a) => new THREE.Vector3(Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a));
 // Colours are linear-ish hex picked against ACES; `night` drives windows and lamps.
 export const TIMES = {
-  swit: { name: { pl: 'Świt', en: 'Dawn' }, top: 0x5b7fae, mid: 0xb9b4bd, hor: 0xf3c79c, sun: 0xffd2a0, dir: V(0.2, 1.1), si: 2.6, hs: 0xa9bddb, hg: 0x6e6048, hi: 1.0, fog: 0xd8c3b2, fd: 0.0019, night: 0.75, stars: 0.05, exp: 1.0 },
-  dzien: { name: { pl: 'Dzień', en: 'Day' }, top: 0x5a9ad8, mid: 0x9cc9ec, hor: 0xe2f0f7, sun: 0xfff0d2, dir: V(0.72, 2.4), si: 3.4, hs: 0xb4d4f4, hg: 0x7f8054, hi: 1.15, fog: 0xc6dcea, fd: 0.00085, night: 0.0, stars: 0, exp: 0.95 },
-  zlota: { name: { pl: 'Złota godzina', en: 'Golden hour' }, top: 0x8ba0bd, mid: 0xe6c2a0, hor: 0xffdcaa, sun: 0xffc27a, dir: V(0.3, -0.95), si: 3.6, hs: 0xcbb2a6, hg: 0x84592e, hi: 0.95, fog: 0xecc9a2, fd: 0.0014, night: 0.8, stars: 0, exp: 0.98 },
+  swit: { name: { pl: 'Świt', en: 'Dawn' }, top: 0x5b7fae, mid: 0xb9b4bd, hor: 0xf3c79c, sun: 0xffd2a0, dir: V(0.2, 1.1), si: 2.6, hs: 0xa9bddb, hg: 0x6e6048, hi: 1.0, fog: 0xd8c3b2, fd: 0.0019, night: 0.75, stars: 0.05, exp: 1.12 },
+  dzien: { name: { pl: 'Dzień', en: 'Day' }, top: 0x5a9ad8, mid: 0x9cc9ec, hor: 0xe2f0f7, sun: 0xfff0d2, dir: V(0.72, 2.4), si: 3.4, hs: 0xb4d4f4, hg: 0x7f8054, hi: 1.15, fog: 0xc6dcea, fd: 0.00085, night: 0.0, stars: 0, exp: 1.22 },
+  zlota: { name: { pl: 'Złota godzina', en: 'Golden hour' }, top: 0x8ba0bd, mid: 0xe6c2a0, hor: 0xffdcaa, sun: 0xffc27a, dir: V(0.3, -0.95), si: 3.6, hs: 0xcbb2a6, hg: 0x84592e, hi: 0.95, fog: 0xecc9a2, fd: 0.0014, night: 0.8, stars: 0, exp: 1.12 },
   noc: { name: { pl: 'Noc', en: 'Night' }, top: 0x050b1e, mid: 0x0e1c40, hor: 0x2b3a66, sun: 0x9db8f0, dir: V(0.62, 2.2), si: 1.15, hs: 0x3c568e, hg: 0x1b2238, hi: 1.0, fog: 0x1c2a4c, fd: 0.0013, night: 1.0, stars: 1, exp: 1.18 },
 };
 export const WEATHERS = { czysto: { name: { pl: 'Czysto', en: 'Clear' } }, mgla: { name: { pl: 'Mgła', en: 'Fog' } }, opad: { name: { pl: 'Opady', en: 'Snow / rain' } } };
@@ -72,7 +72,7 @@ export class Sky {
     this.clouds.visible = T.stars === 0 && !over; this.cloudMat.color.set(time === 'dzien' ? 0xffffff : 0xffe2c4); this.cloudMat.emissive = new THREE.Color(T.hor).multiplyScalar(0.25);
     // reflections come from the sky itself
     const s = new THREE.Scene(), d = new THREE.Mesh(this.dome.geometry, this.dome.material); s.add(d);
-    const gr = new THREE.Mesh(new THREE.CircleGeometry(9, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(this.map.ground.base).multiplyScalar(0.12 + T.si * 0.09) })); gr.position.y = -1.2; s.add(gr);
+    const gr = new THREE.Mesh(new THREE.CircleGeometry(9, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: grey(this.map.ground.base, 0.65).multiplyScalar(0.12 + T.si * 0.09) })); gr.position.y = -1.2; s.add(gr);
     if (this.env) this.env.dispose(); this.env = this.pmrem.fromScene(s, 0.02, 0.1, 50); this.scene.environment = this.env.texture; this.scene.environmentIntensity = time === 'noc' ? 0.7 : 0.55;
   }
 
