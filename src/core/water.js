@@ -9,7 +9,7 @@ export function buildWater(terrain, sky) {
   const depth = new THREE.DataTexture(data, W, H, THREE.RedFormat); depth.minFilter = depth.magFilter = THREE.LinearFilter; depth.needsUpdate = true;
   const m = terrain.map, sea = !!m.land, winter = !!m.winter;
   const mat = new THREE.ShaderMaterial({
-    transparent: true, fog: true,
+    transparent: true, fog: true, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquationAlpha: THREE.ReverseSubtractEquation, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.ZeroFactor, // alpha = -opacity: marks the surface for reflections
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
       depth: { value: null }, o: { value: new THREE.Vector4(terrain.x0, terrain.z0, 1 / (terrain.x1 - terrain.x0), 1 / (terrain.z1 - terrain.z0)) },
       deep: { value: new THREE.Color(winter ? 0x1c3550 : m.city ? 0x182a33 : sea ? 0x14608a : 0x1f5f8a) }, shal: { value: new THREE.Color(winter ? 0x4d6f8c : m.city ? 0x2f4a4e : sea ? 0x58bdb4 : 0x3f8fa0) }, amp: { value: sea ? 1.4 : m.city ? 0.6 : 0.8 },

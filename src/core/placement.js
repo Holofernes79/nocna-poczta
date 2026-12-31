@@ -9,11 +9,11 @@ import { DS } from './track.js';
 // cheap distant stand-ins: [w, d, wall h, roof h, wall, roof(summer), ridge along z?]
 const FAR = {
   goralska: [9.4, 7.4, 3.6, 4.7, 0x5a3b25, 0x4a3a30], chata: [8, 5.6, 2.9, 3, 0x6a4a31, 0x4b4038], willa: [10, 8, 5.8, 4.4, 0x86694c, 0x6a3a2c], szopa: [6, 4.4, 2.4, 1.9, 0x5e4a38, 0x4a4038],
-  ceglany: [9, 6.6, 3.1, 3.5, 0xae5633, 0xbc4f2b], dworek: [9.5, 7, 3.2, 4.1, 0xefe7d6, 0xb4502e], kamienica: [9, 10, 7, 4, 0xeeddbb, 0xb4512e, 1], spichlerz: [9, 11, 5, 6.4, 0xc9b48c, 0xa84a2a, 1],
+  ceglany: [9, 6.6, 3.1, 3.5, 0xae5633, 0xbc4f2b], dworek: [9.5, 7, 3.2, 4.1, 0xefe7d6, 0xb4502e], kamienica: [9, 10, 7, 4, 0xe4d2ae, 0xa56844, 1], spichlerz: [9, 11, 5, 6.4, 0xc9b48c, 0xa05537, 1],
   pruski: [9.4, 6.8, 3, 3.8, 0xefe6d2, 0xbf5230], stodola: [11, 7, 3.4, 3.7, 0x6b5038, 0x6a5a4c],
-  gdanska: [6.4, 11, 11.5, 4.8, 0xb27a56, 0xb04a2c, 1], checz: [8, 6, 2.6, 3.2, 0x74503b, 0x6a4334], bielona: [9.5, 5.8, 2.5, 3.5, 0xf1eee2, 0xa58c5a],
+  gdanska: [6.4, 11, 11.5, 4.8, 0xb27a56, 0x9a5a3c, 1], checz: [8, 6, 2.6, 3.2, 0x74503b, 0x6a4334], bielona: [9.5, 5.8, 2.5, 3.5, 0xf1eee2, 0xa58c5a],
 };
-const GDA = [0xb5694f, 0xd9b88c, 0x9a7260, 0xc98f66, 0xe3d2b0, 0x94614f, 0xc09a74, 0xa3a394];
+const GDA = [0x9c5340, 0xc9a878, 0x855a48, 0xb0744c, 0xd6c6a6, 0x7c4a3e, 0xa8764e, 0x8f9488];
 function farHouse(kind, v, snow) {
   const f = FAR[kind]; if (!f) return null; let [w, d, h, r, wc, rc, z] = f; const g = new GB();
   if (kind === 'gdanska') { h = (4 + (v % 2)) * 2.75; wc = GDA[v]; }

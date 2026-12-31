@@ -145,11 +145,12 @@ export function makeMaterials(map) {
           float v = fract(r * 7.0 + dot(normalize(vViewPosition), vec3(3.1, 5.3, 2.7)) * 3.0);
           totalEmissiveRadiance += vec3(0.8, 0.9, 1.0) * step(0.992, r) * smoothstep(0.86, 1.0, v) * 0.7 * (1.0 - smoothstep(6.0, 34.0, length(vViewPosition))); }` : '#include <emissivemap_fragment>');
   };
+  const alp = map.mountains && map.mountains.sharp > 0.5;
   const far = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }); far.onBeforeCompile = (s) => { s.uniforms.uDetail = shared.uDetail; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = position;'); // ridges and gullies on the distant slopes
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform sampler2D uDetail; float fh(vec3 p){ vec2 q = p.xz * .0021 + p.y * .0009; return texture2D(uDetail, q).r * .5 + texture2D(uDetail, q * 2.7 + .3).r * .3 + texture2D(uDetail, q * 7.9 + .7).r * .2; }')
-      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat f0 = fh(vWP); diffuseColor.rgb *= .62 + f0 * .78;')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ float e = 9.; vec3 g = vec3(fh(vWP + vec3(e, 0., 0.)) - f0, 0., fh(vWP + vec3(0., 0., e)) - f0); normal = normalize(normal - (viewMatrix * vec4(g, 0.)).xyz * FARB); }'.replace('FARB', map.mountains && map.mountains.sharp > 0.3 ? '7.' : '3.5'));
-    s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse *= 1.9;').replace('#include <fog_fragment>', 'float ff = 1.0 - exp(-pow(vFogDepth * fogDensity * FARFOG, 2.0)); gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, min(ff, .93));'.replace('FARFOG', map.mountains && map.mountains.sharp > 0.3 ? '0.24' : '0.45')); };
+      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat f0 = fh(vWP); diffuseColor.rgb *= .62 + f0 * .78;' + (alp ? CRAG : ''))
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ float e = 9.; vec3 g = vec3(fh(vWP + vec3(e, 0., 0.)) - f0, 0., fh(vWP + vec3(0., 0., e)) - f0); normal = normalize(normal - (viewMatrix * vec4(g, 0.)).xyz * FARB); }'.replace('FARB', alp ? '3.' : map.mountains && map.mountains.sharp > 0.3 ? '7.' : '3.5'));
+    s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse *= ' + (alp ? '3.; reflectedLight.directDiffuse *= 1.7;' : '1.9;')).replace('#include <fog_fragment>', 'float ff = 1.0 - exp(-pow(vFogDepth * fogDensity * FARFOG, 2.0)); gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, min(ff, .93));'.replace('FARFOG', map.mountains && map.mountains.sharp > 0.3 ? '0.17' : '0.45')); };
   const rt = roadTextures(map.road, map.width);
   const road = new THREE.MeshStandardMaterial({ ...rt, roughness: 1, metalness: 0, normalScale: new THREE.Vector2(1, 1).multiplyScalar(map.road === 'brukMokry' ? 0.5 : 0.9), envMapIntensity: map.road === 'brukMokry' ? 1.1 : 0.5 });
   road.onBeforeCompile = (s) => {
@@ -158,11 +159,11 @@ export function makeMaterials(map) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform float uWet, uTime, uCloud; uniform sampler2D uDetail, uSoil; float vPud;')
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         { float ag = texture2D(uSoil, vWP.xz * .62).g * 1.3 + texture2D(uSoil, vWP.zx * .17).g * .86; diffuseColor.rgb *= mix(1., ag, STONY); roughnessFactor *= mix(1., 1.25 - ag * .25, STONY); }
-        { float pn = texture2D(uDetail, vWP.xz * 0.021).r * .62 + texture2D(uDetail, vWP.xz * 0.09).g * .26 + texture2D(uDetail, vWP.xz * .4).r * .12; vPud = step(.05, uWet) * smoothstep(.7 - .16 * uWet, .8 - .16 * uWet, pn) * .9; }
+        { float pn = texture2D(uDetail, vWP.xz * 0.017).r * .74 + texture2D(uDetail, vWP.xz * 0.06).g * .22 + texture2D(uDetail, vWP.xz * .4).r * .04; vPud = step(.05, uWet) * smoothstep(.7 - .16 * uWet, .8 - .16 * uWet, pn) * .9; }
         roughnessFactor = mix(mix(roughnessFactor, roughnessFactor * 0.45, uWet), 0.03, vPud);
         diffuseColor.rgb *= mix(1.0, 0.62, max(uWet * 0.7, vPud));
         { vec2 cq = vWP.xz * 0.0011 + vec2(uTime * 0.0011, uTime * 0.0006); float cl = texture2D(uDetail, cq).r * 0.7 + texture2D(uDetail, cq * 2.7 + 0.3).r * 0.3; diffuseColor.rgb *= 1.0 - uCloud * smoothstep(0.48, 0.62, cl); }`)
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, nonPerturbedNormal, vPud * 0.92));').replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )\nradiance *= 1. - vPud * .25;\n#endif').replaceAll('STONY', /asphalt|piasek/.test(map.road) ? '.6' : map.winter ? '.0' : '.3');
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, nonPerturbedNormal, vPud * 0.92));').replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )\nradiance *= 1. - vPud * .45;\n#endif').replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a = -max(vPud, uWet * WETK);').replaceAll('WETK', map.road === 'brukMokry' ? '.62' : map.winter ? '0.' : '.34 * step(.6, uWet)').replaceAll('STONY', /asphalt|piasek/.test(map.road) ? '.6' : map.winter ? '.0' : '.3');
   };
   return { ground, far, road, prop: propMaterial() };
 }
@@ -199,6 +200,8 @@ export function leafDepthMaterial() {
 
 // Two materials for all instanced props (plain and with leaf cards): vertex colours, surface grain, window glow, wind sway.
 const _prop = {};
+// steep faces show dark, streaked rock; snow stays on ledges and in gullies
+const CRAG = ' { vec3 gn = normalize(cross(dFdx(vWP), dFdy(vWP))); float st = texture2D(uDetail, vec2((vWP.x + vWP.z) * .011, vWP.y * .0035)).r, ld = texture2D(uDetail, vec2((vWP.x - vWP.z) * .004, vWP.y * .021)).g, rk = smoothstep(.7, .56, abs(gn.y) + (st - .5) * .5 + (ld - .5) * .42 + (f0 - .5) * .3) * smoothstep(30., 80., vWP.y); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.17, .2, .26) * (.45 + st * 1.1), rk * .82); }';
 export function propMaterial(leafy = false) {
   if (_prop[leafy]) return _prop[leafy];
   const m = (_prop[leafy] = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaToCoverage: leafy }));
@@ -225,7 +228,7 @@ export function propMaterial(leafy = false) {
       varying float vGlow, vLeaf, vAo, vSurf; varying vec3 vOP, vON; uniform sampler2D uDetail; uniform float uNight; float hb;${leafy ? ' varying vec2 vLUv; uniform sampler2D uLeaf;' : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         ${leafy ? LEAF_CUT : ''}
-        if (vSurf < -.5) { float sk = texture2D(uDetail, vec2(vOP.x + vOP.z, vOP.y * .6) * .13).r; diffuseColor.rgb = mix(mix(vec3(.035, .05, .06), vec3(.3, .4, .48), smoothstep(.42, .62, sk)), diffuseColor.rgb, smoothstep(0., .5, uNight)); } // by day the panes mirror the sky
+        if (vSurf < -.5) { float sk = texture2D(uDetail, vec2(vOP.x + vOP.z, vOP.y * .6) * .13).r; float lit = smoothstep(.08, .4, vGlow), rm = texture2D(uDetail, vec2(vOP.x + vOP.z, vOP.y) * .31).r; diffuseColor.rgb = mix(mix(vec3(.035, .05, .06), vec3(.3, .4, .48), smoothstep(.42, .62, sk)) * mix(1., .35, uNight), diffuseColor.rgb * (.35 + rm * 1.05), lit); } // by day the panes mirror the sky
         { vec3 an = abs(vON); float side = an.x > an.z ? vOP.z : vOP.x, lum = dot(diffuseColor.rgb, vec3(.3, .59, .11)), sf = floor(vSurf + .5), k = 1.;
           if (vLeaf > .5) { ${leafy ? 'if (vLUv.x < -.5)' : ''} { float r = texture2D(uDetail, vec2(atan(vOP.z, vOP.x) * 1.9, vOP.y * .35)).b * .6 + texture2D(uDetail, vec2(atan(vOP.z, vOP.x) * 5., vOP.y * .9)).g * .4; k = .62 + r * .76; } } // needles hang down
           else if (sf > .5 && sf < 2.5) { // roof tiles and bricks: courses with staggered joints, faded before they shimmer

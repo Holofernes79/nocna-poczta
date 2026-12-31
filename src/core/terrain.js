@@ -96,6 +96,11 @@ export class Terrain {
     let h = this._idw(x, z) + this._hills(x, z);
     if (m.mountains) {
       const k = smoothstep(m.mountains.sharp > 0.3 ? 60 : 0, m.mountains.sharp > 0.3 ? 900 : 1000, out), n = this.noise;
+      if (m.mountains.sharp > 0.5) { // ridged multifractal: arêtes, couloirs and separate summits
+        const wx = x + n.noise(x * 0.002, z * 0.002 + 5) * 90, wz = z + n.noise(x * 0.002 + 9, z * 0.002) * 90; let f = 0.0014, a = 0.62, w = 1, s = 0;
+        for (let i = 0; i < 6; i++) { let r = 1 - Math.abs(n.noise(wx * f + i * 17.3, wz * f - i * 9.1)); r *= r * w; w = clamp(r * 1.7, 0, 1); s += r * a; f *= 2.17; a *= 0.5; }
+        const kk = smoothstep(70, 780, out); return (this.hasWater ? this._shore(h, this._wd(this.track.waterDist(x, z), 999)) : h) + kk * m.mountains.peak * (s ** 1.7 * 1.55 + 0.1);
+      }
       const r = 1 - Math.abs(n.fbm(x * 0.0011 + 7, z * 0.0011, 4));
       h += k * m.mountains.h * (m.mountains.sharp > 0.5 ? r * r * 1.7 + 0.12 : 0.35 + 0.75 * r * r);
     }
@@ -290,7 +295,7 @@ export class Terrain {
   _buildFar(g, mats) {
     const m = this.map, P = [], C = [], c = new THREE.Color();
     const cx = (this.x0 + this.x1) / 2, cz = (this.z0 + this.z1) / 2, hx = (this.x1 - this.x0) / 2, hz = (this.z1 - this.z0) / 2;
-    const rings = [0, 60, 150, 270, 420, 600, 820, 1100, 1450, 1900, 2500], SEG = 168;
+    const alp = m.mountains && m.mountains.sharp > 0.5, rings = alp ? Array.from({ length: 44 }, (_, i) => i * 14 + i ** 2 * 1.02) : [0, 60, 150, 270, 420, 600, 820, 1100, 1450, 1900, 2500], SEG = alp ? 400 : 168;
     const ring = (o, k) => { // point on a rounded rectangle offset by o
       const per = 4 * (hx + hz); let s = (k / SEG) * per; let x, z, nx = 0, nz = 0;
       if (s < 2 * hx) { x = -hx + s; z = -hz; nz = -1; } else if ((s -= 2 * hx) < 2 * hz) { x = hx; z = -hz + s; nx = 1; } else if ((s -= 2 * hz) < 2 * hx) { x = hx - s; z = hz; nz = 1; } else { s -= 2 * hx; x = -hx; z = hz - s; nx = -1; }
@@ -301,7 +306,7 @@ export class Terrain {
     const pts = rings.map((o, r) => Array.from({ length: SEG }, (_, k) => {
       const [x, z] = ring(o, k);
       if (r === 0) return [x, this.terrainAt(x, z) - 0.5, z];
-      const j = r > 2 && m.mountains ? 26 : 0;
+      const j = alp ? (r > 1 ? 7 : 0) : r > 2 && m.mountains ? 26 : 0;
       const X = x + this.noise.noise(x * 0.01, z * 0.01) * j, Z = z + this.noise.noise(z * 0.01, x * 0.01) * j;
       return [X, this.farHeight(X, Z), Z];
     }));
