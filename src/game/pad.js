@@ -5,11 +5,12 @@ const STD = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, select: 8, sta
 export const STEPS = ['left', 'right', 'rt', 'lt', 'a', 'y', 'b', 'start']; // what the set-up asks for
 const NAMES = { xbox: { a: 'A', b: 'B', x: 'X', y: 'Y', lb: 'LB', rb: 'RB', lt: 'LT', rt: 'RT', start: '☰', select: '⧉' }, ps: { a: '✕', b: '○', x: '□', y: '△', lb: 'L1', rb: 'R1', lt: 'L2', rt: 'R2', start: 'Options', select: 'Share' }, nsw: { a: 'B', b: 'A', x: 'Y', y: 'X', lb: 'L', rb: 'R', lt: 'ZL', rt: 'ZR', start: '+', select: '−' } };
 const get = (k) => { try { return JSON.parse(localStorage.getItem('np2:pad:' + k)); } catch { return null; } }, put = (k, v) => { try { v ? localStorage.setItem('np2:pad:' + k, JSON.stringify(v)) : localStorage.removeItem('np2:pad:' + k); } catch { /* not saved */ } };
+const vendor = (id) => (/vendor:\s*([0-9a-f]{4})/i.exec(id) || /^([0-9a-f]{3,4})-[0-9a-f]{3,4}-/i.exec(id) || [])[1]?.toLowerCase().padStart(4, '0') || (/pro controller|joy-con|nintendo/i.test(id) ? '057e' : '');
 const val = (g, i) => { const b = g.buttons[i]; return b ? Math.max(b.value || 0, b.pressed ? 1 : 0) : 0; };
 const bound = (g, m) => (m.b !== undefined ? val(g, m.b) : cl(((g.axes[m.x] ?? m.r) - m.r) / (m.p - m.r)));
 
 export class Pad {
-  constructor(g) { this.g = g; this.id = null; this.on = false; this.used = false; this.now = {}; this.was = {}; this.map = null; this.maps = {}; this.rep = 0; this.t = 0; this.st = ''; this.free = true; this.blocked = false; this.wiz = null; }
+  constructor(g) { this.g = g; this.id = null; this.on = false; this.used = false; this.now = {}; this.was = {}; this.map = null; this.maps = {}; this.rep = 0; this.t = 0; this.st = ''; this.free = true; this.blocked = false; this.wiz = null; this.clock = 0; this.calm = 9; this.keep = {}; this.drop = {}; this.gaps = []; this.hold = 0; this.lost = 0; }
   /** embedded previews may forbid gamepads by policy: the call then throws */
   list() { if (this.blocked || !navigator.getGamepads) return []; try { return Array.from(navigator.getGamepads()).filter((q) => q && q.connected && (q.buttons.length > 3 || q.axes.length > 1)); } catch { this.blocked = true; this.sync(); return []; } }
   live(q) { return q.buttons.some((b) => b.pressed || b.value > 0.4) || (q.mapping === 'standard' && q.axes.some((v) => Math.abs(v) > 0.5)); }
@@ -18,17 +19,24 @@ export class Pad {
     if (!s) { o.up = o.down = o.left = o.right = 0; const h = A[9]; if (h !== undefined && h >= -1.01 && h <= 1.01) { const d = Math.round((h + 1) * 3.5); /* eight directions of a hat on one axis, clockwise from the top */ o.up = +(d === 0 || d === 1 || d === 7); o.right = +(d > 0 && d < 4); o.down = +(d > 2 && d < 6); o.left = +(d > 4); } }
     const m = this.map; if (m) { for (const k in m) if (k !== 'left' && k !== 'right') o[k] = bound(q, m[k]); if (m.left && m.right) { o.lx = dz(bound(q, m.right) - bound(q, m.left)); if (m.left.b !== undefined) o.left = o.right = 0; } } return o;
   }
+  /** One pad can be listed twice (once by the system, once by the browser's own driver) with the presses split between the two entries: read them as one. */
+  all(q, L) { const o = this.read(q), v = vendor(q.id); if (v && !this.map) for (const p of L) if (p !== q && p.mapping === q.mapping && vendor(p.id) === v) { const e = this.read(p); for (const k in e) if (Math.abs(e[k]) > Math.abs(o[k] || 0)) o[k] = e[k]; } return o; }
+  /** Some Bluetooth pads report a held button as a row of short presses. Gaps too short and too regular for a thumb switch on a hold that bridges them. */
+  steady(n) {
+    const t = this.clock; for (const k of ['rt', 'lt']) { const v = n[k] || 0, d = (this.drop[k] ||= { on: false, t: -9 }); if (d.on && v < 0.2) { d.on = false; d.t = t; } else if (!d.on && v > 0.6) { d.on = true; if (t - d.t < 0.2) { this.lost++; this.gaps.push([t, t - d.t]); } } } this.gaps = this.gaps.filter((g) => t - g[0] < 2.5); if (this.gaps.length > 3) this.hold = Math.max(this.hold, Math.min(0.26, 0.05 + 1.3 * Math.max(...this.gaps.map((g) => g[1])))); this.raw = n;
+    if (!this.hold) return n; const o = {}; for (const k in n) { const v = n[k] || 0, h = (this.keep[k] ||= { v: 0, t: -9 }); if (Math.abs(v) >= Math.abs(h.v) * 0.5 || (v * h.v < 0 && Math.abs(v) > 0.1)) { h.v = v; h.t = t; } else if (t - h.t >= this.hold) h.v = v; o[k] = h.v; } return o;
+  }
   hit(k) { return this.now[k] > 0.5 && !(this.was[k] > 0.5); }
   get names() { const i = this.id || ''; return /054c|sony|dualsense|dualshock|playstation|^wireless controller/i.test(i) ? NAMES.ps : /057e|pro controller|joy-con|nintendo/i.test(i) ? NAMES.nsw : NAMES.xbox; }
   get title() { const n = (this.id || '').replace(/\(.*?(\)|$)/g, '').replace(/^[0-9a-f]{3,4}-[0-9a-f]{3,4}-/i, '').trim(), q = n.replace(/\s*(wireless|controller|gamepad)/gi, '').trim() || (this.names === NAMES.ps ? 'PlayStation' : this.names === NAMES.nsw ? 'Switch' : n); return q.length > 18 ? q.slice(0, 17).trim() + '…' : q || '1'; }
   rumble(s, ms) { try { this.gp?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: cl(s), weakMagnitude: cl(s * 0.7) })?.catch?.(() => {}); } catch { /* no motors */ } }
 
   update(dt) {
-    const g = this.g, L = this.list(); let q = L.find((p) => p.index === this.idx && p.id === this.id); const other = L.find((p) => p !== q && this.live(p)); if (other && (!q || !this.live(q))) q = other; q = q || L[0]; this.gp = q || null;
+    const g = this.g, L = this.list(); let q = L.find((p) => p.index === this.idx && p.id === this.id); this.clock += dt; this.calm = q && this.live(q) ? 0 : this.calm + dt; const other = L.find((p) => p !== q && this.live(p)); if (other && (!q || (this.calm > 1 && vendor(other.id) !== vendor(q.id)))) q = other; q = q || L[0]; this.gp = q || null;
     if (!q) { if (this.on) { this.on = false; this.now = this.was = {}; this.wiz = null; this.sync(); if (this.used && g.state === 'drive') g.pause(true); this.show(false); } return; }
-    if (!this.on || this.idx !== q.index || this.id !== q.id) { this.on = true; this.idx = q.index; this.id = q.id; this.std = q.mapping === 'standard'; this.map = this.maps[q.id] || get(q.id); this.was = this.read(q); g.syncUi(); if (g.state === 'drive') g.hud.toast(`${g.t.pad}: ${this.title}`); }
+    if (!this.on || this.idx !== q.index || this.id !== q.id) { this.on = true; this.idx = q.index; this.id = q.id; this.std = q.mapping === 'standard'; this.map = this.maps[q.id] || get(q.id); this.calm = 0; this.keep = {}; this.drop = {}; this.gaps = []; this.lost = 0; this.hold = vendor(q.id) === '057e' ? 0.12 : 0; /* Switch pads over Bluetooth are known for it */ this.was = this.read(q); g.syncUi(); if (g.state === 'drive') g.hud.toast(`${g.t.pad}: ${this.title}`); }
     if (this.wiz) { this.ask(q, dt); this.was = this.read(q); this.now = {}; return; }
-    const n = (this.now = this.read(q)), s = g.state; if (s !== this.st) { this.st = s; this.t = 0; this.free = false; if (this.used && s !== 'drive' && s !== 'photo') this.focus(s, true); } this.t += dt; if (n.a < 0.3) this.free = true; // the press that chose "drive" must not pull the handbrake
+    const n = (this.now = this.steady(this.all(q, L))), s = g.state; if (s !== this.st) { this.st = s; this.t = 0; this.free = false; if (this.used && s !== 'drive' && s !== 'photo') this.focus(s, true); } this.t += dt; if (n.a < 0.3) this.free = true; // the press that chose "drive" must not pull the handbrake
     if (!this.used && this.live(q)) this.show(true);
     if (s === 'drive') { if (this.hit('y')) g.hud.toast(`${g.t.cam}: ${g.t.cams[g.rig.cycle()]}`); if (this.hit('b')) g.reset(); if (this.hit('x')) g.audio.horn(); if (this.hit('lb') || this.hit('up')) g.toggleLights(); if (this.hit('start')) g.pause(true); else if (this.hit('select')) g.photo(true); if (n.rx || n.ry) { g.rig.turn('drive', -n.rx * dt * 0.9, n.ry * dt * 0.6); } if (g.phys.impact > 2.5 && !(this.rt > 0)) { this.rumble(g.phys.impact / 10, 180); this.rt = 0.25; } this.rt -= dt; }
     else if (s === 'photo') { if (this.hit('b') || this.hit('select') || this.hit('start')) g.photo(false); else if (this.hit('a') && this.t > 0.3) g.shot = true; else { g.rig.turn('photo', -n.rx * dt * 1.1, -n.ry * dt * 1.1); const z = n.up - n.down; if (z) { const f = g.rig.free; f.fov = Math.max(12, Math.min(95, f.fov - z * dt * 30)); $('#lens').value = f.fov; } } }
@@ -53,6 +61,7 @@ export class Pad {
   }
 
   // ---- set-up for unusual pads
+  info() { if (!this.on) return 'pad: brak'; const r = this.raw || {}, n = this.now, L = this.list(); return `pad ${L.length}× ${this.id.slice(0, 60)}\n  ${this.std ? 'standard' : 'nietypowy'}  gaz ${(r.rt || 0).toFixed(2)} > ${(n.rt || 0).toFixed(2)}  hamulec ${(r.lt || 0).toFixed(2)} > ${(n.lt || 0).toFixed(2)}  przerwy ${this.lost}, podtrzymanie ${(this.hold * 1000) | 0} ms`; }
   open() { if (!this.on) return; this.wiz = { i: 0, m: {}, wait: 0.35, rest: null }; this.sync(); }
   close(reset) { if (reset) { this.map = null; delete this.maps[this.id]; put(this.id, null); } this.wiz = null; this.st = this.g.state; this.t = 0; this.sync(); if (this.used) this.focus(this.g.state); }
   ask(q, dt) {
