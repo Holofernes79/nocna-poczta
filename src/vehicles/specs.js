@@ -31,12 +31,10 @@ export const CARS = [
     seat: 468, rim: 'steel', face: 'maluch', tail: 'maluch', bumper: 'chrome', handles: [550], line: 250, rack: { z0: 410, z1: 640 },
   },
   {
-    id: 'polonez', name: "FSO Polonez MR'78", year: 1978, colors: [0xb82a22, 0x5c1720, 0xd8d3c4, 0x39546e], L: 4.272, W: 1.65, H: 1.42, wb: 2.509, wr: 0.3, tr: 1.31,
+    id: 'polonez', name: "FSO Polonez MR'78", year: 1978, colors: [0xa62b21, 0x5c1720, 0xd8d3c4, 0x39546e], L: 4.272, W: 1.65, H: 1.42, wb: 2.509, wr: 0.295, tr: 1.36,
     phys: { mass: 1140, P: 88, vmax: 162, drive: 'rwd', cg: 0.49, cgf: 0.52, mu: 1.03, freq: 1.7, zeta: 0.38, arb: 0.62, lock: 34, brake: 1.05, surf: { snow: 0.93, sand: 0.86 } }, snd: 'r4', trait: { pl: 'Najszybszy na asfalcie', en: 'Fastest on tarmac' },
-    px: { f: 65, r: 910, g: 361 }, wheels: [216, 719], sill: 300, arch: 1.17,
-    deck: [[65, 262], [68, 236], [90, 200], [180, 184], [290, 166], [415, 172], [690, 170], [850, 166], [888, 184], [898, 230], [910, 262]],
-    cab: { a: [286, 166], b: [415, 88], c: [690, 86], d: [856, 166], top: 78, w: 0.76 }, win: [[350, 508], [522, 668], [680, 760]], rearGlass: 1,
-    seat: 488, rim: 'steel', face: 'polonez', tail: 'polonez', bumper: 'black', band: [238, 262], handles: [522, 680], rack: { z0: 440, z1: 680 },
+    px: { f: 153, r: 1344, g: 723 }, wheels: [361, 1075],
+    rim: 'slots',
   },
   {
     id: 'syrena', name: 'FSO Syrena 105', year: 1974, colors: [0x7fb0c9, 0xd9d2b6, 0x9a3a30, 0x8aa06a], L: 4.04, W: 1.56, H: 1.53, wb: 2.3, wr: 0.31, tr: 1.2,

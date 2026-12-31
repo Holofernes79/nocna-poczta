@@ -2,6 +2,10 @@ import * as THREE from 'three';
 import { toCreasedNormals, mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GB } from '../props/builder.js';
 import { frame, axles, RIMS } from './specs.js';
+import { PB, rect } from './panel.js';
+import { buildPolonez } from './models/polonez.js';
+
+const MODELS = { polonez: buildPolonez }; // cars traced panel by panel
 
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const poly = (pts, z) => { // pts sorted by falling z
@@ -22,6 +26,7 @@ const TRIM = 0x15171a, CHROME = 0xd8dde2, RUB = 0x1c1d20, SEAT = 0x4a3a30;
 export function plateTexture(text) { const c = document.createElement('canvas'); c.width = 256; c.height = 56; const x = c.getContext('2d'); x.fillStyle = '#14161a'; x.fillRect(0, 0, 256, 56); x.strokeStyle = '#d9dce0'; x.lineWidth = 3; x.strokeRect(3, 3, 250, 50); x.fillStyle = '#eceef0'; x.font = '600 38px Inter, Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 128, 30); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 
 export function buildBody(s, color, color2) {
+  if (MODELS[s.id]) return MODELS[s.id](s, color, color2);
   const F = frame(s), { Z, Y } = F, hw = s.W / 2, [zf, zr] = axles(s), sill = Y(s.sill), Rr = !!s.round;
   const deck = s.deck.map(([x, y]) => [Z(x), Y(y)]), zN = deck[0][0], zT = deck[deck.length - 1][0], C = s.cab, zA = Z(C.a[0]), zB = Z(C.b[0]), zC = Z(C.c[0]), zD = Z(C.d[0]), yA = Y(C.a[1]), yD = Y(C.d[1]), yR = Y((C.b[1] + C.c[1]) / 2), yTop = Y(C.top), bw = hw * (s.van ? 0.965 : 0.93), rw = hw * C.w;
   const paint = new Skin(), matte = new GB(), chrome = new GB(), glass = new GB(), L = { head: new GB(), tail: new GB(), amber: new GB(), rev: new GB(), fog: new GB() };
@@ -146,7 +151,24 @@ export function buildBody(s, color, color2) {
   return { geo: { paint: paint.build(0.62), matte: matte.build(), canvas: matte.canvas, chrome: chrome.build(), glass: glass.build(), head: L.head.build(), tail: L.tail.build(), amber: L.amber.build(), rev: L.rev.build(), fog: L.fog.build() }, plates, rack, seat: [sx, sy, zs0, fl], dash: [zA, yA], eye: [sx, Math.min(sy + 0.72, yR - 0.13), zs0 + 0.02], zN, zT, bed: s.canvas ? { y: Y(s.canvas.y0) - 0.3, z0: Z(s.canvas.z0), z1: Z(s.canvas.z1) } : null };
 }
 
+/** Pressed steel wheel with eight slots, five bolts and a real tyre profile. */
+function slottedWheel(s) {
+  const g = new PB(), r = s.wr, w = 0.19, R = r * 0.655, ST = 0x888c8e, ST2 = 0x6f7375, n = 48, p = (q, a) => [q[0], q[1] * Math.cos(a), q[1] * Math.sin(a)];
+  const lathe = (prof, col, seg = n, hide) => { for (let k = 0; k < prof.length - 1; k++) { const a = prof[k], b = prof[k + 1], d = [b[0] - a[0], b[1] - a[1]], l = Math.hypot(...d) || 1, N = [-d[1] / l, d[0] / l]; for (let i = 0; i < seg; i++) { if (hide && hide(k, i)) continue; const t = (i / seg) * 6.28319, u = ((i + 1) / seg) * 6.28319, c = typeof col === 'function' ? col(k, i) : col, nn = (x) => { const v = [N[0], N[1] * Math.cos(x), N[1] * Math.sin(x)]; return v; }; g.quad(p(a, t), p(b, t), p(b, u), p(a, u), [nn(t), nn(t), nn(u), nn(u)], c); } } };
+  // tyre, listed so that normals point outwards: inner side -> tread -> outer side
+  const T = [[-w * 0.4, R * 0.98], [-w * 0.5, r * 0.82], [-w * 0.46, r * 0.95], [-w * 0.38, r * 0.99], [-w * 0.22, r], [-w * 0.2, r * 0.985], [-w * 0.16, r * 0.985], [-w * 0.14, r], [w * 0.14, r], [w * 0.16, r * 0.985], [w * 0.2, r * 0.985], [w * 0.22, r], [w * 0.38, r * 0.99], [w * 0.46, r * 0.95], [w * 0.505, r * 0.83], [w * 0.495, r * 0.76], [w * 0.45, R * 1.03], [w * 0.4, R]];
+  lathe(T, (k, i) => (k >= 3 && k <= 11 ? (i % 2 ? 0x151617 : 0x1b1c1e) : k === 13 ? 0x222326 : 0x1c1d1f), 60);
+  // rim: rolled edge, barrel, disc with slots, dished hub
+  lathe([[w * 0.38, R * 1.0], [w * 0.45, R * 1.02], [w * 0.47, R * 0.99], [w * 0.455, R * 0.955], [w * 0.36, R * 0.93], [w * 0.3, R * 0.88]].map((q) => q), (k) => (k === 1 || k === 2 ? 0xb9bcbc : k > 3 ? 0x77797a : ST));
+  const D = [[w * 0.3, R * 0.89], [w * 0.335, R * 0.84], [w * 0.36, R * 0.72], [w * 0.385, R * 0.62], [w * 0.36, R * 0.54], [w * 0.24, R * 0.45], [w * 0.23, R * 0.001]]; lathe(D, (k) => (k === 0 ? 0x6d7072 : k < 3 ? ST : k === 3 ? 0xb4b7b7 : k === 4 ? 0x7c7f80 : ST2));
+  const disc = (a, q) => { let i = 0; while (i < D.length - 2 && q < D[i + 1][1] / R) i++; const A = D[i], B = D[i + 1], t = (q - A[1] / R) / (B[1] / R - A[1] / R); return p([A[0] + (B[0] - A[0]) * t, q * R], a); };
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.28319 + 0.2, sl = (x, y) => disc(a + x / 0.78, y); g.patch(sl, rect(-0.155, 0.715, 0.155, 0.845, 0.06, 3), 0xc2c5c5, { h: 0.0012, eps: 0.002 }); g.patch(sl, rect(-0.135, 0.73, 0.135, 0.832, 0.05, 3), 0x101112, { h: 0.0024, eps: 0.002 }); }
+  const b = new GB(); b.cyl(R * 0.17, R * 0.2, 0.034, 20, w * 0.3, 0, 0, 0x2b2d2f, { rz: -Math.PI / 2, smooth: 1 }); for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.28319 + 0.3; b.cyl(R * 0.062, R * 0.07, 0.026, 6, w * 0.27, Math.cos(a) * R * 0.33, Math.sin(a) * R * 0.33, 0x34373a, { rz: -Math.PI / 2 }); } b.box(0.02, 0.018, 0.012, w * 0.45, R * 0.93, 0, 0x17181a);
+  return g.take(b).build();
+}
+
 export function wheelGeometry(s) { // axle along x, outer face +x
+  if (s.rim === 'slots') return slottedWheel(s);
   const g = new GB(), r = s.wr, w = s.id === 'honker' ? 0.235 : 0.165, tr = r * 0.66, c = RIMS[s.rim] || RIMS.steel, N = 26, prof = [[-w / 2, tr], [-w / 2, r * 0.93], [-w * 0.36, r], [w * 0.36, r], [w / 2, r * 0.93], [w / 2, tr * 1.02], [w * 0.3, tr * 0.96]];
   for (let i = 0; i < N; i++) { const a = (i / N) * 6.2832, b = ((i + 1) / N) * 6.2832; for (let k = 0; k < prof.length - 1; k++) { const p = (q, t) => [q[0], q[1] * Math.cos(t), q[1] * Math.sin(t)]; g.quad(p(prof[k], a), p(prof[k + 1], a), p(prof[k + 1], b), p(prof[k], b), k === 2 ? (i % 2 ? 0x141517 : 0x1d1e21) : k === 5 ? c : 0x1a1b1d); } }
   if (s.id === 'honker') for (let i = 0; i < 18; i++) { const a = (i / 18) * 6.283; g.box(w * 0.96, 0.02, 0.05, 0, Math.cos(a) * r, Math.sin(a) * r, 0x18191b, { rx: a }); }
