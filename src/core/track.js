@@ -81,9 +81,12 @@ export class Track {
     let h = smoothLoop(raw, 48, 3);
     let g = 0;
     for (let i = 0; i < n; i++) g = Math.max(g, Math.abs(h[(i + 1) % n] - h[i]) / DS);
-    this.hScale = Math.min(1, map.maxGrade / g);
+    this.hScale = Math.min(map.relief || 1, map.maxGrade / g);
     this.base = 3.0;
     for (let i = 0; i < n; i++) h[i] = this.base + h[i] * this.hScale;
+
+    // lake country: the road comes down to the shore, so the water lies right beside it
+    if (map.lakeside) { const w = new Float64Array(n); for (let i = 0; i < n; i++) { const d = Math.max(0, this.waterDist(this.x[i], this.z[i])), q = clamp(d / 110, 0, 1); w[i] = 0.1 + 0.9 * q * q * (3 - 2 * q); } const ws = smoothLoop(w, 22, 2); for (let i = 0; i < n; i++) h[i] = this.base - 0.4 + (h[i] - this.base) * ws[i]; }
 
     // bridges: road samples over water
     this.bridge = new Uint8Array(n);

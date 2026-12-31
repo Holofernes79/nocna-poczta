@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { toCreasedNormals, mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { buildSeated } from './models/driver.js';
 import { GB } from '../props/builder.js';
 import { frame, axles, RIMS } from './specs.js';
 import { PB, rect, dense } from './panel.js';
@@ -192,15 +193,10 @@ export function wheelGeometry(s) { // axle along x, outer face +x
   g.cyl(tr * 0.36, tr * 0.42, 0.045, 14, w * 0.36, 0, 0, s.rim === 'steel' ? 0x2a2c30 : 0xdfe3e7, { rz: -Math.PI / 2 }); return g.build();
 }
 
-/** The postman. Built around the seat, hands on a left-hand steering wheel. */
-export function buildDriver(seat, dash, scale = 1) {
-  const grp = new THREE.Group(), g = new GB(), COAT = 0x22406e, SKIN = 0xe0ac86, [x, y, z] = seat, foot = Math.max(y - 0.25, (seat[3] ?? y - 0.3) + 0.06), wz = dash[0] - 0.36, wy = Math.min(dash[1] + 0.02, y + 0.46), wh = [x, wy, Math.min(wz, z + 0.62)];
-  g.box(0.36, 0.5, 0.22, x, y + 0.33, z - 0.12, COAT, { rx: -0.13 }).box(0.42, 0.12, 0.2, x, y + 0.53, z - 0.13, COAT).box(0.17, 0.16, 0.44, x + 0.1, y + 0.13, z + 0.1, 0x2a3346).box(0.17, 0.16, 0.44, x - 0.1, y + 0.13, z + 0.1, 0x2a3346).beam([x + 0.1, y + 0.1, z + 0.3], [x + 0.1, foot, z + 0.52], 0.13, 0x2a3346).beam([x - 0.1, y + 0.1, z + 0.3], [x - 0.1, foot, z + 0.52], 0.13, 0x2a3346).box(0.1, 0.09, 0.1, x, y + 0.62, z - 0.11, SKIN).box(0.2, 0.08, 0.14, x, y + 0.59, z - 0.09, 0xb8322a);
-  for (const s of [-1, 1]) { const sh = [x + s * 0.18, y + 0.52, z - 0.11], el = [x + s * 0.21, y + 0.3, z + 0.12], hd = [wh[0] + s * 0.155, wh[1] + 0.05, wh[2] - 0.03]; g.beam(sh, el, 0.1, COAT).beam(el, hd, 0.085, COAT).blob(0.042, 2, hd[0], hd[1], hd[2], SKIN, { jitter: 0, smooth: 1, sy: 0.85 }); }
-  g.beam([x - 0.13, y + 0.58, z - 0.02], [x + 0.17, y + 0.1, z + 0.02], 0.035, 0x6d4a2c); // mailbag strap
-  const head = new GB(); head.blob(0.115, 2, 0, 0.1, 0.01, SKIN, { sy: 1.15, jitter: 0, smooth: 1 }).box(0.03, 0.045, 0.045, 0, 0.09, 0.125, 0xd49a74).box(0.11, 0.022, 0.03, 0, 0.05, 0.115, 0x5a3c26).box(0.02, 0.02, 0.01, 0.045, 0.125, 0.112, 0x1c1c1c).box(0.02, 0.02, 0.01, -0.045, 0.125, 0.112, 0x1c1c1c).box(0.2, 0.09, 0.09, 0, 0.09, -0.07, 0x4a3323).cyl(0.145, 0.125, 0.07, 14, 0, 0.215, -0.005, 0x1d355c).cyl(0.125, 0.125, 0.04, 14, 0, 0.17, 0, 0xc22f26).box(0.16, 0.016, 0.1, 0, 0.158, 0.14, 0x14161a).box(0.035, 0.035, 0.012, 0, 0.2, 0.135, 0xe8c04a);
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, envMapIntensity: 0.4 }), body = new THREE.Mesh(g.build(), mat), h = new THREE.Mesh(head.build(), mat); h.position.set(x, y + 0.63, z - 0.1);
+/** The postman (models/driver.js) on the seat, hands on a left-hand steering wheel. */
+export function buildDriver(seat, dash, roof = 1.4, season = 'zima') {
+  const grp = new THREE.Group(), [x, y, z] = seat, foot = Math.max(y - 0.25, (seat[3] ?? y - 0.3) + 0.06), wz = dash[0] - 0.36, wy = Math.min(dash[1] + 0.02, y + 0.46), wh = [x, wy, Math.min(wz, z + 0.62)], tiltA = 0.42;
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.85, envMapIntensity: 0.4 }), d = buildSeated(seat, wh, tiltA, 0.185, foot, roof - 0.05 - y, mat, season);
   const w = new GB(); w.add(new THREE.TorusGeometry(0.185, 0.014, 8, 28), 0, 0, 0, 0x17181a, { smooth: 1 }); for (const a of [0.4, 2.74, 4.71]) w.beam([0, 0, 0], [Math.cos(a) * 0.18, Math.sin(a) * 0.18, 0], 0.018, 0x24262a); w.cyl(0.035, 0.035, 0.03, 12, 0, 0, 0, 0x24262a, { rx: Math.PI / 2 });
-  const steer = new THREE.Mesh(w.build(), mat), tilt = new THREE.Group(); tilt.position.set(...wh); tilt.rotation.x = 0.42; tilt.add(steer);
-  for (const m of [body, h, steer]) m.castShadow = false; grp.add(body, h, tilt); return { group: grp, head: h, body, steer, mat };
+  const steer = new THREE.Mesh(w.build(), mat), tilt = new THREE.Group(); tilt.position.set(...wh); tilt.rotation.x = tiltA; tilt.add(steer); grp.add(d.group, tilt); return { group: grp, head: d.head, body: d.body, steer, mat };
 }

@@ -10,7 +10,8 @@ export const loadSedan = () => (glbCache ||= new GLTFLoader().loadAsync(window._
 
 /** Visual car. Origin = ground level under the middle of the body, +Z ahead, +X left. */
 export class Car {
-  constructor(spec, colorIndex = 0) {
+  constructor(spec, colorIndex = 0, season = 'zima') {
+    this.season = season;
     this.spec = spec; this.group = new THREE.Group(); this.body = new THREE.Group(); this.group.add(this.body); this.wheels = []; this.lights = true; this.axles = axles(spec);
     const lamp = (hex, e) => new THREE.MeshStandardMaterial({ color: hex, emissive: e, emissiveIntensity: 0, roughness: 0.25, vertexColors: false });
     this.m = { head: lamp(0xf2efe6, 0xffe6bc), tail: lamp(0x9a100a, 0xff1a08), amber: lamp(0xe87a1a, 0xff8010), rev: lamp(0xe8e6de, 0xfff2dc), fog: lamp(0xf2ecd4, 0xffdf9a) };
@@ -25,7 +26,7 @@ export class Car {
     for (const [x, y, z, f, w] of b.plates) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.1), pm); p.position.set(x, y, z + f * 0.006); if (w) p.scale.setScalar(w / 0.46); if (f < 0) p.rotation.y = Math.PI; this.body.add(p); }
     const wg = wheelGeometry(s), wm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, envMapIntensity: 0.5 });
     for (let i = 0; i < 4; i++) { const p = new THREE.Group(), m = new THREE.Mesh(wg, wm), left = i % 2 === 0; m.castShadow = true; const flip = new THREE.Group(); if (!left) flip.rotation.y = Math.PI; flip.add(m); p.add(flip); p.spin = m; p.dir = left ? 1 : -1; this.group.add(p); this.wheels.push(p); }
-    if (b.roofRack) { this.rackMesh = new THREE.Mesh(b.roofRack, mats.matte); this.rackMesh.visible = false; this.rackMesh.castShadow = true; this.body.add(this.rackMesh); } this.driver = buildDriver(b.seat, b.dash); this.body.add(this.driver.group); this.eye = b.eye; this.rack = b.rack; this.zN = b.zN; this.zT = b.zT; this._rest(); return this;
+    if (b.roofRack) { this.rackMesh = new THREE.Mesh(b.roofRack, mats.matte); this.rackMesh.visible = false; this.rackMesh.castShadow = true; this.body.add(this.rackMesh); } this._seat = [b.seat, b.dash, s.H]; this.dress(this.season); this.eye = b.eye; this.rack = b.rack; this.zN = b.zN; this.zT = b.zT; this._rest(); return this;
   }
 
   async _sedan() { // "Fiat 125p" by miechh, CC BY 4.0
@@ -37,7 +38,12 @@ export class Car {
     }
     const z = this.wheels.map((w) => w.rest.z); s.zf = (z[0] + z[1]) / 2; s.zr = (z[2] + z[3]) / 2; s.wb = s.zf - s.zr; s.tr = Math.abs(this.wheels[0].rest.x - this.wheels[1].rest.x); s.wr = this.wheels[0].rest.y; this.axles = [s.zf, s.zr];
     root.traverse((o) => { if (!o.isMesh) return; const m = o.material; o.receiveShadow = true; o.castShadow = !m.transparent; if (m.name === 'lens_white') this.m.head = m; else if (m.name === 'lens_red') this.m.tail = m; else if (m.name === 'lens_rev') this.m.rev = m; else if (m.name === 'glass') { m.depthWrite = false; o.renderOrder = 4; } m.envMapIntensity = m.metalness > 0.5 ? 1.3 : 0.8; });
-    this._halogens(); this.driver = buildDriver([0.36, 0.47, -0.12], [0.62, 0.9]); this.body.add(this.driver.group); this.eye = [0.36, 1.18, -0.1]; const bb = new THREE.Box3().setFromObject(this.body); this.zN = 2.1; this.zT = -2.1; this._drape(); return this;
+    this._halogens(); this._seat = [[0.36, 0.45, 0.06], [0.72, 0.9], 1.36]; this.dress(this.season); this.eye = [0.36, 1.18, -0.1]; const bb = new THREE.Box3().setFromObject(this.body); this.zN = 2.1; this.zT = -2.1; this._drape(); return this;
+  }
+  /** Clothes for the season of the route: zima, wiosna, lato, jesien. */
+  dress(season = 'zima') {
+    this.season = season; if (!this._seat) return; if (this.driver) { this.driver.group.removeFromParent(); this.driver.group.traverse((o) => o.geometry?.dispose()); this.driver.mat.dispose(); }
+    this.driver = buildDriver(...this._seat, season); this.body.add(this.driver.group);
   }
   _drape() { // no rack on the saloon: a blanket laid over the real roof shape, held by two straps
     this.group.updateMatrixWorld(true); const inv = this.group.matrixWorld.clone().invert(), rc = new THREE.Raycaster(), W = 0.5, z0 = 0.42, z1 = -0.82, nx = 6, nz = 6, H = [], ms = []; this.body.traverse((o) => { if (o.isMesh && o.parent !== this.driver.group) { const b = new THREE.Box3().setFromObject(o).applyMatrix4(inv); if (b.max.y > 1.3 && b.max.x - b.min.x > 0.9 && b.max.z > 0) ms.push(o); } });

@@ -42,7 +42,7 @@ export class Ambient {
 
   _grass() {
     const { map, terrain: T } = this.world; if (!map.grass) return; const G = 118, st = 0.72, n = G * G, r = mulberry32(6), W = T.W, H = T.H;
-    const D = new Float32Array(W * H * 2); for (let i = 0; i < W * H; i++) { D[i * 2] = T.h[i]; D[i * 2 + 1] = Math.min(Math.max((T.roadDist[i] - T.hw - 1.4) / 1.6, 0), 1) * (T.waterDist[i] > 2.5 ? 1 : 0); }
+    const D = new Float32Array(W * H * 2); for (let i = 0; i < W * H; i++) { D[i * 2] = T.h[i]; D[i * 2 + 1] = Math.min(Math.max((T.roadDist[i] - T.hw - 1.4) / 1.6, 0), 1) * (T.waterDist[i] > 2.5 ? 1 : 0) * Math.max(0, 1 - T.dirt[i] * 1.6); }
     const tx = new THREE.DataTexture(D, W, H, THREE.RGFormat, THREE.FloatType); tx.needsUpdate = true;
     const g = new THREE.InstancedBufferGeometry(), P = [], K = []; for (let b = 0; b < 5; b++) { const a = b * 1.26 + r(), x = Math.cos(a) * 0.13 * b * 0.6, z = Math.sin(a) * 0.13 * b * 0.6, w = 0.035, h = 0.26 + r() * 0.22, l = 0.13; P.push(x - Math.sin(a) * w, 0, z + Math.cos(a) * w, x + Math.sin(a) * w, 0, z - Math.cos(a) * w, x + Math.cos(a) * l, h, z + Math.sin(a) * l); K.push(0, 0, 1); }
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aT', new THREE.Float32BufferAttribute(K, 1)); const O = new Float32Array(n * 4); for (let i = 0; i < n; i++) O.set([((i % G) + r()) * st, (((i / G) | 0) + r()) * st, r(), 0.7 + r() * 0.8], i * 4); g.setAttribute('aO', new THREE.InstancedBufferAttribute(O, 4)); g.instanceCount = n;

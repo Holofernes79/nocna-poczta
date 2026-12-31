@@ -6,10 +6,10 @@ import { propMaterial, shared } from './materials.js';
 const V = (e, a) => new THREE.Vector3(Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a));
 // Colours are linear-ish hex picked against ACES; `night` drives windows and lamps.
 export const TIMES = {
-  swit: { name: { pl: 'Świt', en: 'Dawn' }, top: 0x5b7fae, mid: 0xb9b4bd, hor: 0xf3c79c, sun: 0xffd2a0, dir: V(0.2, 1.1), si: 2.6, hs: 0xa9bddb, hg: 0x6e6048, hi: 1.0, fog: 0xd8c3b2, fd: 0.0019, night: 0.75, stars: 0.05, exp: 1.12 },
-  dzien: { name: { pl: 'Dzień', en: 'Day' }, top: 0x5a9ad8, mid: 0x9cc9ec, hor: 0xe2f0f7, sun: 0xfff0d2, dir: V(0.72, 2.4), si: 3.4, hs: 0xb4d4f4, hg: 0x7f8054, hi: 1.15, fog: 0xc6dcea, fd: 0.00085, night: 0.0, stars: 0, exp: 1.22 },
-  zlota: { name: { pl: 'Złota godzina', en: 'Golden hour' }, top: 0x8ba0bd, mid: 0xe6c2a0, hor: 0xffdcaa, sun: 0xffc27a, dir: V(0.3, -0.95), si: 3.6, hs: 0xcbb2a6, hg: 0x84592e, hi: 0.95, fog: 0xecc9a2, fd: 0.0014, night: 0.8, stars: 0, exp: 1.12 },
-  noc: { name: { pl: 'Noc', en: 'Night' }, top: 0x050b1e, mid: 0x0e1c40, hor: 0x2b3a66, sun: 0x9db8f0, dir: V(0.62, 2.2), si: 1.15, hs: 0x3c568e, hg: 0x1b2238, hi: 1.0, fog: 0x1c2a4c, fd: 0.0013, night: 1.0, stars: 1, exp: 1.18 },
+  swit: { name: { pl: 'Świt', en: 'Dawn' }, top: 0x5b7fae, mid: 0xb9b4bd, hor: 0xf3c79c, sun: 0xffd2a0, dir: V(0.2, 1.1), si: 2.7, hs: 0xb9c6dc, hg: 0x86745a, hi: 1.25, fog: 0xd8c3b2, fd: 0.0019, night: 0.75, stars: 0.05, exp: 1.12 },
+  dzien: { name: { pl: 'Dzień', en: 'Day' }, top: 0x2f7fd0, mid: 0x6fb2ea, hor: 0xcfe6f4, sun: 0xffe3b4, dir: V(0.62, 2.4), si: 3.7, hs: 0xc3d3e4, hg: 0x9c8b5c, hi: 1.3, fog: 0xbfd8ea, fd: 0.00085, night: 0.0, stars: 0, exp: 1.22 },
+  zlota: { name: { pl: 'Złota godzina', en: 'Golden hour' }, top: 0x6577a6, mid: 0xd8a88f, hor: 0xffd39a, sun: 0xffc27a, dir: V(0.3, -0.95), si: 3.7, hs: 0xd6bcae, hg: 0x9a6c3c, hi: 1.3, fog: 0xecc9a2, fd: 0.0014, night: 0.8, stars: 0, exp: 1.12 },
+  noc: { name: { pl: 'Noc', en: 'Night' }, top: 0x0a1532, mid: 0x1a2c5a, hor: 0x40527f, sun: 0xa9c0f2, dir: V(0.62, 2.2), si: 1.9, hs: 0x6b86bd, hg: 0x3a4468, hi: 1.35, fog: 0x2a3b63, fd: 0.0013, night: 1.0, stars: 1, exp: 1.18 },
 };
 export const WEATHERS = { czysto: { name: { pl: 'Czysto', en: 'Clear' } }, mgla: { name: { pl: 'Mgła', en: 'Fog' } }, opad: { name: { pl: 'Opady', en: 'Snow / rain' } } };
 
@@ -54,7 +54,7 @@ export class Sky {
     for (let i = 0; i < 6; i++) g.blob([9, 14, 19, 16, 11, 7][i], 1, [-24, -13, 1, 15, 27, 36][i], [2, 5, 9, 6, 2, 0][i], (r() - 0.5) * 9, 0xffffff, { sy: 0.68, jitter: 0.1, seed: i + 3 });
     const geo = g.build(); this.cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true, fog: false, transparent: true });
     const m = (this.clouds = new THREE.InstancedMesh(geo, this.cloudMat, 16)), o = new THREE.Object3D();
-    for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.28 + r(), R = 900 + r() * 1100; o.position.set(Math.cos(a) * R, 230 + r() * 190, Math.sin(a) * R); o.rotation.y = r() * 6; o.scale.setScalar(1.6 + r() * 2.2); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }
+    for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.28 + r() * 0.5, R = 900 + r() * 900; o.position.set(Math.cos(a) * R, 190 + r() * 210, Math.sin(a) * R); o.rotation.y = -a + Math.PI / 2 + (r() - 0.5); o.scale.set(2.6 + r() * 2.6, 1.7 + r() * 1.3, 2.4); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }
     m.frustumCulled = false; this.group.add(m);
   }
 
@@ -66,6 +66,8 @@ export class Sky {
     const fog = grey(T.fog, over * 0.4); u.fogc.value.copy(fog); this.scene.fog.color.copy(fog); this.scene.fog.density = T.fd * (fogW ? 5.6 : fall ? 2.1 : 1);
     this.sun.color.set(T.sun); this.sun.intensity = T.si * (1 - over * (time === 'noc' ? 0.25 : 0.55)); this.dir = T.dir;
     this.hemi.color.set(T.hs); this.hemi.groundColor.set(T.hg); this.hemi.intensity = T.hi * (1 + over * 0.35) * (this.map.winter && time === 'noc' ? 1.15 : 1);
+    const dusk = this.map.city && time === 'zlota' ? 0.55 : 1; // the harbour sheet shows dusk: the street is lit by its lamps and windows
+    if (dusk < 1) { this.sun.intensity *= dusk; this.hemi.intensity *= dusk; for (const k of ['top', 'mid', 'fogc']) u[k].value.multiplyScalar(0.6); u.hor.value.multiplyScalar(0.8); this.scene.fog.color.multiplyScalar(0.6); }
     this.renderer.toneMappingExposure = T.exp;
     shared.uNight.value = Math.max(T.night, fogW ? 0.7 : fall ? 0.6 : 0); shared.uWet.value = fall && !this.map.winter ? 1 : this.map.road === 'brukMokry' ? 0.45 : 0;
     shared.uCloud.value = T.stars > 0.5 || over ? 0 : time === 'dzien' ? 0.34 : 0.2; shared.uWind.value = fall ? 1.7 : fogW ? 0.5 : 1;

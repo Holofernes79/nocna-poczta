@@ -5,9 +5,9 @@
 
 const W = { // tree mixes
   winter: [['spruceSnow', 1]],
-  autumn: [['maple', 0.34], ['birchGold', 0.2], ['oakRed', 0.18], ['spruce', 0.2], ['larchGold', 0.08]],
+  autumn: [['maple', 0.4], ['birchGold', 0.2], ['oakRed', 0.12], ['spruce', 0.2], ['larchGold', 0.08]],
   beskid: [['spruce', 0.5], ['larchGold', 0.28], ['maple', 0.1], ['birchGold', 0.12]],
-  lake: [['spruce', 0.42], ['birch', 0.28], ['linden', 0.3]],
+  lake: [['spruce', 0.46], ['birch', 0.3], ['linden', 0.24]],
   spring: [['cherry', 0.3], ['cherryWhite', 0.22], ['linden', 0.38], ['spruce', 0.1]],
   coast: [['pine', 1]],
   jura: [['linden', 0.3], ['birch', 0.25], ['spruce', 0.33], ['cherryWhite', 0.12]],
@@ -15,17 +15,17 @@ const W = { // tree mixes
 };
 
 const SNOW = { base: 0xdfe8f6, alt: 0xc9d6ea, steep: 0x5d6675, shoulder: 0xd2dcec, far: 0xb9c7de };
-const MEADOW = { base: 0x6f9a3a, alt: 0x88ad45, steep: 0x8d8672, shoulder: 0x8f7a50, far: 0x5f8848 };
+const MEADOW = { base: 0x7c933c, alt: 0x98a14a, steep: 0x8f8268, shoulder: 0x9c8256, far: 0x6d8848 };
 
 export const MAPS = [
   {
     id: 'tatry', name: { pl: 'Tatry i Zakopane', en: 'Tatra Mountains' }, season: { pl: 'zima', en: 'winter' },
-    len: 4800, maxGrade: 0.12, width: 7.6, road: 'snow', off: 'snow', winter: true,
+    len: 4800, maxGrade: 0.12, yards: 92, farm: ['goralska', 'goralska', 'chata', 'willa'], shed: ['szopa'], width: 7.6, road: 'snow', off: 'snow', winter: true,
     time: 'noc', weather: 'opad', ground: SNOW, trees: W.winter, treeDensity: 1.0,
     pts: [[318,381],[270,374],[228,369],[205,350],[200,325],[215,305],[250,290],[265,270],[266,245],[275,220],[297,197],[330,175],[370,160],[392,137],[410,122],[432,118],[446,135],[440,157],[424,177],[400,203],[366,228],[352,249],[366,267],[396,270],[424,284],[470,293],[512,296],[532,282],[522,266],[482,256],[463,242],[476,235],[530,247],[588,255],[606,244],[598,231],[550,219],[502,214],[490,195],[510,175],[548,160],[556,135],[566,109],[600,103],[650,117],[700,124],[745,114],[776,109],[788,130],[780,155],[750,165],[700,166],[671,185],[662,203],[680,219],[720,216],[764,221],[772,244],[740,264],[692,285],[681,303],[700,314],[742,310],[752,326],[738,346],[690,384],[640,400],[580,376],[530,376],[480,394],[420,399]],
     prof: [[0,820],[0.5,850],[1,1000],[1.3,965],[1.8,1085],[2.1,1050],[2.7,1245],[3.2,1150],[3.7,960],[4,985],[4.4,870],[4.8,820]],
     rivers: [{ w: 9, pts: [[60,350],[120,336],[180,318],[240,338],[330,332],[420,334],[500,352],[560,345]] }],
-    mountains: { h: 520, sharp: 1, rock: 0x6b7686, cap: 0xdfe9f8 },
+    mountains: { h: 135, sharp: 1, rock: 0x6b7686, cap: 0xdfe9f8 },
     clusters: [
       { x: 330, y: 365, r: 105, n: 26, kinds: ['goralska', 'goralska', 'chata', 'willa'] },
       { x: 455, y: 350, r: 55, n: 8, kinds: ['chata', 'goralska'] },
@@ -37,7 +37,7 @@ export const MAPS = [
   },
   {
     id: 'bieszczady', name: { pl: 'Bieszczady', en: 'Bieszczady' }, season: { pl: 'jesień', en: 'autumn' },
-    len: 5200, maxGrade: 0.11, width: 7.4, road: 'asphalt', off: 'grass',
+    len: 5200, maxGrade: 0.11, yards: 120, farm: ['chata', 'chata', 'chata', 'szopa'], shed: ['szopa', 'stodola'], rail2: true, width: 7.4, road: 'asphalt', off: 'grass',
     time: 'zlota', weather: 'czysto',
     ground: { base: 0xb08a35, alt: 0x8f8a38, steep: 0x8a7458, shoulder: 0x8c6d3c, far: 0xa8752f },
     trees: W.autumn, treeDensity: 0.8, grass: 0xc9a044, leaves: 0xe07a22,
@@ -55,8 +55,8 @@ export const MAPS = [
   },
   {
     id: 'mazury', name: { pl: 'Mazury', en: 'Masuria' }, season: { pl: 'lato', en: 'summer' },
-    len: 6100, maxGrade: 0.06, width: 7.2, road: 'bruk', off: 'grass',
-    time: 'dzien', weather: 'czysto', ground: MEADOW, trees: W.lake, treeDensity: 0.55, grass: 0x86b34a, birds: true,
+    len: 6100, maxGrade: 0.06, relief: 0.3, lakeside: true, shore: 45, strip: 24, yards: 88, width: 7.2, road: 'bruk', off: 'grass',
+    time: 'dzien', weather: 'czysto', ground: MEADOW, trees: W.lake, treeDensity: 0.5, grass: 0xa4a850, birds: true, farm: ['ceglany', 'ceglany', 'dworek', 'pruski', 'szopa'], shed: ['szopa', 'stodola'], boathouse: true,
     pts: [[110,238],[102,205],[115,165],[145,147],[200,143],[270,142],[310,155],[340,183],[372,190],[412,193],[445,215],[480,228],[520,222],[560,205],[610,203],[650,175],[690,145],[730,150],[780,175],[822,195],[862,222],[890,260],[910,310],[908,352],[884,386],[840,402],[780,402],[730,380],[690,360],[650,325],[620,310],[580,320],[540,350],[500,384],[450,392],[395,380],[340,370],[300,385],[250,402],[190,405],[140,395],[112,365],[110,320],[118,280]],
     prof: [[0,114],[1,122],[1.5,132],[2.2,124],[3.2,140],[4,130],[4.7,152],[5.3,130],[5.8,116],[6.1,114]],
     water: [
@@ -81,9 +81,9 @@ export const MAPS = [
   },
   {
     id: 'kazimierz', name: { pl: 'Kazimierz Dolny', en: 'Kazimierz Dolny' }, season: { pl: 'wiosna', en: 'spring' },
-    len: 4500, maxGrade: 0.12, width: 7.6, road: 'bruk2', off: 'grass',
-    time: 'dzien', weather: 'czysto', ground: { ...MEADOW, base: 0x7fb044, alt: 0x93bd52, shoulder: 0x9a8a68 },
-    trees: W.spring, treeDensity: 0.5, grass: 0x8fc152, petals: 0xffd3e2, birds: true,
+    len: 4500, maxGrade: 0.12, shore: 20, strip: 34, yardCol: 0xb5a588, yards: 84, kerb: true, farm: ['dworek', 'kamienica', 'chata', 'dworek', 'spichlerz'], shed: ['szopa'], rows: [[0.005, 0.16], [0.80, 0.985]], width: 7.6, road: 'bruk2', off: 'grass',
+    time: 'dzien', weather: 'czysto', ground: { ...MEADOW, base: 0x86993f, alt: 0x9fa94e, shoulder: 0xa28d66 },
+    trees: W.spring, treeDensity: 0.5, grass: 0xa6b252, petals: 0xffd3e2, birds: true,
     pts: [[187,248],[215,195],[244,140],[272,117],[305,125],[325,165],[348,196],[392,212],[432,236],[456,272],[474,276],[488,250],[504,234],[528,250],[556,286],[578,282],[572,258],[540,222],[520,192],[524,170],[544,167],[574,192],[612,222],[662,234],[735,229],[790,202],[846,165],[888,157],[914,184],[904,221],[850,241],[775,255],[738,270],[733,302],[700,328],[640,340],[602,360],[585,386],[558,404],[528,396],[498,368],[450,347],[410,342],[350,352],[290,384],[238,408],[190,396],[142,373],[122,350],[132,322],[160,285]],
     prof: [[0,116],[0.6,122],[1,130],[1.5,126],[2,150],[2.5,195],[2.9,212],[3.3,205],[3.7,170],[4.1,135],[4.5,116]],
     water: [[[238,20],[232,100],[222,150],[165,240],[92,352],[10,440],[-120,520],[-200,520],[-200,250],[20,180],[90,165],[130,60],[140,20]]],
@@ -95,7 +95,7 @@ export const MAPS = [
   },
   {
     id: 'hel', name: { pl: 'Półwysep Helski', en: 'Hel Peninsula' }, season: { pl: 'lato', en: 'summer' },
-    len: 5800, maxGrade: 0.05, width: 7.4, road: 'piasek', off: 'sand',
+    len: 5800, maxGrade: 0.05, shore: 80, strip: 27, yards: 110, farm: ['checz', 'checz', 'szopa'], shed: ['szopa'], width: 7.4, road: 'piasek', off: 'sand',
     time: 'dzien', weather: 'czysto',
     ground: { base: 0xe3c98f, alt: 0xd6bb7e, steep: 0xcaa968, shoulder: 0xdcc184, far: 0xd9c08a },
     trees: W.coast, treeDensity: 0.42, grass: 0xb4b567, birds: true, dune: true,
@@ -109,8 +109,8 @@ export const MAPS = [
   },
   {
     id: 'jura', name: { pl: 'Jura Krakowsko-Częstochowska', en: 'Polish Jura' }, season: { pl: 'wiosna', en: 'spring' },
-    len: 5000, maxGrade: 0.09, width: 7.8, road: 'asphalt', off: 'grass',
-    time: 'dzien', weather: 'czysto', ground: MEADOW, trees: W.jura, treeDensity: 0.36, grass: 0x8db94c, limestone: true,
+    len: 5000, maxGrade: 0.09, yards: 105, farm: ['bielona', 'bielona', 'chata', 'ceglany'], shed: ['szopa', 'stodola'], width: 7.8, road: 'asphalt', off: 'grass',
+    time: 'dzien', weather: 'czysto', ground: MEADOW, trees: W.jura, treeDensity: 0.36, grass: 0xa6b04e, limestone: true,
     pts: [[432,177],[390,193],[340,198],[290,185],[240,160],[190,153],[140,155],[106,170],[97,196],[125,240],[131,270],[105,320],[100,360],[120,383],[160,387],[230,360],[310,322],[370,308],[430,313],[470,350],[510,400],[550,412],[600,395],[650,345],[690,335],[740,350],[800,380],[860,394],[894,380],[906,350],[890,312],[852,284],[846,260],[870,235],[903,216],[909,192],[891,175],[866,163],[848,140],[822,130],[780,136],[757,156],[762,190],[784,224],[788,250],[768,263],[745,245],[715,206],[690,194],[650,210],[610,227],[570,205],[535,167],[505,154],[470,163]],
     prof: [[0,365],[0.6,350],[1.2,345],[1.8,325],[2.4,335],[2.9,318],[3.2,315],[3.6,380],[4,445],[4.4,410],[4.7,385],[5,365]],
     mountains: { h: 60, sharp: 0, rock: 0x9aa06a, cap: 0x74a04a },
@@ -120,19 +120,19 @@ export const MAPS = [
   },
   {
     id: 'karpacz', name: { pl: 'Karpacz i Karkonosze', en: 'Karkonosze' }, season: { pl: 'zima', en: 'winter' },
-    len: 5600, maxGrade: 0.14, width: 7.6, road: 'snow', off: 'snow', winter: true,
+    len: 5600, maxGrade: 0.14, yards: 100, farm: ['chata', 'goralska', 'willa', 'chata'], shed: ['szopa'], width: 7.6, road: 'snow', off: 'snow', winter: true,
     time: 'noc', weather: 'czysto', ground: SNOW, trees: W.winter, treeDensity: 1.15,
     pts: [[245,226],[262,214],[282,224],[288,258],[312,302],[330,300],[336,272],[318,250],[318,246],[326,240],[340,252],[358,302],[380,334],[397,322],[390,280],[375,240],[380,214],[396,213],[408,236],[418,280],[438,318],[456,322],[463,304],[453,260],[453,212],[468,190],[484,202],[492,240],[522,282],[564,315],[610,335],[626,320],[612,298],[570,275],[552,255],[562,224],[590,186],[610,168],[640,180],[672,206],[708,216],[732,204],[735,176],[751,163],[767,180],[792,238],[821,284],[806,332],[770,347],[738,326],[700,290],[652,266],[632,274],[644,298],[690,328],[702,350],[660,370],[560,362],[480,366],[420,380],[350,394],[280,386],[226,358],[208,326],[222,280]],
     prof: [[0,612],[0.6,680],[1.2,740],[1.8,800],[2.3,860],[2.9,960],[3.6,1100],[4,1195],[4.4,1060],[4.8,880],[5.2,700],[5.6,612]],
-    mountains: { h: 330, sharp: 0.35, rock: 0x76839a, cap: 0xe2ebf8 },
+    mountains: { h: 200, sharp: 0.35, rock: 0x76839a, cap: 0xe2ebf8 },
     clusters: [{ x: 185, y: 250, r: 80, n: 20, kinds: ['goralska', 'chata', 'willa', 'chata'] }, { x: 250, y: 330, r: 50, n: 7, kinds: ['chata', 'willa'] }],
     landmarks: [{ kind: 'obserwatorium', x: 880, y: 165 }, { kind: 'wang', x: 300, y: 335 }],
     lamps: 'miejska', lampRanges: [[0.9, 0.12], [0.3, 0.34]], fence: 'zerdzie', poles: true, tyczki: true,
   },
   {
     id: 'beskid', name: { pl: 'Beskid Śląski', en: 'Silesian Beskids' }, season: { pl: 'jesień', en: 'autumn' },
-    len: 5400, maxGrade: 0.12, width: 7.4, road: 'asphalt', off: 'grass',
-    time: 'swit', weather: 'mgla', ground: { base: 0x7c8a3c, alt: 0xa08a3c, steep: 0x807562, shoulder: 0x7d6c48, far: 0x7f7a3a },
+    len: 5400, maxGrade: 0.12, yards: 105, farm: ['chata', 'chata', 'willa'], shed: ['szopa', 'stodola'], rail2: true, width: 7.4, road: 'asphalt', off: 'grass',
+    time: 'zlota', weather: 'czysto', ground: { base: 0x7c8a3c, alt: 0xa08a3c, steep: 0x807562, shoulder: 0x7d6c48, far: 0x7f7a3a },
     trees: W.beskid, treeDensity: 0.95, grass: 0xa3a048, leaves: 0xd89a30,
     pts: [[167,285],[205,262],[233,225],[245,185],[256,151],[280,138],[299,154],[295,186],[288,220],[302,252],[345,276],[368,284],[377,270],[352,228],[337,197],[347,181],[363,188],[386,226],[410,257],[429,256],[430,238],[407,198],[395,166],[406,149],[419,158],[431,191],[455,231],[475,247],[487,234],[471,201],[453,171],[463,156],[479,163],[496,192],[528,224],[562,236],[596,227],[628,206],[662,194],[710,168],[790,150],[860,137],[898,146],[907,184],[880,220],[838,250],[832,286],[869,325],[880,360],[850,384],[810,390],[750,366],[690,360],[640,371],[590,409],[540,422],[450,420],[370,405],[300,370],[250,356],[200,366],[150,387],[116,379],[105,350],[112,319],[138,300]],
     prof: [[0,425],[0.5,435],[1,470],[1.6,540],[2.2,620],[2.8,690],[3.5,790],[3.9,720],[4.3,560],[4.7,450],[5,412],[5.4,425]],
@@ -144,7 +144,7 @@ export const MAPS = [
   },
   {
     id: 'gdansk', name: { pl: 'Gdańsk nad Motławą', en: 'Gdańsk' }, season: { pl: 'jesień', en: 'autumn' },
-    len: 4200, maxGrade: 0.04, width: 9, road: 'brukMokry', off: 'plaza', city: true,
+    len: 4200, maxGrade: 0.04, kerb: true, width: 9, road: 'brukMokry', off: 'plaza', city: true,
     time: 'zlota', weather: 'opad', ground: { base: 0x7d7467, alt: 0x8a8072, steep: 0x6d655a, shoulder: 0x857b6c, far: 0x6b6358 },
     trees: W.city, treeDensity: 0.05, birds: true,
     pts: [[190,322],[250,341],[310,363],[370,379],[440,388],[520,388],[600,380],[660,360],[710,345],[760,354],[812,344],[862,318],[886,288],[876,240],[854,196],[820,174],[780,185],[742,189],[721,170],[698,149],[650,145],[580,142],[500,138],[450,126],[402,126],[378,146],[374,186],[352,214],[302,205],[230,186],[172,180],[137,199],[120,240],[106,284],[132,309]],

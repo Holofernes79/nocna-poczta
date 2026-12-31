@@ -42,8 +42,8 @@ export function roadTextures(kind, width) {
   const stones = kind === 'bruk' || kind === 'bruk2' || kind === 'brukMokry';
   if (stones) {
     // running-bond setts, slightly irregular; v rows of ~0.22 m
-    const rows = 36, cols = Math.round(width / 0.27), shade = new Float32Array(rows * cols).map(() => rnd()), jx = new Float32Array(rows * cols).map(() => rnd() - 0.5);
-    const pal = kind === 'brukMokry' ? [70, 66, 66] : kind === 'bruk2' ? [150, 140, 122] : [138, 128, 112];
+    const rows = kind === 'bruk2' ? 24 : 32, cols = Math.round(width / (kind === 'bruk2' ? 0.4 : 0.31)), shade = new Float32Array(rows * cols).map(() => rnd()), jx = new Float32Array(rows * cols).map(() => rnd() - 0.5);
+    const pal = kind === 'brukMokry' ? [70, 66, 66] : kind === 'bruk2' ? [178, 162, 136] : [158, 146, 126];
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
       const i = y * S + x, u = x / S, arch = kind === 'bruk2' ? Math.sin(u * Math.PI * 4) * 0.55 : 0;
       const fy = (y / S) * rows + arch + rows, r = Math.floor(fy) % rows, vy = fy - Math.floor(fy);
@@ -51,10 +51,10 @@ export function roadTextures(kind, width) {
       const ex = Math.min(vx, 1 - vx) - 0.05 - jx[id] * 0.03, ey = Math.min(vy, 1 - vy) - 0.07;
       const e = smoothstep(0, 0.2, Math.min(ex, ey * 0.9));
       H[i] = e * (0.75 + shade[id] * 0.25) + n3[i] * 0.06;
-      const s = (0.72 + shade[id] * 0.42) * (0.55 + 0.45 * e) * (0.88 + n3[i] * 0.2);
+      const s = (0.78 + shade[id] * 0.34) * (0.66 + 0.34 * e) * (0.88 + n3[i] * 0.2);
       let k = 0;
       if (kind === 'bruk') k = smoothstep(0.42, 0.62, n1[i] * 0.5 + n2[i] * 0.2 + Math.exp(-(((u - 0.5) / 0.09) ** 2)) * 0.42 + (Math.abs(u - 0.5) > 0.4 ? 0.3 : 0)); // dirt over setts
-      set(i, (pal[0] * s) * (1 - k) + 146 * k * (0.85 + n2[i] * 0.25), (pal[1] * s) * (1 - k) + 116 * k * (0.85 + n2[i] * 0.25), (pal[2] * s) * (1 - k) + 80 * k * (0.85 + n2[i] * 0.25));
+      set(i, (pal[0] * s) * (1 - k) + 168 * k * (0.85 + n2[i] * 0.25), (pal[1] * s) * (1 - k) + 134 * k * (0.85 + n2[i] * 0.25), (pal[2] * s) * (1 - k) + 90 * k * (0.85 + n2[i] * 0.25));
       H[i] = H[i] * (1 - k) + (0.7 + n2[i] * 0.2) * k;
       R[i] = kind === 'brukMokry' ? 0.16 + (1 - e) * 0.12 + n1[i] * 0.34 : 0.82;
     }
@@ -131,7 +131,7 @@ export function makeMaterials(map) {
           float v = fract(r * 7.0 + dot(normalize(vViewPosition), vec3(3.1, 5.3, 2.7)) * 3.0);
           totalEmissiveRadiance += vec3(0.8, 0.9, 1.0) * step(0.992, r) * smoothstep(0.86, 1.0, v) * 0.7 * (1.0 - smoothstep(6.0, 34.0, length(vViewPosition))); }` : '#include <emissivemap_fragment>');
   };
-  const far = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  const far = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }); far.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse *= 1.9;').replace('#include <fog_fragment>', 'float ff = 1.0 - exp(-pow(vFogDepth * fogDensity * FARFOG, 2.0)); gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, min(ff, .93));'.replace('FARFOG', map.mountains && map.mountains.sharp > 0.3 ? '0.24' : '0.45')); };
   const rt = roadTextures(map.road, map.width);
   const road = new THREE.MeshStandardMaterial({ ...rt, roughness: 1, metalness: 0, normalScale: new THREE.Vector2(1, 1).multiplyScalar(map.road === 'brukMokry' ? 0.5 : 0.9), envMapIntensity: map.road === 'brukMokry' ? 1.1 : 0.5 });
   road.onBeforeCompile = (s) => {
@@ -156,8 +156,9 @@ export function propMaterial() {
   _prop.onBeforeCompile = (s) => {
     s.uniforms.uTime = shared.uTime; s.uniforms.uWind = shared.uWind; s.uniforms.uNight = shared.uNight;
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec2 aFx; uniform float uTime, uWind, uNight; varying float vGlow;`)
+      attribute vec2 aFx; uniform float uTime, uWind, uNight; varying float vGlow, vLeaf;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vLeaf = step(0.0001, aFx.y);
         #ifdef USE_INSTANCING
           vec3 ip = instanceMatrix[3].xyz;
         #else
@@ -169,7 +170,9 @@ export function propMaterial() {
           float w = fract(sin(dot(floor(ip.xz * 3.) + floor(position.xz * .7), vec2(12.99, 78.23))) * 43758.5);
           float fl = w > 0.86 ? 0.75 + 0.25 * sin(uTime * (5. + w * 6.) + w * 40.) : 1.0;
           vGlow = aFx.x * uNight * uNight * fl * (w < mix(0.62, 0.2, smoothstep(0.65, 1.0, uNight)) && aFx.x < 1.5 ? 0.05 : 1.0); }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow, vLeaf;')
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nif (vLeaf > .5) normal *= faceDirection;') // leaves keep their outward normal on both sides
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse *= 1.65 + vLeaf * .1;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vGlow * 2.1;');
   };
   return _prop;

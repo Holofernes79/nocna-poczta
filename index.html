@@ -11,23 +11,23 @@
 <canvas id="scene"></canvas>
 
 <main id="menu" class="scr">
-  <section id="left" class="glass">
-    <div><h1>Nocna Poczta</h1><p class="sub" data-t="sub"></p></div>
-    <div><p class="lb" data-t="mode"></p><div class="seg" id="modes"><button type="button" data-id="deliver" data-t="deliver"></button><button type="button" data-id="trial" data-t="trial"></button></div><p id="moded"></p></div>
+  <header id="brand"><h1>Nocna Poczta<svg viewBox="0 0 150 90" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="42" cy="45" r="37"/><circle cx="42" cy="45" r="25"/><path d="M78 24c12-7 20 6 33 0s20 5 33 0M81 36c12-7 19 6 31 0s20 5 33 0M82 48c12-7 18 6 30 0s20 5 33 0M80 60c12-7 20 6 32 0s20 5 33 0"/></g><path id="pmk" d="M42 77a32 32 0 1 1 .1 0" fill="none"/><text font-size="9.5" letter-spacing="1.6" fill="currentColor"><textPath href="#pmk" startOffset="3%">DREAD THORN STUDIO ★ POCZTA ★</textPath></text><text x="42" y="43" text-anchor="middle" font-size="10" fill="currentColor">24 XII</text><text x="42" y="55" text-anchor="middle" font-size="10" fill="currentColor">2026</text></svg></h1><p class="sub" data-t="sub"></p></header>
+  <section id="left" class="panel">
+    <div><p class="lb" data-t="mode"></p><div class="seg join" id="modes"><button type="button" data-id="deliver" data-t="deliver"></button><button type="button" data-id="trial" data-t="trial"></button></div><p id="moded"></p></div>
     <div><p class="lb" data-t="map"></p><div id="maps"></div></div>
     <div><p class="lb" data-t="time"></p><div class="seg" id="times"></div></div>
     <div><p class="lb" data-t="weather"></p><div class="seg" id="weathers"></div></div>
-    <p class="cred"><span data-t="credit"></span> <a href="https://sketchfab.com/3d-models/fiat-125p-01de3a195d6349519d84e472208c9e5e" target="_blank" rel="noopener noreferrer">Fiat 125p</a>, <span data-t="by"></span> <a href="https://sketchfab.com/miechh" target="_blank" rel="noopener noreferrer">miechh</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" data-t="changes"></a>. Dread Thorn Studio.</p>
   </section>
-  <nav id="top"><button type="button" class="glass pill" data-a="sound"></button><button type="button" class="glass pill" data-a="music"></button><button type="button" class="glass pill" data-lang="pl">PL</button><button type="button" class="glass pill" data-lang="en">EN</button></nav>
-  <section id="carp" class="glass">
-    <div id="carh"><button type="button" class="ar" data-a="prev" aria-label="&lt;">‹</button><div><h2 id="carn"></h2><p id="carm"></p></div><button type="button" class="ar" data-a="next" aria-label="&gt;">›</button></div>
+  <nav id="top"><button type="button" class="mp" data-a="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4.5v-15L7 9z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span></span></button><button type="button" class="mp" data-a="music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l11-2.5V15.5M9 9.5L20 7" fill="none" stroke="currentColor" stroke-width="2"/><ellipse cx="6.2" cy="18" rx="3.2" ry="2.5" fill="currentColor"/><ellipse cx="17.2" cy="15.8" rx="3.2" ry="2.5" fill="currentColor"/></svg><span></span></button><div class="mp lang"><button type="button" data-lang="pl">PL</button><i>/</i><button type="button" data-lang="en">EN</button></div></nav>
+  <section id="carp" class="panel">
+    <div id="carh"><button type="button" class="ar" data-a="prev" aria-label="&lt;"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div><p class="lb" data-t="car"></p><h2 id="carn"></h2><p id="carm"></p></div><button type="button" class="ar" data-a="next" aria-label="&gt;"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
     <div id="cars"></div>
     <p id="cart"></p>
-    <div id="bars"><div><span data-t="speed"></span><i id="b-speed"></i></div><div><span data-t="grip"></span><i id="b-grip"></i></div><div><span data-t="accel"></span><i id="b-accel"></i></div><div><span data-t="off"></span><i id="b-off"></i></div></div>
+    <div id="bars"><div><span data-t="speed"></span><i id="b-speed"></i><b></b></div><div><span data-t="accel"></span><i id="b-accel"></i><b></b></div><div><span data-t="grip"></span><i id="b-grip"></i><b></b></div><div><span data-t="off"></span><i id="b-off"></i><b></b></div></div>
     <div id="colors"></div><p id="rec"></p>
-    <button type="button" class="go" data-a="start" data-t="start"></button>
+    <button type="button" class="go big" data-a="start"><svg viewBox="0 0 30 24" aria-hidden="true"><path d="M8 5h11v12h-5M8 5v3M19 9h5l4 4v4h-2M7 17h1M1 9h6M3 13h5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/><circle cx="11" cy="18" r="2.6" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="23" cy="18" r="2.6" fill="none" stroke="currentColor" stroke-width="1.9"/></svg><span data-t="start"></span></button>
   </section>
+  <footer id="foot"><p>Nocna Poczta © 2026 • Dread Thorn Studio • <span data-t="ver"></span> <span id="ver"></span></p><p class="cred"><span data-t="credit"></span> <a href="https://sketchfab.com/3d-models/fiat-125p-01de3a195d6349519d84e472208c9e5e" target="_blank" rel="noopener noreferrer">Fiat 125p</a>, <span data-t="by"></span> <a href="https://sketchfab.com/miechh" target="_blank" rel="noopener noreferrer">miechh</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" data-t="changes"></a></p></footer>
 </main>
 
 <div id="hud" class="scr">

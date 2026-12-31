@@ -6,6 +6,7 @@ const CELL = 2;          // heightmap resolution, metres
 const CHUNK = 64;        // cells per chunk side
 const MARGIN = 230;
 const SKIRT = 1.3;       // road ribbon skirt width
+const KERB = 0.34;
 export const WATER_Y = 0;
 
 /**
@@ -24,7 +25,7 @@ export class Terrain {
     this.x0 = Math.round((b.x0 + b.x1) / 2 - (nx * CELL) / 2);
     this.z0 = Math.round((b.z0 + b.z1) / 2 - (nz * CELL) / 2);
     this.x1 = this.x0 + nx * CELL; this.z1 = this.z0 + nz * CELL;
-    this._roadField(); this._waterField(); this._heights();
+    this._roadField(); this._waterField(); this._heights(); this.dirt = new Float32Array(this.W * this.H);
   }
 
   _roadField() {
@@ -76,7 +77,7 @@ export class Terrain {
     for (let z = 0; z < ch; z++) for (let x = 0; x < cw; x++) c[z * cw + x] = t.waterDist(this.x0 + x * st * CELL, this.z0 + z * st * CELL);
     for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) {
       const fx = Math.min(x / st, cw - 1.001), fz = Math.min(z / st, ch - 1.001), ix = fx | 0, iz = fz | 0, u = fx - ix, v = fz - iz;
-      this.waterDist[z * W + x] = lerp(lerp(c[iz * cw + ix], c[iz * cw + ix + 1], u), lerp(c[(iz + 1) * cw + ix], c[(iz + 1) * cw + ix + 1], u), v);
+      this.waterDist[z * W + x] = lerp(lerp(c[iz * cw + ix], c[iz * cw + ix + 1], u), lerp(c[(iz + 1) * cw + ix], c[(iz + 1) * cw + ix + 1], u), v); this.waterDist[z * W + x] = this._wd(this.waterDist[z * W + x], this.roadDist[z * W + x]);
     }
   }
 
@@ -94,13 +95,16 @@ export class Terrain {
     const dx = Math.max(this.x0 - x, 0, x - this.x1), dz = Math.max(this.z0 - z, 0, z - this.z1), out = Math.hypot(dx, dz);
     let h = this._idw(x, z) + this._hills(x, z);
     if (m.mountains) {
-      const k = smoothstep(0, 1300, out), n = this.noise;
+      const k = smoothstep(m.mountains.sharp > 0.3 ? 60 : 0, m.mountains.sharp > 0.3 ? 900 : 1000, out), n = this.noise;
       const r = 1 - Math.abs(n.fbm(x * 0.0011 + 7, z * 0.0011, 4));
-      h += k * m.mountains.h * (m.mountains.sharp > 0.5 ? r * r * 1.5 : 0.35 + 0.75 * r * r);
+      h += k * m.mountains.h * (m.mountains.sharp > 0.5 ? r * r * 1.7 + 0.12 : 0.35 + 0.75 * r * r);
     }
-    if (this.hasWater) h = this._shore(h, this.track.waterDist(x, z));
+    if (this.hasWater) h = this._shore(h, this._wd(this.track.waterDist(x, z), 999));
     return h;
   }
+
+  // the sheets show water right by the road: pull the shoreline in, but keep a strip of land along the route
+  _wd(wd, d) { const s = this.map.shore; return s ? Math.min(wd, Math.max(wd - s, (this.map.strip || 26) - d)) : wd; }
 
   _shore(h, wd) {
     if (wd < 0) return -Math.min(5, 0.35 - wd * 0.28);
@@ -135,6 +139,12 @@ export class Terrain {
   _roadHeight(p) {
     const t = this.track, f = p.s / DS, i = Math.floor(f) % t.n;
     return lerp(t.h[i], t.h[(i + 1) % t.n], f - Math.floor(f));
+  }
+
+  /** Trodden ground: a yard or a drive from a to b, `r` metres wide each side. */
+  tread(ax, az, bx, bz, r, k = 1) {
+    const { W, H } = this, x0 = Math.floor((Math.min(ax, bx) - r - 3 - this.x0) / CELL), x1 = Math.ceil((Math.max(ax, bx) + r + 3 - this.x0) / CELL), z0 = Math.floor((Math.min(az, bz) - r - 3 - this.z0) / CELL), z1 = Math.ceil((Math.max(az, bz) + r + 3 - this.z0) / CELL), ex = bx - ax, ez = bz - az, L = ex * ex + ez * ez || 1;
+    for (let z = Math.max(z0, 0); z <= Math.min(z1, H - 1); z++) for (let x = Math.max(x0, 0); x <= Math.min(x1, W - 1); x++) { const wx = this.x0 + x * CELL, wz = this.z0 + z * CELL, t = clamp(((wx - ax) * ex + (wz - az) * ez) / L, 0, 1), d = Math.hypot(wx - ax - ex * t, wz - az - ez * t), i = z * W + x; this.dirt[i] = Math.max(this.dirt[i], k * (1 - smoothstep(r - 0.6, r + 2.2, d))); }
   }
 
   // flatten a pad for a building
@@ -174,18 +184,19 @@ export class Terrain {
     return Math.abs(p.lat) < this.hw + SKIRT ? p : null;
   }
 
-  groundAt(x, z) {
+  // `y` = height of whoever asks: under a bridge the deck is a ceiling, not the ground
+  groundAt(x, z, y = 1e9) {
     const T = this.terrainAt(x, z), p = this.roadAt(x, z);
-    if (!p) return T;
-    const over = Math.abs(p.lat) - this.hw;
+    if (!p || (this.track.bridge[p.i] && y < this._roadHeight(p) - 1.2)) return T;
+    const over = Math.abs(p.lat) - this.hw; if (this.map.kerb && over > 0 && over < KERB && !this.track.bridge[p.i]) return Math.max(T, this._roadHeight(p) + 0.09);
     const R = this._roadHeight(p) - (over > 0 ? over / SKIRT * 0.5 : 0);
     if (over > 0.25 && this.track.bridge[p.i]) return T;
     return Math.max(T, R);
   }
 
-  normalAt(x, z, out) {
+  normalAt(x, z, out, y) {
     const e = 0.5;
-    out.set(this.groundAt(x - e, z) - this.groundAt(x + e, z), 2 * e, this.groundAt(x, z - e) - this.groundAt(x, z + e));
+    out.set(this.groundAt(x - e, z, y) - this.groundAt(x + e, z, y), 2 * e, this.groundAt(x, z - e, y) - this.groundAt(x, z + e, y));
     return out.normalize();
   }
 
@@ -202,12 +213,12 @@ export class Terrain {
     g.name = 'terrain';
     const { W, h } = this, m = this.map, G = m.ground;
     const cBase = new THREE.Color(G.base), cAlt = new THREE.Color(G.alt), cSteep = new THREE.Color(G.steep), cShoulder = new THREE.Color(G.shoulder);
-    const cSand = new THREE.Color(m.winter ? 0x8fa0b5 : 0xcdb482), cBed = new THREE.Color(m.winter ? 0x33475c : 0x4d6a5a), c = new THREE.Color();
-    this.color = (x, z, y, ny, d, wd, out) => {
+    const cSand = new THREE.Color(m.winter ? 0x8fa0b5 : 0xcdb482), cYard = new THREE.Color(m.winter ? 0xbfcbdd : m.dune ? 0xcdb079 : m.yardCol || 0xa58a5c), cBed = new THREE.Color(m.winter ? 0x33475c : 0x4d6a5a), c = new THREE.Color();
+    this.color = (x, z, y, ny, d, wd, out, dirt = 0) => {
       const n = this.noise.fbm(x * 0.021, z * 0.021, 3) * 0.5 + 0.5, n2 = this.noise.noise(x * 0.16, z * 0.16);
       out.copy(cBase).lerp(cAlt, clamp(n * 1.3 - 0.15 + n2 * 0.18, 0, 1));
       out.lerp(cSteep, smoothstep(m.winter ? 0.74 : 0.8, m.winter ? 0.6 : 0.62, ny + n2 * 0.03));
-      if (d < 14) out.lerp(cShoulder, (1 - smoothstep(this.hw + 0.8, this.hw + 3.2 + n2, d)) * 0.9);
+      if (dirt > 0) out.lerp(cYard, dirt * (0.72 + n2 * 0.2)); if (d < 14) out.lerp(cShoulder, (1 - smoothstep(this.hw + 0.8, this.hw + 3.2 + n2, d)) * 0.9);
       if (this.hasWater && !m.city) { out.lerp(cSand, 1 - smoothstep(1, 7 + n2 * 2, wd)); if (y < 0) out.lerp(cBed, smoothstep(0, -2.4, y)); }
       out.multiplyScalar(0.95 + n2 * 0.05);
       return out;
@@ -240,7 +251,7 @@ export class Terrain {
         const xl = h[gz * W + Math.max(gx - 1, 0)], xr = h[gz * W + Math.min(gx + 1, this.nx)], zl = h[Math.max(gz - 1, 0) * W + gx], zr = h[Math.min(gz + 1, this.nz) * W + gx];
         let ax = (xl - xr) / (2 * CELL), az = (zl - zr) / (2 * CELL); const l = 1 / Math.hypot(ax, 1, az);
         P[o * 3] = x; P[o * 3 + 1] = y - drop; P[o * 3 + 2] = z; N[o * 3] = ax * l; N[o * 3 + 1] = l; N[o * 3 + 2] = az * l;
-        this.color(x, z, y, l, this.roadDist[k], this.waterDist[k], c); C[o * 3] = c.r; C[o * 3 + 1] = c.g; C[o * 3 + 2] = c.b;
+        this.color(x, z, y, l, this.roadDist[k], this.waterDist[k], c, this.dirt[k]); C[o * 3] = c.r; C[o * 3 + 1] = c.g; C[o * 3 + 2] = c.b;
         ymin = Math.min(ymin, y - drop); ymax = Math.max(ymax, y);
       };
       const ox = cx * CHUNK, oz = cz * CHUNK;
@@ -259,7 +270,7 @@ export class Terrain {
       g.add(mesh); this.chunks.push({ mesh, mx, mz, lod: 2 });
     }
     this.LODS = LODS;
-    this._buildFar(g, mats); this._buildRoad(g, mats);
+    this._buildFar(g, mats); this._buildRoad(g, mats); if (m.kerb) this._buildKerb(g, mats);
     return g;
   }
 
@@ -311,6 +322,14 @@ export class Terrain {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); geo.computeVertexNormals();
     const mesh = new THREE.Mesh(geo, mats.far); mesh.matrixAutoUpdate = false; g.add(mesh);
+  }
+
+  _buildKerb(g, mats) { // granite kerbstones, one instance-free ribbon with a joint every two metres
+    const t = this.track, P = [], C = [], c = new THREE.Color(), base = [0x9a9486, 0xa8a294, 0x8d877a]; let S = 1; const tri = (a, b, d, col) => { if (S > 0) P.push(...a, ...d, ...b); else P.push(...a, ...b, ...d); c.set(col); for (let i = 0; i < 3; i++) C.push(c.r, c.g, c.b); }, quad = (a, b, d, e, col) => { tri(a, b, d, col); tri(a, d, e, col); };
+    for (const s of [-1, 1]) for (let i = 0; i < t.n; i++) { S = s; const j = (i + 1) % t.n; if (t.bridge[i] || t.bridge[j]) continue; const p = (k, l, y, f) => { const x = t.x[k] + t.tz[k] * l * s, z = t.z[k] - t.tx[k] * l * s; const x2 = t.x[k === i ? j : i] + t.tz[k === i ? j : i] * l * s, z2 = t.z[k === i ? j : i] - t.tx[k === i ? j : i] * l * s; return [x + (x2 - x) * f, t.h[k] + y, z + (z2 - z) * f]; }, a = this.hw - 0.02, b = this.hw + KERB, col = this.map.city ? [0x6f6a62, 0x7a746a, 0x655f57][(i * 7) % 3] : base[(i * 7) % 3], f = 0.012;
+      const A = p(i, a, 0.0, f), B = p(j, a, 0.0, f), Au = p(i, a + 0.03, 0.09, f), Bu = p(j, a + 0.03, 0.09, f), D = p(i, b, 0.09, f), E = p(j, b, 0.09, f), Dl = p(i, b, -0.3, f), El = p(j, b, -0.3, f); quad(A, B, Bu, Au, col); quad(Au, Bu, E, D, col); quad(D, E, El, Dl, col); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: this.map.city ? 0.45 : 0.85, side: THREE.DoubleSide, shadowSide: THREE.FrontSide, envMapIntensity: 0.5 })); m.receiveShadow = true; m.matrixAutoUpdate = false; g.add(m);
   }
 
   _buildRoad(g, mats) {

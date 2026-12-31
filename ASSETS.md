@@ -45,7 +45,11 @@ Nazwy marek i modeli są znakami towarowymi ich właścicieli.
   (https://github.com/CatharsisFonts/Cormorant). Plik licencji:
   [`public/fonts/OFL-CormorantGaramond.txt`](public/fonts/OFL-CormorantGaramond.txt).
 
-Oba zestawy pochodzą z Google Fonts i są używane na warunkach SIL OFL 1.1.
+- **Playfair Display** 700: Copyright 2017 The Playfair Display Project Authors
+  (https://github.com/clauseggers/Playfair-Display), bez zmian. Plik licencji:
+  [`public/fonts/OFL-PlayfairDisplay.txt`](public/fonts/OFL-PlayfairDisplay.txt).
+
+Wszystkie zestawy pochodzą z Google Fonts i są używane na warunkach SIL OFL 1.1.
 
 ## Biblioteki / Third-party code
 
