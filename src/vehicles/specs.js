@@ -10,17 +10,15 @@ const wheelStyle = { steel: 0x8d9094, cream: 0xe3dcc6, chrome: 0xc9ced4 };
 export const CARS = [
   {
     id: 'fiat125p', name: 'Fiat 125p', year: 1975, glb: true, colors: [0xd9b13c],
-    L: 4.226, W: 1.625, H: 1.44, wb: 2.505, wr: 0.3, tr: 1.3,
+    L: 4.226, W: 1.625, H: 1.44, wb: 2.505, wr: 0.29, tr: 1.32, tw: 0.175,
     phys: { mass: 1080, P: 78, vmax: 155, drive: 'rwd', cg: 0.5, cgf: 0.53, mu: 0.98, freq: 1.55, zeta: 0.34, arb: 0.5, lock: 36, brake: 1.0, surf: { snow: 1.0, sand: 0.9 } }, snd: 'r4', trait: { pl: 'Złoty środek: równy i przewidywalny', en: 'The all-rounder' },
     roof: { y: 1.445, z: -0.25, w: 1.0, l: 1.5 },
   },
   {
-    id: 'kombi', name: 'Fiat 125p Kombi', year: 1978, colors: [0xc0251d, 0xe8e2d0, 0x2f5f8a, 0x4c6b3a], L: 4.235, W: 1.625, H: 1.44, wb: 2.505, wr: 0.3, tr: 1.3,
+    id: 'kombi', name: 'Fiat 125p Kombi', year: 1978, colors: [0xb02c22, 0xe8e2d0, 0x2f5f8a, 0x4c6b3a], L: 4.235, W: 1.625, H: 1.44, wb: 2.505, wr: 0.29, tr: 1.32, tw: 0.175,
     phys: { mass: 1150, P: 78, vmax: 148, drive: 'rwd', cg: 0.54, cgf: 0.49, mu: 0.97, freq: 1.5, zeta: 0.33, arb: 0.46, lock: 36, brake: 0.98, surf: { snow: 1.02, sand: 0.92 } }, snd: 'r4', trait: { pl: 'Dużo miejsca, tył lubi wyjechać', en: 'Roomy, tail-happy' },
-    px: { f: 81, r: 887, g: 364 }, wheels: [206, 686], sill: 312, arch: 1.2,
-    deck: [[81, 262], [84, 232], [92, 214], [180, 200], [290, 187], [368, 188], [640, 189], [840, 191], [868, 203], [880, 235], [887, 262]],
-    cab: { a: [288, 186], b: [368, 97], c: [788, 96], d: [866, 200], top: 88, w: 0.79 }, win: [[330, 487], [499, 660], [672, 846]], rearGlass: 1,
-    seat: 470, rim: 'steel', face: 'fiat125', tail: 'kombi', bumper: 'chrome', handles: [500, 672], line: 238, rack: { z0: 400, z1: 780 },
+    px: { f: 171.5, r: 1311, g: 726.8 }, wheels: [347.7, 1028.4],
+    rim: 'cap', rimR: 0.66, disc: 0x74787a, slits: 8, capR: 0.6,
   },
   {
     id: 'maluch', name: 'Fiat 126p', year: 1980, colors: [0xdc921d, 0xc7352b, 0xe9e4d2, 0x3d7a4e], L: 3.054, W: 1.377, H: 1.335, wb: 1.84, wr: 0.247, tr: 1.18, tw: 0.155,
@@ -41,12 +39,10 @@ export const CARS = [
     rim: 'cap', rimR: 0.67,
   },
   {
-    id: 'bosto', name: 'FSO Syrena Bosto', year: 1976, colors: [0xcbbda2, 0x7fa0a8, 0xb8883c, 0xe5e0d2], L: 4.035, W: 1.53, H: 1.82, wb: 2.3, wr: 0.3, tr: 1.2,
+    id: 'bosto', name: 'FSO Syrena Bosto', year: 1976, colors: [0xcbbda2, 0x7fa0a8, 0xb8883c, 0xe5e0d2], L: 4.035, W: 1.53, H: 1.82, wb: 2.3, wr: 0.305, tr: 1.2, tw: 0.165,
     phys: { mass: 1010, P: 40, vmax: 108, drive: 'fwd', cg: 0.66, cgf: 0.52, mu: 0.88, freq: 1.45, zeta: 0.3, arb: 0.36, lock: 34, brake: 0.86, surf: { snow: 1.1, sand: 0.95 } }, snd: 'dwusuw', trait: { pl: 'Kryta paka chroni paczki', en: 'Covered bed keeps parcels safe' },
-    px: { f: 107, r: 872, g: 384 }, wheels: [248, 702], sill: 334, arch: 1.13, round: 1,
-    deck: [[107, 302], [111, 264], [124, 236], [170, 212], [250, 196], [336, 187], [420, 190], [540, 190], [860, 190], [866, 260], [872, 305]],
-    cab: { a: [332, 187], b: [402, 116], c: [532, 110], d: [540, 190], top: 104, w: 0.78 }, win: [[360, 520]], fenders: 1,
-    box: { z0: 533, z1: 857, y0: 190, y1: 54, w: 0.97, ribs: 5, win2: 1 }, seat: 462, rim: 'cream', face: 'syrena', tail: 'van', bumper: 'chrome', handles: [512], line: 238, cover: 0.55,
+    px: { f: 183, r: 1290, g: 757 }, wheels: [388, 1045],
+    rim: 'cap', rimR: 0.67, disc: 0xb9a886, box: 1, cover: 0.55,
   },
   {
     id: 'warszawa', name: 'FSO Warszawa M20', year: 1957, colors: [0xd9cfae, 0x39423a, 0x6f8fa3, 0x7a2f28], L: 4.665, W: 1.695, H: 1.64, wb: 2.7, wr: 0.34, tr: 1.36,

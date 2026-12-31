@@ -5,9 +5,10 @@ import { frame, axles, RIMS } from './specs.js';
 import { PB, rect } from './panel.js';
 import { buildPolonez } from './models/polonez.js';
 import { buildMaluch } from './models/maluch.js';
+import { buildKombi } from './models/kombi.js';
 import { buildSyrena } from './models/syrena.js';
 
-const MODELS = { polonez: buildPolonez, maluch: buildMaluch, syrena: buildSyrena }; // cars traced panel by panel
+const MODELS = { polonez: buildPolonez, maluch: buildMaluch, syrena: buildSyrena, bosto: buildSyrena, kombi: buildKombi }; // cars traced panel by panel
 
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const poly = (pts, z) => { // pts sorted by falling z
@@ -162,7 +163,7 @@ function slottedWheel(s) {
   lathe(T, (k, i) => (k >= 3 && k <= 11 ? (i % 2 ? 0x151617 : 0x1b1c1e) : k === 13 ? 0x222326 : 0x1c1d1f), 60);
   if (s.rim === 'cap') { // painted disc with a bright hub cap
     const c1 = s.disc || 0xcfc6ad, c2 = new THREE.Color(c1).multiplyScalar(0.72).getHex(), c = s.capR || 0.56; lathe([[w * 0.38, R], [w * 0.46, R * 1.02], [w * 0.47, R * 0.985], [w * 0.42, R * 0.95], [w * 0.36, R * 0.9], [w * 0.2, R * 0.84], [w * 0.17, R * 0.76], [w * 0.24, R * 0.66], [w * 0.26, R * 0.5]], (k) => (k === 4 || k === 5 ? c2 : c1));
-    for (let i = 0; i < 4; i++) { const a = i * 1.5708 + 0.5; g.patch((x, y) => p([w * (0.2 + (0.84 - y) * 0.2), y * R], a + x), rect(-0.2, 0.74, 0.2, 0.8, 0.03, 3), 0x17181a, { h: 0.004, eps: 0.002 }); }
+    const ns = s.slits || 4; for (let i = 0; i < ns; i++) { const a = (i * 6.2832) / ns + 0.5; g.patch((x, y) => p([w * (0.2 + (0.84 - y) * 0.2), y * R], a + x), rect(-0.2, 0.74, 0.2, 0.8, 0.03, 3), 0x17181a, { h: 0.004, eps: 0.002 }); }
     lathe([[w * 0.2, R * c * 1.02], [w * 0.3, R * c], [w * 0.4, R * c * 0.93], [w * 0.5, R * c * 0.72], [w * 0.55, R * c * 0.45], [w * 0.565, R * c * 0.3], [w * 0.535, R * c * 0.26], [w * 0.56, R * c * 0.001]], (k) => [0x74797d, 0x8f969a, 0xa9b0b4, 0xbcc3c7, 0xb0b7bb, 0x6e7478, 0xa4abaf][k], 32); return g.build();
   }
   // rim: rolled edge, barrel, disc with slots, dished hub
