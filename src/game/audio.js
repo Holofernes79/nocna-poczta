@@ -8,14 +8,16 @@ const ENG = {
 };
 const noiseBuf = (ac, s, f) => { const b = ac.createBuffer(1, ac.sampleRate * s, ac.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; l = f ? l * f + w * (1 - f) : w; d[i] = f ? l * 3 : w; } const n = 2000; for (let i = 0; i < n; i++) d[i] = d[i] * (i / n) + d[d.length - n + i] * (1 - i / n); return b; };
 
+// storage is blocked in some embedded previews
+const keep = { getItem: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, setItem: (k, v) => { try { localStorage.setItem(k, v); } catch { /* not saved */ } } };
 export class Audio {
-  constructor() { this.on = localStorage.getItem('np2:sound') !== '0'; this.music = localStorage.getItem('np2:music') !== '0'; this.ac = null; }
+  constructor() { this.on = keep.getItem('np2:sound') !== '0'; this.music = keep.getItem('np2:music') !== '0'; this.ac = null; }
   start(snd) {
     if (!this.ac) { try { this.ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } const ac = this.ac; this.master = ac.createGain(); this.master.gain.value = 0; const c = ac.createDynamicsCompressor(); this.master.connect(c); c.connect(ac.destination); this.white = noiseBuf(ac, 2); this.brown = noiseBuf(ac, 3, 0.96); this._beds(); this._music(); this.master.gain.setTargetAtTime(this.on ? 0.9 : 0, ac.currentTime, 0.3); }
     this.ac.resume?.(); if (snd) this.engine(snd);
   }
-  toggle() { this.on = !this.on; localStorage.setItem('np2:sound', this.on ? '1' : '0'); if (this.ac) this.master.gain.setTargetAtTime(this.on ? 0.9 : 0, this.ac.currentTime, 0.05); return this.on; }
-  toggleMusic() { this.music = !this.music; localStorage.setItem('np2:music', this.music ? '1' : '0'); if (this.ac) this.mg.gain.setTargetAtTime(this.music ? 0.2 : 0, this.ac.currentTime, 0.4); return this.music; }
+  toggle() { this.on = !this.on; keep.setItem('np2:sound', this.on ? '1' : '0'); if (this.ac) this.master.gain.setTargetAtTime(this.on ? 0.9 : 0, this.ac.currentTime, 0.05); return this.on; }
+  toggleMusic() { this.music = !this.music; keep.setItem('np2:music', this.music ? '1' : '0'); if (this.ac) this.mg.gain.setTargetAtTime(this.music ? 0.2 : 0, this.ac.currentTime, 0.4); return this.music; }
   pause(p) { if (this.ac) this.sfx.gain.setTargetAtTime(p ? 0 : 1, this.ac.currentTime, 0.08); }
 
   engine(id) {

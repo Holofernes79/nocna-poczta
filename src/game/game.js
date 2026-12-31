@@ -18,6 +18,9 @@ import { T } from './i18n.js';
 
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)], store = (k, v) => { try { if (v === undefined) return localStorage.getItem('np2:' + k); localStorage.setItem('np2:' + k, v); } catch { /* private mode */ } return null; };
 
+// embedded previews may forbid gamepads by policy: the call then throws, so ask once and carry on without a pad
+let padOk = true; const gamepad = () => { if (!padOk || !navigator.getGamepads) return null; try { return Array.from(navigator.getGamepads()).find((q) => q && q.connected) || null; } catch { padOk = false; return null; } };
+
 export class Game {
   constructor() {
     const c = $('#scene'), r = (this.r = new THREE.WebGLRenderer({ canvas: c, antialias: false, powerPreference: 'high-performance', stencil: false })); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = true; r.toneMapping = THREE.NoToneMapping; this.post = new PostFX(r); this.cam = new THREE.PerspectiveCamera(56, 1, 0.3, 4200);
@@ -65,7 +68,7 @@ export class Game {
     for (const b of $$('#touch button')) { const k = b.dataset.k; b.addEventListener('pointerdown', (e) => { e.preventDefault(); this.keys[k] = true; }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => { this.keys[k] = false; }); }
   }
   controls(dt) {
-    const k = this.keys, I = this.phys.in, on = this.state === 'drive' && !this.locked; let st = (k.KeyA || k.ArrowLeft ? 1 : 0) - (k.KeyD || k.ArrowRight ? 1 : 0), th = k.KeyW || k.ArrowUp ? 1 : 0, br = k.KeyS || k.ArrowDown ? 1 : 0, hb = k.Space ? 1 : 0; const p = navigator.getGamepads?.()?.find?.((q) => q && q.connected); this.phys.analog = false; if (p) { const x = p.axes[0] || 0; if (Math.abs(x) > 0.1) { st = -Math.sign(x) * ((Math.abs(x) - 0.1) / 0.9) ** 1.4; this.phys.analog = true; } th = Math.max(th, p.buttons[7]?.value || 0); br = Math.max(br, p.buttons[6]?.value || 0); hb = Math.max(hb, p.buttons[0]?.value || 0); if (p.buttons[3]?.pressed && !this.pb) this.rig.cycle(); if (p.buttons[1]?.pressed && !this.pr) this.reset(); this.pb = p.buttons[3]?.pressed; this.pr = p.buttons[1]?.pressed; }
+    const k = this.keys, I = this.phys.in, on = this.state === 'drive' && !this.locked; let st = (k.KeyA || k.ArrowLeft ? 1 : 0) - (k.KeyD || k.ArrowRight ? 1 : 0), th = k.KeyW || k.ArrowUp ? 1 : 0, br = k.KeyS || k.ArrowDown ? 1 : 0, hb = k.Space ? 1 : 0; const p = gamepad(); this.phys.analog = false; if (p) { const x = p.axes[0] || 0; if (Math.abs(x) > 0.1) { st = -Math.sign(x) * ((Math.abs(x) - 0.1) / 0.9) ** 1.4; this.phys.analog = true; } th = Math.max(th, p.buttons[7]?.value || 0); br = Math.max(br, p.buttons[6]?.value || 0); hb = Math.max(hb, p.buttons[0]?.value || 0); if (p.buttons[3]?.pressed && !this.pb) this.rig.cycle(); if (p.buttons[1]?.pressed && !this.pr) this.reset(); this.pb = p.buttons[3]?.pressed; this.pr = p.buttons[1]?.pressed; }
     if (this.auto) return this.auto(dt); const f = (a, b, u, d) => a + Math.max(-d * dt, Math.min(u * dt, b - a)); I.throttle = on ? f(I.throttle, th, 3.2, 8) : 0; I.brake = on ? f(I.brake, br, 4.5, 9) : 0; I.steer = on ? st : 0; I.hand = on ? hb : 1;
   }
 
