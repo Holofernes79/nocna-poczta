@@ -70,6 +70,10 @@ Działa też pad, przewodowy i Bluetooth (Xbox, PlayStation, Switch Pro i inne).
 dowolnego przycisku. Lewa gałka: skręt, RT: gaz, LT: hamulec i wsteczny, A: ręczny, B: powrót na drogę, X: klakson, Y: kamera,
 LB: światła, RB: spojrzenie w tył, prawa gałka: obrót kamery, Start: pauza, Select: foto. Po menu chodzi się krzyżakiem lub gałką.
 Nietypowy pad ustawisz przyciskiem „Pad” w menu albo w pauzie. Test: `node tools/pad_test.mjs`.
+Gdy przycisk pada sam pulsuje (tryb turbo), gra go pomija i pisze w menu, który to; jeśli to gaz, przechodzi on na dolny przycisk.
+
+Na telefonie i tablecie sterowanie dotykowe włącza się samo: drążek po lewej, gaz, hamulec i ręczny po prawej, przeciąganie obraca
+kamerę. Na Androidzie gra przechodzi na pełny ekran w poziomie. Test: `node tools/touch_test.mjs`.
 
 ## Uruchomienie
 

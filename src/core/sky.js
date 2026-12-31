@@ -42,7 +42,7 @@ export class Sky {
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 20), mat); this.dome.frustumCulled = false; this.dome.renderOrder = 9; /* last: only the pixels nothing else covers */ this.group.add(this.dome);
 
     this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.06;
+    { const k = matchMedia('(pointer: coarse)').matches ? 1024 : 2048; /* phones */ this.sun.shadow.mapSize.set(k, k); } this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.06;
     const c = this.sun.shadow.camera; c.left = c.bottom = -62; c.right = c.top = 62; c.near = 1; c.far = 420;
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1);
     this.group.add(this.sun, this.sun.target, this.hemi);
