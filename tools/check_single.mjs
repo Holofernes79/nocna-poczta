@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
-const html = fs.readFileSync('eksport/Nocna-Poczta.html', 'utf8');
+const html = fs.readFileSync('eksport/PRL-Rally.html', 'utf8');
 const start = html.indexOf('<script type="module">') + '<script type="module">'.length;
 const end = html.lastIndexOf('</script>');
 const js = html.slice(start, end);

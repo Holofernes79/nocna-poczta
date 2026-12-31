@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="docs/title.jpg" alt="Nocna Poczta — ekran tytułowy" width="900">
+  <img src="docs/title.jpg" alt="PRL Rally — ekran tytułowy" width="900">
 </p>
 
-<h1 align="center">Nocna Poczta</h1>
+<h1 align="center">PRL Rally</h1>
 
 <p align="center">
-  <em>Nocna Poczta (Night Mail) — a 3D rally game with classic Polish cars for the browser.</em><br>
+  <em>PRL Rally — a 3D rally game with classic Polish cars for the browser.</em><br>
   Zbudowana w Three.js. Dwujęzyczna: polski / English.
 </p>
 
@@ -22,7 +22,7 @@
 
 Gra rajdowa klasycznymi polskimi autami. Dziewięć tras, jedenaście aut, cztery pory roku, dzień i noc. Ścigasz się z pięcioma rywalami, jeździsz na czas, swobodnie albo rozwozisz paczki.
 
-**Night Mail** is a 3D rally game: pick one of nine Polish routes and one of eleven classic cars, then race five rivals, beat your own ghost, roam freely or deliver parcels. Polish and English interface.
+**PRL Rally** is a 3D rally game: pick one of nine Polish routes and one of eleven classic cars, then race five rivals, beat your own ghost, roam freely or deliver parcels. Polish and English interface.
 
 ## Trasy
 
@@ -86,7 +86,7 @@ npm install
 npm run dev            # serwer deweloperski, http://127.0.0.1:5173
 npm run build          # dist/
 node tools/previews.mjs  # zdjęcia tras do menu (public/previews), po zmianie trasy, przy włączonym npm run dev
-npm run paczka         # build i jeden plik do otwarcia dwuklikiem: eksport/Nocna-Poczta.html
+npm run paczka         # build i jeden plik do otwarcia dwuklikiem: eksport/PRL-Rally.html
 ```
 
 Potrzebna jest przeglądarka z WebGL 2. Folder `dist/` nie działa otwarty z dysku (`file://`), do tego służy wersja jednoplikowa.

@@ -36,7 +36,7 @@ html = html
   .replace(/<link rel="modulepreload"[^>]*>/g, '')
   .replace('</body>', () => `<script>window.__PREV=${JSON.stringify(prev)}</script>\n<script>\n${js.replace(/<\/script/g, '<\\/script')}\n</script>\n</body>`);
 
-const out = path.join(outDir, 'Nocna-Poczta.html');
+const out = path.join(outDir, 'PRL-Rally.html');
 fs.writeFileSync(out, html);
 console.log(JSON.stringify({
   out,

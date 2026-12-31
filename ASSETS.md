@@ -14,7 +14,7 @@ zrzuty ekranu, raport PDF i pozostałe materiały wizualne — jest udostępnion
 na licencji **Creative Commons Attribution 4.0 International (CC BY 4.0)**.
 
 Możesz ją kopiować, zmieniać i wykorzystywać komercyjnie, pod warunkiem
-podania autorstwa: **Dread Thorn Studio, Nocna Poczta (2026)** oraz linku do
+podania autorstwa: **Dread Thorn Studio, PRL Rally (2026)** oraz linku do
 reprezentacji licencji. Pełny tekst: https://creativecommons.org/licenses/by/4.0/legalcode
 
 ## Modele aut — CC BY 4.0
@@ -55,6 +55,6 @@ Wszystkie zestawy pochodzą z Google Fonts i są używane na warunkach SIL OFL 1
 
 ## Znak towarowy / Trademark
 
-Nocna Poczta jest niezależnym projektem fanowskim. Wszystkie znaki towarowe
-należą do ich właścicieli. Nazwa **Dread Thorn Studio** i projekt Nocna Poczta
+PRL Rally jest niezależnym projektem fanowskim. Wszystkie znaki towarowe
+należą do ich właścicieli. Nazwa **Dread Thorn Studio** i projekt PRL Rally
 nie są powiązane z Fiat/Stellantis ani z żadnym producentem samochodów.

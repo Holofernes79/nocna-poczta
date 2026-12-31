@@ -89,3 +89,4 @@ body.touch:not(.pad) #sp{right:auto;left:50%;transform:translateX(-50%);bottom:m
 @media (max-height:520px) and (orientation:landscape){#left{gap:5px;padding:7px}#left .go.big{height:34px}#modes button{height:26px}.card .cb{padding:3px 0;gap:1px}#shapew{width:64px;height:44px}#mapc .lb,#carm{display:none}#chips{gap:5px}#chips button{height:27px}}
 #mapc h2{font-size:calc(var(--u)*30);white-space:normal;text-wrap:balance}#shapew{width:calc(var(--u)*150)}
 @media (max-height:760px) and (orientation:landscape){#mapc h2{font-size:18px}}
+#brand svg{left:calc(100% + var(--u)*18);top:calc(var(--u)*-2);width:calc(var(--u)*76);color:#ffcf85}

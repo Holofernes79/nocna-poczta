@@ -42,7 +42,7 @@ export class Settings {
     }
     if (S.note[this.tab]) box.append(mk('p', 'note', S.note[this.tab]));
     if (this.tab === 'keys') { const list = (h, L) => { const d = mk('div', 'kl'); d.append(mk('h4', '', h)); for (const [k, x] of L) { const p = mk('p'); p.append(mk('kbd', '', k), mk('span', '', x)); d.append(p); } return d; }, w = mk('div', 'kls'); w.append(list(S.kb, [...S.menuKeys, ...t.keys]), list(t.pad, g.pad.keys())); box.append(w); const b = btn(g.pad.on ? t.padSet : t.padOut, null, () => g.pad.open(), 'pad'); b.className = 'btn'; b.disabled = !g.pad.on; box.append(b); }
-    if (this.tab === 'about') { box.append(mk('p', 'ver', `Nocna Poczta ${version}`)); for (const x of S.about) box.append(mk('p', '', x)); }
+    if (this.tab === 'about') { box.append(mk('p', 'ver', `PRL Rally ${version}`)); for (const x of S.about) box.append(mk('p', '', x)); }
     if (f) this.el.querySelector(`[data-k="${f}"]`)?.focus();
   }
 }
