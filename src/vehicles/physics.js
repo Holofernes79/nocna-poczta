@@ -23,7 +23,7 @@ const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3
 /** Rigid body on four raycast struts. Local axes: +Z ahead, +X left, +Y up. */
 export class CarPhysics {
   constructor(spec, axles, world) {
-    this.spec = spec; this.world = world; this.T = { ...spec.phys }; this.tune = { mass: 1, grip: 1, susp: 1 };
+    this.spec = spec; this.world = world; this.T = { ...spec.phys }; this.tune = { mass: 1, grip: 1, susp: 1 }; this.aid = { grip: 1, slide: 1, yaw: 1, tc: false };
     this.p = new THREE.Vector3(); this.q = new THREE.Quaternion(); this.v = new THREE.Vector3(); this.w = new THREE.Vector3(); this.f = new THREE.Vector3(); this.tq = new THREE.Vector3();
     this.R = new THREE.Matrix3(); this.up = new THREE.Vector3(0, 1, 0); this.fw = new THREE.Vector3(0, 0, 1); this.lf = new THREE.Vector3(1, 0, 0);
     this.in = { throttle: 0, brake: 0, steer: 0, hand: 0 }; this.steer = 0; this.gear = 1; this.rpm = 850; this.shift = 0; this.acc = 0; this.time = 0; this.g = new THREE.Vector3(); this.impact = 0; this.air = 0; this.hint = -1; this.speed = 0; this.slipA = 0; this.ext = 0;
@@ -61,8 +61,8 @@ export class CarPhysics {
     const { T: t, m, world: { terrain }, wheels } = this, I = this.in, dt = H; this.time += dt; this._axes(); const { up, fw, lf } = this; this.f.set(0, -m * G, 0); this.tq.set(0, 0, 0);
     const vF = this.v.dot(fw), vL = this.v.dot(lf), sp = Math.abs(vF), spd = this.v.length(); this.speed = vF; this.slipA = spd > 2 ? Math.atan2(vL, Math.max(sp, 0.5)) : 0;
     // --- steering: speed-dependent lock with help into a slide
-    const surf = SURFACES[wheels[0].surf], muF = surf.mu * t.mu, wb = wheels[0].z - wheels[2].z, lock = (t.lock * Math.PI) / 180, lim = Math.min(lock, Math.atan((wb * muF * G * 1.12) / Math.max(spd * spd, 1)) + 0.1 + 0.04 * (1.3 - surf.mu)), slideAssist = clamp(this.slipA * Math.sign(vF || 1), -0.5, 0.5) * (sp > 5 ? 0.62 : 0);
-    const target = clamp(I.steer * lim + slideAssist, -lock, lock), rate = (Math.abs(target) < Math.abs(this.steer) ? 7.5 : 4.6) * (this.analog ? 1.6 : 1); this.steer += clamp(target - this.steer, -rate * dt, rate * dt);
+    const surf = SURFACES[wheels[0].surf], muF = surf.mu * t.mu, wb = wheels[0].z - wheels[2].z, lock = (t.lock * Math.PI) / 180, lim = Math.min(lock, Math.atan((wb * muF * G * 1.12) / Math.max(spd * spd, 1)) + 0.1 + 0.04 * (1.3 - surf.mu)), slideAssist = clamp(this.slipA * Math.sign(vF || 1), -0.5, 0.5) * (sp > 5 ? 0.62 : 0) * this.aid.slide;
+    const target = clamp(I.steer * lim + slideAssist, -lock, lock), rate = (Math.abs(target) < Math.abs(this.steer) ? 7.5 : 4.6) * (this.analog ? 1.6 : 1) * (this.aid.steer || 1); this.steer += clamp(target - this.steer, -rate * dt, rate * dt);
 
     // --- engine, gearbox
     const dw = t.drive === 'awd' ? [0, 1, 2, 3] : t.drive === 'fwd' ? [0, 1] : [2, 3]; let thr = I.throttle, brk = I.brake, rev = this.gear < 0;
@@ -90,9 +90,9 @@ export class CarPhysics {
       // tyre frame on the ground
       const st = w.front ? this.steer : 0, cs = Math.cos(st), sn = Math.sin(st), F = v1.copy(fw).multiplyScalar(cs).addScaledVector(lf, sn); F.addScaledVector(n, -F.dot(n)).normalize(); const fx = F.x, fy = F.y, fz = F.z, L = v2.crossVectors(n, F), lx = L.x, ly = L.y, lz = L.z;
       const wx = this.w.y * rx.z - this.w.z * rx.y, wy = this.w.z * rx.x - this.w.x * rx.z, wz = this.w.x * rx.y - this.w.y * rx.x, px = this.v.x + wx, py = this.v.y + wy, pz = this.v.z + wz, vx = px * fx + py * fy + pz * fz, vy = px * lx + py * ly + pz * lz;
-      const S = SURFACES[w.surf], wet = this.wet && S.fx !== 'snow' ? 0.8 : 1, k = this.tune.grip * t.mu * S.mu * (w.surf === 'brukMokry' ? 1 : wet) * (t.surf[w.surf === 'bruk2' || w.surf === 'brukMokry' ? 'bruk' : w.surf === 'piasek' ? 'asphalt' : w.surf] || 1), nl = N / (w.mc * G), cap = k * N * (1.06 - 0.06 * nl); // load sensitivity
+      const S = SURFACES[w.surf], wet = this.wet && S.fx !== 'snow' ? 0.8 : 1, k = this.tune.grip * this.aid.grip * t.mu * S.mu * (w.surf === 'brukMokry' ? 1 : wet) * (t.surf[w.surf === 'bruk2' || w.surf === 'brukMokry' ? 'bruk' : w.surf === 'piasek' ? 'asphalt' : w.surf] || 1), nl = N / (w.mc * G), cap = k * N * (1.06 - 0.06 * nl); // load sensitivity
       // longitudinal demand
-      let Fx = 0; if (dw.includes(i)) Fx += (Fd + coast) / dw.length; const bias = w.front ? 0.62 : 0.38, bmax = m * G * 1.75 * (0.6 + 0.4 * t.brake) * brk * bias / 2; let hold = 0; if (brk > 0) hold += bmax; const lock1 = !w.front && I.hand > 0.1; if (lock1) hold += cap * 0.95; hold += S.rr * N * (sp > 0.2 ? 1 : 0.4) + (thr < 0.02 && sp < 0.6 && !settle ? N * 0.5 : 0); if (settle) hold = cap; const need = (Math.abs(vx) * w.mc) / dt * 0.55; Fx += -Math.sign(vx) * Math.min(hold, need);
+      let Fx = 0; if (dw.includes(i)) Fx += (Fd + coast) / dw.length; if (this.aid.tc && thr > 0.1 && brk < 0.1) Fx = clamp(Fx, -cap * 0.93, cap * 0.93); /* traction control */ const bias = w.front ? 0.62 : 0.38, bmax = m * G * 1.75 * (0.6 + 0.4 * t.brake) * brk * bias / 2; let hold = 0; if (brk > 0) hold += bmax; const lock1 = !w.front && I.hand > 0.1; if (lock1) hold += cap * 0.95; hold += S.rr * N * (sp > 0.2 ? 1 : 0.4) + (thr < 0.02 && sp < 0.6 && !settle ? N * 0.5 : 0); if (settle) hold = cap; const need = (Math.abs(vx) * w.mc) / dt * 0.55; Fx += -Math.sign(vx) * Math.min(hold, need);
       const dem = Math.abs(Fx) / Math.max(cap, 1); let lock2 = 0; w.spin += (((dw.includes(i) && dem > 1 && thr > 0.1 ? clamp((dem - 1) * 0.9, 0, 1) : 0)) - w.spin) * 0.06; if (dem > 0.98) { const pw = thr > 0.1 && brk < 0.1; Fx = Math.sign(Fx) * cap * (pw ? lerp(0.96, 0.86, clamp(dem - 1, 0, 1)) : 0.94); lock2 = pw ? clamp(dem - 1, 0, 1) : 0; }
       // lateral: slip-angle curve, progressive past the peak, friction circle
       const den = Math.max(Math.abs(vx), 1.6), al = Math.atan2(vy, den), pk = 0.12 + Math.max(0, 1.28 - S.mu) * 0.09, x = Math.abs(al) / pk, curve = x < 1 ? Math.sin((x * Math.PI) / 2) ** 0.92 : lerp(1, S.slide, Math.min(1, (x - 1) / 3.2)); const room = Math.sqrt(Math.max(1 - (Fx / Math.max(cap, 1)) ** 2, 0.09)); let lat = cap * curve * (lock1 ? 0.5 : room) * (1 - 0.25 * lock2); lat = Math.min(lat, (Math.abs(vy) * w.mc) / dt * 0.5); const Fy = -Math.sign(vy) * lat;
@@ -106,7 +106,7 @@ export class CarPhysics {
     const yawV = this.w.dot(up);
     if (grounded > 1 && spd > 2 && vF > 0) { // rally helper: the nose follows the wheel at once, a slide holds at a readable angle and comes back by itself
       const want = clamp((vF * Math.tan(this.steer - slideAssist)) / wb, -(muF * G * 1.2) / spd, (muF * G * 1.2) / spd), hb = I.hand > 0.1, sl = this.slipA, over = Math.max(0, Math.abs(sl) - (hb ? 0.75 : 0.42)) * Math.sign(sl); let yt = (want * (hb ? 1.7 : 1) - yawV) * (hb ? 2.2 : 3.4) + over * 16;
-      yt = clamp(yt, -7, 7) * Math.min(1, spd / 8) * (grounded / 4); this.tq.addScaledVector(up, yt * this.I.y);
+      yt = clamp(yt, -7, 7) * Math.min(1, spd / 8) * (grounded / 4) * this.aid.yaw; this.tq.addScaledVector(up, yt * this.I.y);
     } if (grounded > 1) this.tq.addScaledVector(up, -yawV * this.I.y * (I.hand > 0.1 ? 0.35 : 1.0) * (0.5 + 0.5 * Math.max(0, 1.28 - surf.mu))); if (!grounded) this.tq.addScaledVector(this.w, -m * 1.2);
     // --- integrate
     this.v.addScaledVector(this.f, dt / m); const L = v1.copy(this.tq).applyQuaternion(q1.copy(this.q).invert()), wl = v2.copy(this.w).applyQuaternion(q1); L.x -= wl.y * wl.z * (this.I.z - this.I.y); L.y -= wl.z * wl.x * (this.I.x - this.I.z); L.z -= wl.x * wl.y * (this.I.y - this.I.x); wl.x += (L.x / this.I.x) * dt; wl.y += (L.y / this.I.y) * dt; wl.z += (L.z / this.I.z) * dt; wl.x *= 0.9995; wl.z *= 0.9992; this.w.copy(wl).applyQuaternion(this.q); if (this.w.lengthSq() > 64) this.w.setLength(8);

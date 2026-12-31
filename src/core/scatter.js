@@ -9,7 +9,7 @@ const _s = new THREE.Sphere(), _f = new THREE.Frustum(), _m = new THREE.Matrix4(
  * from cell-sorted source arrays only when the camera has moved or turned.
  */
 export class Scatter {
-  constructor(scene) { this.kinds = new Map(); this.group = new THREE.Group(); this.group.name = 'props'; scene.add(this.group); this.last = new THREE.Vector4(1e9, 0, 0, 0); this.quality = 1; }
+  constructor(scene) { this.kinds = new Map(); this.group = new THREE.Group(); this.group.name = 'props'; scene.add(this.group); this.last = new THREE.Vector4(1e9, 0, 0, 0); this.quality = 1; this.range = 1; }
 
   define(name, d) { if (!this.kinds.has(name)) this.kinds.set(name, { ...d, name, M: [], C: [] }); return this.kinds.get(name); }
 
@@ -74,7 +74,7 @@ export class Scatter {
     const cx = e[12], cy = e[13], cz = e[14], q = this.quality, R = 66; let rx = 1, rz = 0; if (S) { const l = Math.hypot(S.x, S.z) || 1; rx = S.z / l; rz = -S.x / l; } // rx,rz: sideways in the light's view
     const ux = S ? -S.y * rz * -1 : 0, uy = S ? Math.hypot(S.x, S.z) : 1, uz = S ? -S.y * rx : 0;
     for (const k of this.kinds.values()) {
-      let a = 0, b = 0, s = 0, u = 0; const U = k.meshTiny; const lod = (k.lod || 95) * (0.6 + 0.4 * q), max = (k.max || 1100) * (0.7 + 0.3 * q), A = k.meshNear, B = k.meshFar, K = k.meshCast, V = (this.v ||= []); V.length = 0;
+      let a = 0, b = 0, s = 0, u = 0; const U = k.meshTiny; const lod = (k.lod || 95) * (0.6 + 0.4 * q), max = (k.max || 1100) * (0.7 + 0.3 * q) * this.range, A = k.meshNear, B = k.meshFar, K = k.meshCast, V = (this.v ||= []); V.length = 0;
       const put = (m, o, i, n) => { m.instanceMatrix.array.set(k.M.subarray(i * 16, (i + n) * 16), o * 16); m.instanceColor.array.set(k.C.subarray(i * 3, (i + n) * 3), o * 3); };
       for (const c of k.cells) {
         const d = Math.hypot(c.x - cx, c.z - cz) - c.r;

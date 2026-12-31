@@ -16,14 +16,16 @@ function tex(c, srgb, aniso = 8) {
 }
 
 // tileable value noise lattice
+const _tn = new Map(); // the large ones serve every road
 function tileNoise(S, cells, seed) {
+  const key = `${S}:${cells}:${seed}`; if (_tn.has(key)) return _tn.get(key);
   const r = mulberry32(seed), g = new Float32Array(cells * cells).map(() => r()), out = new Float32Array(S * S);
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     const fx = (x / S) * cells, fy = (y / S) * cells, ix = fx | 0, iy = fy | 0, u = smoothstep(0, 1, fx - ix), v = smoothstep(0, 1, fy - iy);
     const a = g[iy * cells + ix], b = g[iy * cells + ((ix + 1) % cells)], c = g[((iy + 1) % cells) * cells + ix], d = g[((iy + 1) % cells) * cells + ((ix + 1) % cells)];
     out[y * S + x] = (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v;
   }
-  return out;
+  if (S === 1024) _tn.set(key, out); return out;
 }
 
 export function detailTexture() {
@@ -47,7 +49,9 @@ export function soilTexture() {
 
 /* ------------------------------------------------------------ road surface */
 // u across the ribbon (skirt 0..0.02), v along (8 m per tile)
+const _roads = new Map(); // the last three surfaces stay in memory: coming back to a route is quick
 export function roadTextures(kind, width) {
+  const key = /bruk/.test(kind) ? `${kind}:${width}` : kind, hit = _roads.get(key); if (hit) { _roads.delete(key); _roads.set(key, hit); return hit; }
   const S = 1024, H = new Float32Array(S * S), R = new Float32Array(S * S), col = new Float32Array(S * S * 3);
   const n1 = tileNoise(S, 6, 11), n2 = tileNoise(S, 48, 12), n3 = tileNoise(S, 256, 13), rnd = mulberry32(5);
   const set = (i, r, g, b) => { col[i * 3] = r; col[i * 3 + 1] = g; col[i * 3 + 2] = b; };
@@ -116,7 +120,7 @@ export function roadTextures(kind, width) {
   const [cr, xr, ir] = mk();
   for (let i = 0; i < S * S; i++) { ir.data[i * 4 + 1] = R[i] * 255; ir.data[i * 4 + 3] = 255; inn.data[i * 4 + 3] = 255; }
   xn.putImageData(inn, 0, 0); xr.putImageData(ir, 0, 0);
-  return { map: tex(ca, true, 16), normalMap: tex(cn, false, 16), roughnessMap: tex(cr, false, 8) };
+  const out = { map: tex(ca, true, 16), normalMap: tex(cn, false, 16), roughnessMap: tex(cr, false, 8) }; _roads.set(key, out); if (_roads.size > 3) _roads.delete(_roads.keys().next().value); return out;
 }
 
 /* ------------------------------------------------------------ materials */

@@ -38,7 +38,7 @@ export class Pad {
   hit(k) { return this.now[k] > 0.5 && !(this.was[k] > 0.5); }
   get names() { const i = this.id || ''; return /054c|sony|dualsense|dualshock|playstation|^wireless controller/i.test(i) ? NAMES.ps : /057e|pro controller|joy-con|nintendo/i.test(i) ? NAMES.nsw : NAMES.xbox; }
   get title() { const n = (this.id || '').replace(/\(.*?(\)|$)/g, '').replace(/^[0-9a-f]{3,4}-[0-9a-f]{3,4}-/i, '').trim(), q = n.replace(/\s*(wireless|controller|gamepad)/gi, '').trim() || (this.names === NAMES.ps ? 'PlayStation' : this.names === NAMES.nsw ? 'Switch' : n); return q.length > 18 ? q.slice(0, 17).trim() + '…' : q || '1'; }
-  rumble(s, ms) { try { this.gp?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: cl(s), weakMagnitude: cl(s * 0.7) })?.catch?.(() => {}); } catch { /* no motors */ } }
+  rumble(s, ms) { if (this.motors === false) return; try { this.gp?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: cl(s), weakMagnitude: cl(s * 0.7) })?.catch?.(() => {}); } catch { /* no motors */ } }
 
   update(dt) {
     const g = this.g, L = this.list(); let q = L.find((p) => p.index === this.idx && p.id === this.id); this.clock += dt; this.calm = q && this.live(q) ? 0 : this.calm + dt; const other = L.find((p) => p !== q && this.live(p)); if (other && (!q || (this.calm > 1 && vendor(other.id) !== vendor(q.id)))) q = other; q = q || L[0]; this.gp = q || null;
@@ -56,17 +56,17 @@ export class Pad {
   show(v) { this.used = v; document.body.classList.toggle('pad', v); this.g.syncUi(); if (v && this.g.state === 'drive') { this.g.hint = 9; $('#keys').classList.add('on'); } if (v && this.g.state !== 'drive' && this.g.state !== 'photo') this.focus(this.g.state); }
 
   // ---- menus: the stick or the cross moves the focus to the nearest button in that direction
-  box(s) { return $({ menu: '#menu', pause: '#pause', end: '#end' }[s] || '#none'); }
-  items(s) { return [...(this.box(s)?.querySelectorAll('button') || [])].filter((b) => b.offsetWidth && !b.disabled); }
+  box(s) { return this.g.settings.on ? $('#set') : $({ menu: '#menu', pause: '#pause', end: '#end' }[s] || '#none'); }
+  items(s) { return [...(this.box(s)?.querySelectorAll('button,input') || [])].filter((b) => b.offsetWidth && !b.disabled); }
   focus(s, fresh) { const L = this.items(s), f = document.activeElement; if (!fresh && L.includes(f)) return f; const b = L.find((q) => q.dataset.a === { menu: 'start', pause: 'resume', end: 'again' }[s]) || L[0]; b?.focus({ preventScroll: s === 'menu' }); return b; }
   menu(dt, s, n) {
-    if (this.used && document.activeElement === document.body) this.focus(s); /* a panel that is still fading in cannot take the focus yet */
-    if (s === 'menu') { if (n.rx || n.ry) this.g.rig.turn('menu', -n.rx * dt * 0.7, n.ry * dt * 0.7); if (this.hit('lb')) return this.g.pickCar(-1); if (this.hit('rb')) return this.g.pickCar(1); if (this.hit('start')) return this.g.start(); } else if (s === 'pause' && (this.hit('b') || this.hit('start'))) return this.g.pause(false); if (this.t < (s === 'end' ? 0.7 : 0.15)) return;
+    if (this.used && document.activeElement === document.body) this.focus(s); if (this.g.settings.on && (this.hit('b') || this.hit('start'))) return this.g.settings.close(this.hit('start')); /* a panel that is still fading in cannot take the focus yet */
+    if (this.g.settings.on) { /* only the window listens */ } else if (s === 'menu') { if (n.rx || n.ry) this.g.rig?.turn('menu', -n.rx * dt * 0.7, n.ry * dt * 0.7); if (this.hit('lb')) return this.g.pickCar(-1); if (this.hit('rb')) return this.g.pickCar(1); if (this.hit('start')) return this.g.start(); } else if (s === 'pause' && (this.hit('b') || this.hit('start'))) return this.g.pause(false); if (this.t < (s === 'end' ? 0.7 : 0.15)) return;
     const X = n.right - n.left || (Math.abs(n.lx) > 0.5 ? Math.sign(n.lx) : 0), Y = n.down - n.up || (Math.abs(n.ly) > 0.5 ? Math.sign(n.ly) : 0); if (!X && !Y) this.rep = 0; else if ((this.rep -= dt) <= 0) { this.rep = this.held ? 0.13 : 0.36; this.go(s, X && Y ? (Math.abs(n.lx) > Math.abs(n.ly) ? [X, 0] : [0, Y]) : [X, Y]); this.held = true; } if (!X && !Y) this.held = false;
     if (this.hit('a')) { const b = this.focus(s); if (this.used) b?.click(); }
   }
   go(s, [x, y]) {
-    const f = document.activeElement, L = this.items(s); if (!L.includes(f)) return this.focus(s); const r = f.getBoundingClientRect(); let best = null, bd = 1e9; for (const b of L) { if (b === f) continue; const q = b.getBoundingClientRect(), al = x ? (x > 0 ? q.left - r.right : r.left - q.right) : y > 0 ? q.top - r.bottom : r.top - q.bottom; if (al < -4) continue; const ov = x ? Math.max(0, q.top - r.bottom, r.top - q.bottom) : Math.max(0, q.left - r.right, r.left - q.right), c = x ? Math.abs(q.top + q.bottom - r.top - r.bottom) / 2 : Math.abs(q.left + q.right - r.left - r.right) / 2, d = Math.max(0, al) + ov * 3 + c * 0.25; if (d < bd) { bd = d; best = b; } } best?.focus();
+    const f = document.activeElement, L = this.items(s); if (!L.includes(f)) return this.focus(s); if (x && f.type === 'range') { f.value = +f.value + x * 5; f.dispatchEvent(new Event('input')); return; } if (x && f.classList.contains('ar') && x > 0 === /next/.test(f.dataset.a)) return f.click(); /* on an arrow, pressing its way leafs on; no trigger does that, because turbo pads press them by themselves */ const r = f.getBoundingClientRect(); let best = null, bd = 1e9; for (const b of L) { if (b === f) continue; const q = b.getBoundingClientRect(), al = x ? (x > 0 ? q.left - r.right : r.left - q.right) : y > 0 ? q.top - r.bottom : r.top - q.bottom; if (al < -4) continue; const ov = x ? Math.max(0, q.top - r.bottom, r.top - q.bottom) : Math.max(0, q.left - r.right, r.left - q.right), c = x ? Math.abs(q.top + q.bottom - r.top - r.bottom) / 2 : Math.abs(q.left + q.right - r.left - r.right) / 2, d = Math.max(0, al) + ov * 3 + c * 0.25; if (d < bd) { bd = d; best = b; } } best?.focus();
   }
 
   // ---- set-up for unusual pads

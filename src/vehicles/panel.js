@@ -42,7 +42,7 @@ export const arc = (cx, cy, r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i
 function normalAt(fn, u, v, e) { const a = fn(u + e, v), b = fn(u - e, v), c = fn(u, v + e), d = fn(u, v - e); return unit(cross(sub(a, b), sub(c, d))); }
 function slice(tris, ax, at) { // cuts triangles along coordinate ax = at, sharing the cut points
   const out = []; for (const t of tris) {
-    const s = t.map((p) => p[ax] - at), up = s.filter((x) => x > 1e-6).length, dn = s.filter((x) => x < -1e-6).length; if (!up || !dn) { out.push(t); continue; }
+    const a0 = t[0][ax] - at, a1 = t[1][ax] - at, a2 = t[2][ax] - at, up = (a0 > 1e-6) + (a1 > 1e-6) + (a2 > 1e-6), dn = (a0 < -1e-6) + (a1 < -1e-6) + (a2 < -1e-6); if (!up || !dn) { out.push(t); continue; } const s = [a0, a1, a2];
     const cut = (i, j) => { const k = s[i] / (s[i] - s[j]), a = t[i], b = t[j], q = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; q[ax] = at; return q; };
     const z = s.findIndex((x) => Math.abs(x) <= 1e-6); if (z >= 0) { const i = (z + 1) % 3, j = (z + 2) % 3, m = cut(i, j); out.push([t[z], t[i], m], [t[z], m, t[j]]); continue; }
     const k = s.findIndex((x) => (up === 1 ? x > 0 : x < 0)), i = (k + 1) % 3, j = (k + 2) % 3, a = cut(k, i), b = cut(k, j); out.push([t[k], a, b], [a, t[i], t[j]], [a, t[j], b]);

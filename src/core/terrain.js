@@ -14,7 +14,7 @@ export const WATER_Y = 0;
  * read `groundAt`, which evaluates the very triangles that are drawn.
  */
 export class Terrain {
-  constructor(map, track) {
+  constructor(map, track, later = false) {
     this.map = map; this.track = track;
     this.noise = new Simplex2(map.id.length * 97 + map.len);
     this.hw = map.width / 2;
@@ -25,8 +25,9 @@ export class Terrain {
     this.x0 = Math.round((b.x0 + b.x1) / 2 - (nx * CELL) / 2);
     this.z0 = Math.round((b.z0 + b.z1) / 2 - (nz * CELL) / 2);
     this.x1 = this.x0 + nx * CELL; this.z1 = this.z0 + nz * CELL;
-    this._roadField(); this._waterField(); this._heights(); this.dirt = new Float32Array(this.W * this.H); this.shade = new Float32Array(this.W * this.H);
+    if (!later) for (const f of this.steps()) f();
   }
+  steps() { return [() => this._roadField(), () => this._waterField(), () => { this._heights(); this.dirt = new Float32Array(this.W * this.H); this.shade = new Float32Array(this.W * this.H); }]; }
 
   _roadField() {
     const { W, H, track: t } = this, N = W * H;

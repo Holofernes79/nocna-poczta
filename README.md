@@ -68,7 +68,9 @@ Fiat 125p, Fiat 125p Kombi, Fiat 126p, Polonez MR'78, Syrena 105, Syrena Bosto, 
 
 Działa też pad, przewodowy i Bluetooth (Xbox, PlayStation, Switch Pro i inne). Przeglądarka zgłasza go dopiero po wciśnięciu
 dowolnego przycisku. Lewa gałka: skręt, RT: gaz, LT: hamulec i wsteczny, A: ręczny, B: powrót na drogę, X: klakson, Y: kamera,
-LB: światła, RB: spojrzenie w tył, prawa gałka: obrót kamery, Start: pauza, Select: foto. Po menu chodzi się krzyżakiem lub gałką.
+LB: światła, RB: spojrzenie w tył, prawa gałka: obrót kamery, Start: pauza, Select: foto. Po menu chodzi się krzyżakiem lub gałką, LB i RB zmieniają auto.
+
+W menu strzałki ← → zmieniają trasę, ↑ ↓ pojazd. Tryb jazdy, kamera, jakość obrazu i głośność są w „Ustawieniach”.
 Nietypowy pad ustawisz przyciskiem „Pad” w menu albo w pauzie. Test: `node tools/pad_test.mjs`.
 Gdy przycisk pada sam pulsuje (tryb turbo), gra go pomija i pisze w menu, który to; jeśli to gaz, przechodzi on na dolny przycisk.
 
@@ -81,6 +83,7 @@ kamerę. Na Androidzie gra przechodzi na pełny ekran w poziomie. Test: `node to
 npm install
 npm run dev            # serwer deweloperski, http://127.0.0.1:5173
 npm run build          # dist/
+node tools/previews.mjs  # zdjęcia tras do menu (public/previews), po zmianie trasy, przy włączonym npm run dev
 npm run paczka         # build i jeden plik do otwarcia dwuklikiem: eksport/Nocna-Poczta.html
 ```
 
