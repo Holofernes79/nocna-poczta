@@ -23,12 +23,10 @@ export const CARS = [
     seat: 470, rim: 'steel', face: 'fiat125', tail: 'kombi', bumper: 'chrome', handles: [500, 672], line: 238, rack: { z0: 400, z1: 780 },
   },
   {
-    id: 'maluch', name: 'Fiat 126p', year: 1980, colors: [0xe89a1c, 0xc7352b, 0xe9e4d2, 0x3d7a4e], L: 3.054, W: 1.377, H: 1.335, wb: 1.84, wr: 0.26, tr: 1.15,
+    id: 'maluch', name: 'Fiat 126p', year: 1980, colors: [0xdc921d, 0xc7352b, 0xe9e4d2, 0x3d7a4e], L: 3.054, W: 1.377, H: 1.335, wb: 1.84, wr: 0.247, tr: 1.18, tw: 0.155,
     phys: { mass: 640, P: 27, vmax: 112, drive: 'rwd', cg: 0.47, cgf: 0.4, mu: 0.93, freq: 1.9, zeta: 0.3, arb: 0.3, lock: 38, brake: 0.95, surf: { snow: 1.1, sand: 0.85, bruk: 0.94 } }, snd: 'r2', trait: { pl: 'Lekki i zwrotny, mało mocy', en: 'Light, nimble, slow' },
-    px: { f: 107, r: 833, g: 384 }, wheels: [230, 678], sill: 330, arch: 1.17,
-    deck: [[107, 300], [110, 250], [120, 222], [200, 199], [292, 181], [385, 186], [640, 190], [760, 204], [812, 222], [826, 260], [833, 300]],
-    cab: { a: [288, 181], b: [385, 80], c: [668, 78], d: [806, 218], top: 68, w: 0.8 }, win: [[330, 545], [560, 735]], rearGlass: 1,
-    seat: 468, rim: 'steel', face: 'maluch', tail: 'maluch', bumper: 'chrome', handles: [550], line: 250, rack: { z0: 410, z1: 640 },
+    px: { f: 208, r: 1236, g: 755.5 }, wheels: [384, 1007],
+    rim: 'slots', hub: 0x9a9ea0,
   },
   {
     id: 'polonez', name: "FSO Polonez MR'78", year: 1978, colors: [0xa62b21, 0x5c1720, 0xd8d3c4, 0x39546e], L: 4.272, W: 1.65, H: 1.42, wb: 2.509, wr: 0.295, tr: 1.36,
@@ -37,12 +35,10 @@ export const CARS = [
     rim: 'slots',
   },
   {
-    id: 'syrena', name: 'FSO Syrena 105', year: 1974, colors: [0x7fb0c9, 0xd9d2b6, 0x9a3a30, 0x8aa06a], L: 4.04, W: 1.56, H: 1.53, wb: 2.3, wr: 0.31, tr: 1.2,
+    id: 'syrena', name: 'FSO Syrena 105', year: 1974, colors: [0x7fb0c9, 0xd9d2b6, 0x9a3a30, 0x8aa06a], L: 4.04, W: 1.56, H: 1.53, wb: 2.3, wr: 0.308, tr: 1.22, tw: 0.165,
     phys: { mass: 950, P: 40, vmax: 122, drive: 'fwd', cg: 0.55, cgf: 0.6, mu: 0.9, freq: 1.4, zeta: 0.28, arb: 0.25, lock: 34, brake: 0.88, surf: { snow: 1.12, sand: 0.95 } }, snd: 'dwusuw', trait: { pl: 'Przedni napęd ciągnie na śniegu, buja w zakrętach', en: 'Front drive, great on snow' },
-    px: { f: 88, r: 889, g: 385 }, wheels: [234, 699], sill: 335, arch: 1.12, round: 1,
-    deck: [[88, 300], [92, 262], [105, 235], [150, 208], [240, 190], [328, 181], [400, 184], [640, 184], [745, 190], [820, 208], [868, 246], [882, 280], [889, 305]],
-    cab: { a: [322, 181], b: [396, 108], c: [676, 106], d: [752, 190], top: 88, w: 0.78 }, win: [[350, 548], [562, 716]], rearGlass: 1, fenders: 1,
-    seat: 470, rim: 'cream', face: 'syrena', tail: 'syrena', bumper: 'chrome', handles: [536], line: 236, rack: { z0: 420, z1: 670 },
+    px: { f: 187, r: 1311, g: 757 }, wheels: [388, 1045],
+    rim: 'cap', rimR: 0.67,
   },
   {
     id: 'bosto', name: 'FSO Syrena Bosto', year: 1976, colors: [0xcbbda2, 0x7fa0a8, 0xb8883c, 0xe5e0d2], L: 4.035, W: 1.53, H: 1.82, wb: 2.3, wr: 0.3, tr: 1.2,

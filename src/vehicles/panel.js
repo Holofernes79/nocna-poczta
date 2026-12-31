@@ -84,7 +84,7 @@ export class PB {
   }
   /** Raised part: outline lifted by h with sloping edges (b = bevel in outline units). */
   pad(fn, poly, h, col, o = {}) {
-    const b = o.b ?? 1, P = dense(poly, o.step || 14, true), top = b ? inset(P, b) : P, holes = (o.holes || []).map((q) => dense(q, o.step || 14, true)), ht = holes.map((q) => inset(q, -(o.hb ?? b))); this.patch(fn, top, o.top ?? col, { ...o, holes: ht, h });
+    if (o.fine) { const xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]), r = (a) => range(Math.min(...a), Math.max(...a), o.fine); o = { ...o, us: r(xs), vs: r(ys) }; } const b = o.b ?? 1, P = dense(poly, o.step || 14, true), top = b ? inset(P, b) : P, holes = (o.holes || []).map((q) => dense(q, o.step || 14, true)), ht = holes.map((q) => inset(q, -(o.hb ?? b))); this.patch(fn, top, o.top ?? col, { ...o, holes: ht, h });
     const e = o.eps || 0.4, out = o.out || [1, 0, 0]; for (const [lo, hi] of [[P, top], ...holes.map((q, i) => [q, ht[i]])]) for (let i = 0; i < lo.length; i++) {
       const j = (i + 1) % lo.length, q = (p, H) => { let n = normalAt(fn, p[0], p[1], e); if (dot(n, out) < 0) n = n.map((x) => -x); return off(fn(p[0], p[1]), n, H); }, a = q(lo[i], o.h0 || -0.002), c = q(lo[j], o.h0 || -0.002), d = q(hi[j], h), f = q(hi[i], h);
       let n = unit(cross(sub(c, a), sub(f, a))), mid = [(hi[i][0] + hi[j][0]) / 2, (hi[i][1] + hi[j][1]) / 2], lm = [(lo[i][0] + lo[j][0]) / 2, (lo[i][1] + lo[j][1]) / 2]; const w = b ? sub(fn(lm[0], lm[1]), fn(mid[0], mid[1])) : null; let nn = normalAt(fn, lm[0], lm[1], e); if (dot(nn, out) < 0) nn = nn.map((x) => -x);
@@ -115,6 +115,6 @@ export class PB {
 /** Surface between two mirrored edges. rows: [zEdge, yEdge, zCentre, yCentre, a, r0] in drawing units; edge half width from side(z, y). a = share of the soft crown, r0 = where the edge rounding starts. */
 export function loft(rows, side, M) {
   const c = (k) => curve(rows.map((r) => [r[2], r[k]])), ze = c(0), ye = c(1), yc = c(3), A = c(4), R0 = c(5), ex = (z) => side(ze(z), ye(z)), bump = M.bump || (() => 0);
-  const f = (x, z) => { const E = ex(z), r = Math.min(1, Math.abs(x) / E), a = A(z), r0 = R0(z), q = Math.max(0, (r - r0) / (1 - r0)), d = a * r * r + (1 - a) * (1 - Math.sqrt(Math.max(0, 1 - q * q))); return [Math.sign(x) * r * E * M.kx, M.Y(yc(z) + (ye(z) - yc(z)) * d + bump(x, z)), M.Z(z + (ze(z) - z) * r * r)]; };
+  const f = (x, z) => { const E = ex(z), r = Math.min(1, Math.abs(x) / E), a = A(z), r0 = R0(z), q = Math.max(0, (r - r0) / (1 - r0)), d = a * r * r + (1 - a) * (1 - Math.sqrt(Math.max(0, 1 - q * q))); return [Math.sign(x) * r * E * M.kx, M.Y(yc(z) + (ye(z) - yc(z)) * d + bump(x, z)), M.Z(z + (ze(z) - z) * (M.zs ? M.zs(r, z) : r * r))]; };
   f.edge = ex; f.ze = ze; f.ye = ye; f.yc = yc; return f;
 }

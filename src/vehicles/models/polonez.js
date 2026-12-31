@@ -11,7 +11,7 @@ import { PB, loft, curve, creased, round, rect, inset, dense, range, arc, V3 } f
 const TRIM = 0x292b2d, RUB = 0x34383a, DARK = 0x0e0f10, SEAM = 0x140c0b, CHR = 0xd9dde0, SEAT = 0x4d4a46, SEAT2 = 0x5b5751, LINER = 0x3c3b39;
 
 export function buildPolonez(s, color) {
-  const [zf, zr] = axles(s), k = (zf - zr) / 714, kx = 0.00362, Z = (p) => zf - (p - 361) * k, Y = (p) => (723 - p) * k, M = { kx, Y, Z };
+  const [zf, zr] = axles(s), k = (zf - zr) / 714, kx = 0.00358, Z = (p) => zf - (p < 361 ? (p - 361) * 1.044 : p > 1075 ? 714 + (p - 1075) * 1.044 : p - 361) * k, Y = (p) => (723 - p) * k * 1.003, M = { kx, Y, Z };
   const paint = new PB(), matte = new PB(), chrome = new PB(), glass = new PB(), mg = new GB(), cg = new GB(), L = { head: new PB(), tail: new PB(), amber: new PB(), rev: new PB(), fog: new PB() };
   const pair = (f) => { f(1); f(-1); };
 
