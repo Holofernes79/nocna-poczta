@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { buildBody, wheelGeometry, buildDriver, plateTexture } from './body.js';
 import { adaptFiatMaterials } from './fiatMaterials.js';
 import { axles } from './specs.js';
+import { GB } from '../props/builder.js';
 
 const base = import.meta.env?.BASE_URL || '/';
 let glbCache = null;
@@ -25,12 +26,28 @@ export class Car {
     const s = this.spec, b = (this.info = buildBody(s, this.color, s.color2 ? s.color2[ci % s.color2.length] : this.color)), wag = s.round || s.van;
     const mats = { paint: new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: s.id === 'honker' ? 0.62 : 0.38, metalness: 0.05, clearcoat: s.id === 'honker' ? 0.15 : 0.75, clearcoatRoughness: 0.12, envMapIntensity: 0.9 }), matte: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, side: THREE.DoubleSide, envMapIntensity: 0.4 }), canvas: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.35 }), chrome: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.16, metalness: 1, envMapIntensity: 1.5 }), glass: new THREE.MeshPhysicalMaterial({ color: 0x18242c, transparent: true, opacity: b.glassOp || 0.32, roughness: 0.04, metalness: 0, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.6, specularIntensity: 1 }), ...this.m };
     for (const k in b.geo) { const g = b.geo[k]; if (!g || !g.attributes.position.count) continue; const m = new THREE.Mesh(g, mats[k]); m.castShadow = k === 'paint' || k === 'canvas'; m.receiveShadow = k !== 'glass'; if (k === 'glass') m.renderOrder = 4; m.name = k; this.body.add(m); }
-    if (REV[s.id]) this._reverse(REV[s.id], mats);
+    this.body.add(this._inner(b), this._doors(b, mats.matte)); if (REV[s.id]) this._reverse(REV[s.id], mats);
     if (b.tinted) for (const k in this.m) { this.m[k].vertexColors = true; this.m[k].color.set(0xffffff); } this.mats = mats; const pt = plateTexture(s.plate || `NP ${1000 + ((s.L * 7919) | 0) % 8999}`), pm = new THREE.MeshStandardMaterial({ map: pt, roughness: 0.6, emissive: 0xffffff, emissiveMap: pt, emissiveIntensity: 0 }); this.plateMat = pm;
     for (const [x, y, z, f, w] of b.plates) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.1), pm); p.position.set(x, y, z + f * 0.006); if (w) p.scale.setScalar(w / 0.46); if (f < 0) p.rotation.y = Math.PI; this.body.add(p); }
     const wg = wheelGeometry(s), wm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, envMapIntensity: 0.5 });
     for (let i = 0; i < 4; i++) { const p = new THREE.Group(), m = new THREE.Mesh(wg, wm), left = i % 2 === 0; m.castShadow = true; const flip = new THREE.Group(); if (!left) flip.rotation.y = Math.PI; flip.add(m); p.add(flip); p.spin = m; p.dir = left ? 1 : -1; this.group.add(p); this.wheels.push(p); }
     if (b.roofRack) { this.rackMesh = new THREE.Mesh(b.roofRack, mats.matte); this.rackMesh.visible = false; this.rackMesh.castShadow = true; this.body.add(this.rackMesh); } this._seat = [b.seat, b.dash, s.H]; this.dress(this.season); this.eye = b.eye; this.rack = b.rack; this.zN = b.zN; this.zT = b.zT; this._rest(); return this;
+  }
+
+  /** The painted panels seen from inside: the same metal turned inside out in the colours of the upholstery, so the cabin has no gaps round its trim. */
+  _inner(b) {
+    const src = b.geo.paint, P = src.attributes.position, N = src.attributes.normal, ix = src.index, n = ix ? ix.count : P.count, at = (i) => (ix ? ix.getX(i) : i), t = b.trim || { y: b.dash[1], low: 0x3c3b39, top: 0x6a6761 }, zF = b.dash[0] + 1.3, p = [], q = [], c = [], low = new THREE.Color(t.low), top = new THREE.Color(t.top), roof = new THREE.Color(t.roof || 0x8f8a7e);
+    for (let i = 0; i < n; i += 3) { const v = [at(i), at(i + 2), at(i + 1)], y = (P.getY(v[0]) + P.getY(v[1]) + P.getY(v[2])) / 3; if (v.every((k) => P.getZ(k) > zF)) continue; const k = y > t.y + 0.25 && N.getY(v[0]) > 0.6 ? roof : top; for (const j of v) { p.push(P.getX(j), P.getY(j), P.getZ(j)); q.push(-N.getX(j), -N.getY(j), -N.getZ(j)); c.push(k.r, k.g, k.b); } }
+    { const [, , zs, fl] = b.seat, rc = new THREE.Raycaster(), y = fl - 0.012, wall = new THREE.Mesh(src, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), dir = new THREE.Vector3(1, 0, 0), reach = (z) => { let x = 0; for (const h of [0, 0.05, 0.1]) { rc.set(new THREE.Vector3(0.3, fl + h, z), dir); x = Math.max(x, rc.intersectObject(wall)[0]?.point.x || 0); } return (x || this.spec.W / 2 - 0.07) + 0.002; }, Q = []; for (let i = 0; i <= 6; i++) { const z = b.dash[0] + 0.25 + (zs - 0.8 - b.dash[0]) * i / 6; Q.push([reach(z), z]); } for (let i = 0; i < 6; i++) { const [w, a] = Q[i], [u, e] = Q[i + 1]; for (const v of [[-w, a], [w, a], [u, e], [-w, a], [u, e], [-u, e]]) { p.push(v[0], y, v[1]); q.push(0, 1, 0); c.push(0.012, 0.012, 0.012); } } } // floor from sill to sill
+    const g = new THREE.BufferGeometry(); for (const [k, a] of [['position', p], ['normal', q], ['color', c]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, 3)); const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, envMapIntensity: 0.4 }); mat.onBeforeCompile = (h) => { h.uniforms.belt = { value: t.y }; h.uniforms.low = { value: low }; h.vertexShader = h.vertexShader.replace('void main() {', 'varying float vBy; void main() { vBy = position.y;'); h.fragmentShader = h.fragmentShader.replace('void main() {', 'varying float vBy; uniform float belt; uniform vec3 low; void main() {').replace('#include <color_fragment>', '#include <color_fragment>\n if (vBy < belt && diffuseColor.g > .013) diffuseColor.rgb = low;'); }; mat.customProgramCacheKey = () => 'inner'; // the line of the belt is drawn per pixel, straight across the panels
+    const m = new THREE.Mesh(g, mat); m.name = 'inner'; m.receiveShadow = true; return m;
+  }
+
+  /** Door cards: armrest, pull, opener and window crank on both front doors, set on the real inner wall. */
+  _doors(b, mat) {
+    const g = new GB(), wall = new THREE.Mesh(b.geo.matte, mat), rc = new THREE.Raycaster(), t = b.trim?.y ?? b.dash[1], z = b.seat[2], d = new THREE.Vector3(1, 0, 0), at = (y, k) => { rc.set(new THREE.Vector3(b.seat[0] + 0.24, y, k), d); return rc.intersectObject(wall)[0]?.point.x; };
+    for (const [y, k, w, h, l, c] of [[t - 0.2, z + 0.12, 0.06, 0.045, 0.36, 0x17181a], [t - 0.09, z + 0.36, 0.024, 0.026, 0.11, 0xb9bec2], [t - 0.09, z + 0.36, 0.012, 0.05, 0.15, 0x1c1d1f], [t - 0.27, z + 0.42, 0.03, 0.022, 0.022, 0xb9bec2], [t - 0.3, z + 0.38, 0.016, 0.016, 0.12, 0xb9bec2], [t - 0.33, z + 0.33, 0.045, 0.026, 0.026, 0x111213], [t - 0.035, z + 0.1, 0.014, 0.012, 0.62, 0xaab0b4]]) { const x = at(y, k); if (!x) continue; for (const q of [-1, 1]) g.box(w, h, l, q * (x - w / 2 + 0.004), y, k, c); }
+    const m = new THREE.Mesh(g.build(), mat); m.name = 'doors'; m.receiveShadow = true; return m;
   }
 
   /** White reversing lamps on brackets under the bumper, for cars whose drawings show none. */
