@@ -85,4 +85,4 @@ export function frame(s) {
   return { Z: (x) => L / 2 - ((x - p.f) / (p.r - p.f)) * L + off, Y: (y) => (p.g - y) * k, k };
 }
 // axle positions measured from the middle of the car
-export function axles(s) { if (s.glb) return [s.zf ?? 1.29, s.zr ?? -1.215]; const f = frame(s), a = f.Z(s.wheels[0]), b = f.Z(s.wheels[1]), m = (a + b) / 2; return [m + s.wb / 2, m - s.wb / 2]; }
+export function axles(s) { const f = frame(s), a = f.Z(s.wheels[0]), b = f.Z(s.wheels[1]), m = (a + b) / 2; return [m + s.wb / 2, m - s.wb / 2]; }

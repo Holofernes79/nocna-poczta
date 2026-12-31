@@ -5,7 +5,7 @@
 <h1 align="center">Nocna Poczta</h1>
 
 <p align="center">
-  <em>Nocna Poczta (Night Mail) — a cozy 3D driving and delivery game for the browser.</em><br>
+  <em>Nocna Poczta (Night Mail) — a 3D rally game with classic Polish cars for the browser.</em><br>
   Zbudowana w Three.js. Dwujęzyczna: polski / English.
 </p>
 
@@ -20,9 +20,9 @@
 
 ▶ **https://holofernes79.github.io/nocna-poczta/** — wersja przeglądarkowa, bez instalacji (GitHub Pages).
 
-Gra 3D o rozwożeniu paczek po Polsce klasycznymi autami. Dziewięć tras, jedenaście aut, cztery pory roku, dzień i noc. Jedziesz spokojnie z paczkami albo ścigasz się z duchem swojego najlepszego przejazdu.
+Gra rajdowa klasycznymi polskimi autami. Dziewięć tras, jedenaście aut, cztery pory roku, dzień i noc. Ścigasz się z pięcioma rywalami, jeździsz na czas, swobodnie albo rozwozisz paczki.
 
-**Night Mail** is a cozy 3D driving game: pick one of nine Polish routes and one of eleven classic cars, then deliver fragile parcels or race the clock against your own ghost. Polish and English interface.
+**Night Mail** is a 3D rally game: pick one of nine Polish routes and one of eleven classic cars, then race five rivals, beat your own ghost, roam freely or deliver parcels. Polish and English interface.
 
 ## Trasy
 
@@ -37,12 +37,14 @@ Gra 3D o rozwożeniu paczek po Polsce klasycznymi autami. Dziewięć tras, jeden
 
 ## Auta
 
-![Dziesięć aut zbudowanych w kodzie gry](docs/auta.jpg)
+![Auta zbudowane w kodzie gry](docs/auta.jpg)
 
 Fiat 125p, Fiat 125p Kombi, Fiat 126p, Polonez MR'78, Syrena 105, Syrena Bosto, Warszawa M20, Nysa 522, Żuk A-06, Tarpan 233 i Tarpan Honker 4x4. Każde ma własną masę, moc, napęd, zawieszenie i przyczepność.
 
 ## Co jest w grze
 
+- **Wyścig**: pięciu rywali, od jednego do trzech okrążeń, trzy poziomy trudności, tabela wyników.
+- **Swobodna jazda**: ruch innych aut i piesi na poboczu.
 - **Rozwóz paczek**: osiem adresów na trasie. Ładunek przesuwa się na zakrętach i może spaść, a zgubioną paczkę da się podnieść.
 - **Próba czasowa**: punkty kontrolne i duch najlepszego przejazdu.
 - **Pora dnia i pogoda** do wyboru przed jazdą.
@@ -101,18 +103,13 @@ src/
   game/              pętla gry, tryby, ładunek, kamery, HUD, dźwięk
 models/auta/         te same auta wyeksportowane do GLB
 models/fiat125p/     wcześniejszy model proceduralny (Blender, skrypty)
-public/models/       fiat125p_scene.glb
+public/models/       fiat125p_kombi.glb (wcześniejszy model z Blendera)
 tools/               testy i eksport
 ```
 
 ## Modele aut
 
-Dziesięć aut powstaje w kodzie gry. Ich kopie w formacie GLB (Blender, Godot, Unity i inne) leżą w [`models/auta/`](models/auta/). Tworzy je skrypt `tools/export_glb.mjs` przy włączonym `npm run dev`.
-
-Sedan Fiat 125p pochodzi z modelu **miechh** opublikowanego na Sketchfab
-([Fiat 125p](https://sketchfab.com/3d-models/fiat-125p-01de3a195d6349519d84e472208c9e5e)),
-licencja **CC BY 4.0**. Koła pochodzą z wcześniejszego modelu proceduralnego, a całość
-połączył skrypt `tools/blender_merge_cars.py`.
+Wszystkie jedenaście aut to własne modele, budowane w kodzie gry. Ich kopie w formacie GLB (Blender, Godot, Unity i inne) leżą w [`models/auta/`](models/auta/). Tworzy je skrypt `tools/export_glb.mjs` przy włączonym `npm run dev`.
 
 To projekt fanowski. Nazwy marek i modeli aut są znakami towarowymi ich właścicieli;
 projekt nie jest z nimi powiązany. Szczegóły licencji: [ASSETS.md](ASSETS.md).

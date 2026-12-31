@@ -4,7 +4,7 @@ import puppeteer from 'puppeteer-core'; import fs from 'node:fs';
 const only = process.argv[2] && process.argv[2] !== 'all' ? process.argv[2].split(',') : null, out = process.argv[3] || 'models/auta', url = process.argv[4] || 'http://127.0.0.1:5173'; fs.mkdirSync(out, { recursive: true });
 const b = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], protocolTimeout: 170000 }), p = await b.newPage(); p.on('pageerror', (e) => console.log('E', e.message));
 await p.goto(url + '/carview.html'); await p.waitForFunction('window.ready', { timeout: 60000 });
-const ids = await p.evaluate(async () => (await import('/src/vehicles/specs.js')).CARS.filter((c) => !c.glb).map((c) => c.id));
+const ids = await p.evaluate(async () => (await import('/src/vehicles/specs.js')).CARS.map((c) => c.id));
 for (const id of ids.filter((i) => !only || only.includes(i))) {
   const r = await p.evaluate(async (id) => {
     const { THREE, GLTFExporter, mergeVertices, Car, CARS } = await import('/tools/glb_deps.js'), spec = CARS.find((c) => c.id === id), car = new Car(spec, 0); await car.ready; car.group.updateMatrixWorld(true);

@@ -17,21 +17,9 @@ Możesz ją kopiować, zmieniać i wykorzystywać komercyjnie, pod warunkiem
 podania autorstwa: **Dread Thorn Studio, Nocna Poczta (2026)** oraz linku do
 reprezentacji licencji. Pełny tekst: https://creativecommons.org/licenses/by/4.0/legalcode
 
-## Model Fiat 125p — CC BY 4.0
+## Modele aut — CC BY 4.0
 
-Model nadwozia: **„Fiat 125p” by miechh**,
-https://sketchfab.com/3d-models/fiat-125p-01de3a195d6349519d84e472208c9e5e,
-licencja **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/).
-Koła pochodzą z wcześniejszego modelu proceduralnego Dread Thorn Studio.
-Całość została połączona i wyskalowana skryptem `tools/blender_merge_cars.py`
-do pliku `public/models/fiat125p_scene.glb`.
-
-Model jest fanowski. **Fiat** i **125p** są znakami towarowymi ich właścicieli;
-projekt nie jest z nimi powiązany ani przez nie autoryzowany.
-
-## Pozostałe auta — CC BY 4.0
-
-Fiat 125p Kombi, Fiat 126p, Polonez, Syrena 105, Syrena Bosto, Warszawa, Nysa,
+Fiat 125p, Fiat 125p Kombi, Fiat 126p, Polonez, Syrena 105, Syrena Bosto, Warszawa, Nysa,
 Żuk, Tarpan i Honker to autorskie modele Dread Thorn Studio budowane w kodzie
 (`src/vehicles/models/`). Ich eksport GLB leży w `models/auta/`.
 Nazwy marek i modeli są znakami towarowymi ich właścicieli.

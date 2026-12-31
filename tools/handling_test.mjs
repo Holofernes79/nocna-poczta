@@ -4,7 +4,7 @@ import { CARS, axles } from '../src/vehicles/specs.js'; import { CarPhysics } fr
 const only=(process.argv[2]||'all').split(','), surf=process.argv[3]||'asphalt';
 const T={x0:-1e6,x1:1e6,z0:-1e6,z1:1e6,groundAt:()=>0,terrainAt:()=>0,surfaceAt:()=>surf,normalAt:(x,z,o)=>o.set(0,1,0)};
 const w={terrain:T,colliders:{near:()=>[]},track:{}};
-const mk=(s)=>{const sp={...s};if(s.glb){sp.zf=1.29;sp.zr=-1.215}const p=new CarPhysics(sp,axles(sp),w);p.place(0,0,0);return p};
+const mk=(s)=>{const sp={...s};const p=new CarPhysics(sp,axles(sp),w);p.place(0,0,0);return p};
 const f=(x,n=1)=>x.toFixed(n).padStart(6);
 for(const s of CARS){if(only[0]!=='all'&&!only.includes(s.id))continue;const p=mk(s),dt=1/60;let t=0,o='';let t50=0,t100=0;
  p.in.throttle=1;while(t<40&&p.speed<100/3.6){p.step(dt);t+=dt;if(!t50&&p.speed>50/3.6)t50=t}t100=t;const v0=p.speed;

@@ -13,7 +13,6 @@ export class Cargo {
     for (let i = 0; i < count; i++) { const row = Math.floor(i / 2), side = i % 2 ? -1 : 1, w = Math.min(area.w * 0.9, 0.34 + r() * 0.14), d = cell * (0.72 + r() * 0.18), h = 0.2 + r() * 0.2, g = new GB(), c = C[i % 4], K = 0x6d6962, t = 0.013, X = w * 0.06, Z = -d * 0.05; // brown paper tied with grey twine
       g.box(w, h, d, 0, h / 2, 0, c).box(w + t, h + t, t, 0, h / 2, Z, K).box(t, h + t, d + t, X, h / 2, 0, K).box(w * 0.34, 0.004, d * 0.26, w * 0.26, h + 0.002, d * 0.28, 0xece6d6).box(0.034, 0.022, 0.034, X, h + 0.012, Z, K, { ry: 0.6 });
       for (const [a, l] of [[0.5, 0.075], [2.3, 0.06], [3.6, 0.085], [5.2, 0.055]]) g.box(l, 0.009, 0.009, X + Math.cos(a) * l * 0.5, h + 0.012, Z - Math.sin(a) * l * 0.5, K, { ry: a, rz: -0.12 }); const m = new THREE.Mesh(g.build(), mat); m.castShadow = true; const base = new THREE.Vector3(side * area.w * 0.48, area.y, area.z0 - Math.sign(area.z0 - area.z1) * (row + 0.5) * (len / rows)); m.position.copy(base); m.rotation.y = (r() - 0.5) * 0.12; this.group.add(m); this.items.push({ i, m, base, ry: m.rotation.y, h, ox: 0, oz: 0, vx: 0, vz: 0, state: 'on' }); }
-    if (car.drape) { const cm = new THREE.Mesh(car.drape, mat); cm.castShadow = false; this.group.add(cm); }
   }
   get onboard() { return this.items.filter((p) => p.state === 'on').length; }
   take() { const p = [...this.items].reverse().find((q) => q.state === 'on'); if (!p) return null; p.state = 'done'; p.m.visible = false; return p; }
