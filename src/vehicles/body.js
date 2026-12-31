@@ -6,9 +6,10 @@ import { PB, rect } from './panel.js';
 import { buildPolonez } from './models/polonez.js';
 import { buildMaluch } from './models/maluch.js';
 import { buildKombi } from './models/kombi.js';
+import { buildWarszawa } from './models/warszawa.js';
 import { buildSyrena } from './models/syrena.js';
 
-const MODELS = { polonez: buildPolonez, maluch: buildMaluch, syrena: buildSyrena, bosto: buildSyrena, kombi: buildKombi }; // cars traced panel by panel
+const MODELS = { polonez: buildPolonez, maluch: buildMaluch, syrena: buildSyrena, bosto: buildSyrena, kombi: buildKombi, warszawa: buildWarszawa }; // cars traced panel by panel
 
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const poly = (pts, z) => { // pts sorted by falling z

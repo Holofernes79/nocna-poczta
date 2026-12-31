@@ -45,12 +45,10 @@ export const CARS = [
     rim: 'cap', rimR: 0.67, disc: 0xb9a886, box: 1, cover: 0.55,
   },
   {
-    id: 'warszawa', name: 'FSO Warszawa M20', year: 1957, colors: [0xd9cfae, 0x39423a, 0x6f8fa3, 0x7a2f28], L: 4.665, W: 1.695, H: 1.64, wb: 2.7, wr: 0.34, tr: 1.36,
+    id: 'warszawa', name: 'FSO Warszawa M20', year: 1957, colors: [0xd9cfae, 0x39423a, 0x6f8fa3, 0x7a2f28], L: 4.665, W: 1.695, H: 1.64, wb: 2.7, wr: 0.336, tr: 1.38, tw: 0.175,
     phys: { mass: 1350, P: 58, vmax: 128, drive: 'rwd', cg: 0.58, cgf: 0.5, mu: 0.88, freq: 1.25, zeta: 0.3, arb: 0.28, lock: 33, brake: 0.86, surf: { snow: 1.04, bruk: 1.05, sand: 0.95 } }, snd: 'dolny', trait: { pl: 'Ciężka i miękka, płynie po bruku', en: 'Heavy and soft' },
-    px: { f: 63, r: 910, g: 384 }, wheels: [207, 713], sill: 330, arch: 1.1, round: 1,
-    deck: [[63, 306], [68, 262], [80, 228], [110, 203], [200, 188], [340, 171], [420, 178], [680, 180], [780, 200], [850, 232], [886, 266], [902, 296], [910, 312]],
-    cab: { a: [336, 171], b: [400, 104], c: [640, 98], d: [800, 206], top: 81, w: 0.76 }, win: [[362, 478], [492, 604], [616, 690]], rearGlass: 0.62, fenders: 1,
-    seat: 448, rim: 'chrome', face: 'warszawa', tail: 'warszawa', bumper: 'chrome', handles: [486, 612], line: 232, rack: { z0: 410, z1: 630 },
+    px: { f: 145.8, r: 1343.9, g: 755.8 }, wheels: [345.2, 1067.7],
+    rim: 'cap', rimR: 0.68, disc: 0xc9bc9c,
   },
   {
     id: 'nysa', name: 'ZSD Nysa 522', year: 1979, colors: [0xe6dcba, 0xf0ece0, 0xd8cfae], color2: [0x2f69a5, 0xa8322a, 0x4d7a4a], L: 4.5, W: 1.76, H: 2.125, wb: 2.7, wr: 0.34, tr: 1.4,

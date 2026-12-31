@@ -32,7 +32,7 @@ export function kit(s, color, o) { // o: f, r (wheel px), g (ground px), kx, pro
   K.line = (f, pts, w = 0.0055, p = {}) => paint.trim(f, pts, w, 0.0012, C.SEAM, { mirror: 1, out: UP, ...p });
 
   /** Rounded nose or tail: closes the side shell at z = zE. Domain (x, y) of the front or rear view. zc(y): silhouette on the centre line. */
-  K.cap = (zE, zc, a, r0) => { const c = curve(zc), f = (x, y) => { const E = side(zE, y), r = Math.min(1, Math.abs(x) / E); return [Math.sign(x) * r * E * kx, Y(y), Z(zE + (c(y) - zE) * (1 - bow(r, a, r0)))]; }; f.edge = (y) => side(zE, y); f.zE = zE; return f; };
+  K.cap = (zE, zc, a, r0) => { const c = curve(zc), f = (x, y) => { const E = side(zE, y), r = Math.min(1, Math.abs(x) / E); return [Math.sign(x) * r * E * kx, Y(y), Z(zE + (c(y) - zE) * (1 - (typeof a === 'function' ? a(r) : bow(r, a, r0))))]; }; f.edge = (y) => side(zE, y); f.zE = zE; return f; };
   K.capSheet = (G, f, ys, col, out, rs = [0, 0.2, 0.4, 0.58, 0.72, 0.8, 0.86, 0.9, 0.93, 0.955, 0.975, 0.99, 1]) => G.grid(f, rs.map((r) => (y) => r * f.edge(y)), ys, col, { mirror: 1, out });
 
   /** Painted surface with a glass in it. w(z): half width of the glass. */
