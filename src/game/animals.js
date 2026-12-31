@@ -1,0 +1,69 @@
+import * as THREE from 'three';
+import { GB } from '../props/builder.js';
+import { bump, settle } from '../vehicles/contact.js';
+import { clamp } from '../util/math.js';
+
+const lathe = (P, n = 16) => new THREE.LatheGeometry(P.map(([r, y]) => new THREE.Vector2(Math.max(r, 0.001), y)), n), S = { smooth: 1 };
+const fine = (P, n = 46) => new THREE.SplineCurve(P.map(([a, b]) => new THREE.Vector2(a, b))).getPoints(n).map((p) => [p.x, p.y]);
+/** a round limb through points [x, y, z, r] */
+const tube = (g, L, col, seg = 10) => { for (let i = 0; i < L.length - 1; i++) { const a = L[i], b = L[i + 1], d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(), q = new THREE.CylinderGeometry(b[3], a[3], l, seg, 1, true).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); g.add(q, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, col, S); if (i) g.add(new THREE.SphereGeometry(a[3], seg, 6), a[0], a[1], a[2], col, S); } return g; };
+
+function roe(winter) {
+  const C = winter ? 0x6f6355 : 0x875032, B = winter ? 0x8d8272 : 0xc08a58, K = 0x1b1512, body = new GB(), head = new GB(), up = new GB(), lo = new GB();
+  body.add(lathe([[0, -0.52], [0.1, -0.5], [0.155, -0.4], [0.17, -0.24], [0.15, 0], [0.165, 0.22], [0.15, 0.36], [0.08, 0.47], [0, 0.5]]).rotateX(Math.PI / 2), 0, 0, 0, (x, y, z, n) => (n < -0.45 ? B : C), { ...S, sx: 0.86, sy: 1.08 }).add(new THREE.SphereGeometry(0.085, 12, 8), 0, 0.02, -0.46, 0xf0ead8, { ...S, sx: 0.9, sz: 0.7 });
+  tube(head, [[0, -0.02, 0, 0.115], [0, 0.17, 0.12, 0.078], [0, 0.35, 0.2, 0.062]], C); head.add(new THREE.SphereGeometry(0.082, 14, 10), 0, 0.41, 0.24, C, { ...S, sx: 0.82, sz: 1.15 }).add(lathe([[0.066, 0], [0.04, 0.13], [0.028, 0.18], [0, 0.19]], 12).rotateX(Math.PI / 2), 0, 0.39, 0.29, C, { ...S, rx: 0.28 }).add(new THREE.SphereGeometry(0.022, 8, 6), 0, 0.338, 0.47, K, S);
+  for (const s of [-1, 1]) { head.add(lathe([[0.008, 0], [0.034, 0.05], [0.026, 0.11], [0, 0.16]], 10), s * 0.055, 0.465, 0.2, C, { ...S, rz: -s * 0.75, sz: 0.5 }).add(new THREE.SphereGeometry(0.013, 8, 6), s * 0.062, 0.425, 0.295, K, S); tube(head, [[s * 0.03, 0.475, 0.235, 0.012], [s * 0.05, 0.6, 0.22, 0.009], [s * 0.045, 0.7, 0.24, 0.003]], 0x4a3a28, 7); tube(head, [[s * 0.047, 0.58, 0.224, 0.007], [s * 0.05, 0.63, 0.29, 0.003]], 0x4a3a28, 6); }
+  tube(up, [[0, 0.06, 0, 0.066], [0, -0.14, 0.012, 0.046], [0, -0.33, -0.01, 0.024]], C); tube(lo, [[0, 0, 0, 0.022], [0, -0.3, 0.0, 0.015]], C, 8); lo.add(lathe([[0.026, 0], [0.018, 0.05]], 8), 0, -0.345, 0.004, K, S);
+  return { G: { body, head, up, lo }, y: 0.7, neck: [0, 0.08, 0.34], legs: [[0.085, -0.04, 0.3], [0.085, -0.02, -0.33]], ul: 0.33, W: 0.45, L: 1.1, m: 38, r: 0.5 };
+}
+function cow() {
+  const W = 0xe9e4d8, K = 0x1d1a19, P = 0xd8a090, blot = (x, y, z) => { const q = Math.sin(x * 5.1 + 1.3) * Math.cos(z * 3.7 + y * 2.9) + Math.sin(z * 6.3 - y * 4.1 + 0.6) * 0.6; return q > 0.12 ? K : W; }, body = new GB(), head = new GB(), up = new GB(), lo = new GB();
+  const B = lathe(fine([[0, -0.86], [0.2, -0.84], [0.32, -0.72], [0.37, -0.45], [0.4, -0.05], [0.37, 0.35], [0.33, 0.62], [0.2, 0.8], [0, 0.84]]), 44), bp = B.attributes.position; for (let i = 0; i < bp.count; i++) { const z = bp.getZ(i); if (z < 0) bp.setZ(i, z * (0.86 + 0.1 * Math.abs(bp.getY(i)))); } B.rotateX(-Math.PI / 2); B.rotateZ(0); B.computeVertexNormals(); const nb = new GB(); nb.add(B, 0, 0, 0, blot, { ...S, sy: 1.06, sx: 0.86, ry: Math.PI }); body.P = nb.P; body.N = nb.N; body.C = nb.C; body.F = nb.F;
+  body.box(0.42, 0.07, 1.0, 0, 0.37, -0.1, blot).add(new THREE.SphereGeometry(0.15, 14, 10), 0, -0.36, -0.42, P, { ...S, sy: 0.85 }); for (const [x, z] of [[-0.06, -0.36], [0.06, -0.36], [-0.06, -0.48], [0.06, -0.48]]) body.cyl(0.017, 0.013, 0.07, 8, x, -0.5, z, P); tube(body, [[0, 0.33, -0.84, 0.03], [0, 0.1, -0.93, 0.02], [0, -0.3, -0.92, 0.014]], K, 8); body.add(new THREE.SphereGeometry(0.045, 8, 6), 0, -0.36, -0.92, W, { ...S, sy: 1.8 });
+  tube(head, [[0, -0.04, -0.06, 0.25], [0, 0.1, 0.22, 0.17], [0, 0.2, 0.42, 0.13]], K); head.add(new THREE.SphereGeometry(0.15, 16, 12), 0, 0.24, 0.52, K, { ...S, sx: 0.85, sy: 1.02 }).add(lathe([[0.125, 0], [0.1, 0.16], [0.095, 0.27], [0.06, 0.32], [0, 0.325]], 16).rotateX(Math.PI / 2), 0, 0.2, 0.56, (x, y, z) => (Math.abs(x) < 0.035 ? W : z > 0.83 ? P : K), { ...S, rx: 0.42 });
+  for (const s of [-1, 1]) { head.add(new THREE.SphereGeometry(0.075, 10, 8), s * 0.2, 0.29, 0.47, K, { ...S, sx: 1.4, sy: 0.55, sz: 0.4, rz: s * -0.2 }).add(new THREE.SphereGeometry(0.02, 8, 6), s * 0.112, 0.26, 0.62, 0x0a0a0a, S); tube(head, [[s * 0.07, 0.36, 0.48, 0.026], [s * 0.15, 0.43, 0.5, 0.018], [s * 0.17, 0.52, 0.53, 0.004]], 0xcfc4a4, 8); }
+  tube(up, [[0, 0.1, 0, 0.13], [0, -0.16, 0, 0.09], [0, -0.38, 0, 0.058]], W); tube(lo, [[0, 0, 0, 0.056], [0, -0.06, 0, 0.044], [0, -0.32, 0, 0.042]], W, 10); lo.add(lathe([[0.065, 0], [0.048, 0.08]], 10), 0, -0.42, 0.01, K, S);
+  return { G: { body, head, up, lo }, y: 0.93, neck: [0, 0.16, 0.7], legs: [[0.2, -0.12, 0.55], [0.2, -0.12, -0.6]], ul: 0.4, W: 0.8, L: 2.0, m: 520, r: 1.0 };
+}
+export const KIND = { bieszczady: 'roe', beskid: 'roe', tatry: 'roe', karpacz: 'roe', mazury: 'cow', jura: 'cow' };
+const loop = (d, L) => (d > L / 2 ? d - L : d < -L / 2 ? d + L : d), turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
+
+/** Animals that cross the road in front of the player: roe deer run over it, cows take their time. Nobody gets hurt: a deer leaps away, a cow is pushed aside and trots off. */
+export class Animals {
+  constructor(world) {
+    this.w = world; this.kind = KIND[world.map.id]; if (!this.kind) return; const D = (this.D = this.kind === 'cow' ? cow() : roe(world.map.winter)), n = (this.n = this.kind === 'cow' ? 5 : 4), mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, envMapIntensity: 0.4 }); this.I = {}; for (const k in D.G) { const I = (this.I[k] = new THREE.InstancedMesh(D.G[k].build(), mat, k === 'up' || k === 'lo' ? n * 4 : n)); I.castShadow = I.receiveShadow = true; I.frustumCulled = false; I.visible = false; world.scene.add(I); }
+    this.A = Array.from({ length: n }, (_, i) => ({ i, on: false, k: 0.9 + ((i * 5) % 4) * 0.06, body: { spec: { W: D.W, L: D.L }, m: D.m, cgz: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), w: new THREE.Vector3(), fw: new THREE.Vector3(0, 0, 1), I: { y: D.m * 0.4 } } })); this.o = new THREE.Object3D(); this.b = new THREE.Object3D(); this.c = new THREE.Object3D(); this.o.add(this.b); this.b.add(this.c); this.reset();
+  }
+  reset() { if (!this.kind) return; this.wait = this.kind === 'cow' ? 5 : 4; for (const a of this.A) a.on = false; this.live = false; for (const k in this.I) this.I[k].visible = false; }
+  free(s, R) { const { w } = this, t = w.track, hw = w.map.width / 2, E = w.events; if (E.crossing && Math.abs(loop(E.crossing.s - s, t.length)) < 60) return false; if (E.zones.some((z) => Math.abs(loop(z.s - s, t.length)) < 45)) return false; for (const ds of [-4, 0, 4]) { const a = t.at(s + ds); if (a.bridge || Math.abs(a.curv) > 0.02) return false; for (let l = -R; l <= R; l += 1.5) { const x = a.x + a.tz * l, z = a.z - a.tx * l; if (!w.terrain.inside(x, z, 8) || w.terrain.field(w.terrain.waterDist, x, z) < 3 || Math.abs(w.terrain.groundAt(x, z) - a.y) > 3.5) return false; for (const o of w.colliders.near(x, z)) if (o.t === 0 ? Math.hypot(x - o.x, z - o.z) < o.r + 0.7 : Math.abs((x - o.x) * o.c - (z - o.z) * o.s) < o.hw + 0.6 && Math.abs((x - o.x) * o.s + (z - o.z) * o.c) < o.hd + 0.6) return false; } } return true; }
+  /** me: {s, v, dir} */
+  spawn(me) {
+    const { w } = this, L = w.track.length, cows = this.kind === 'cow', hw = w.map.width / 2; for (let k = 0; k < 9; k++) { const d = (cows ? 120 : 95) + me.v * 1.2 + k * 9, s = (me.s + me.dir * d + L) % L, R = hw + (cows ? 6 : 11); if (!this.free(s, R)) continue; const from = Math.random() < 0.5 ? 1 : -1; this.s0 = s; this.live = true; this.gone = 0; this.go = cows;
+      this.A.forEach((a, i) => { a.on = cows || i < 3 || Math.random() < 0.5; Object.assign(a, { s: (s + (i - 1.5) * (cows ? 3.4 : 1.9) + (Math.random() - 0.5) + L) % L, lat: from * (R - 0.6 - (cows && i < 2 ? 3.2 : 0) + (i % 2) * 0.8), to: -from, v: 0, ph: Math.random() * 6, delay: cows ? i * 1.3 : 0.15 + i * 0.35, state: 'wait', y: 0, vy: 0, yaw: undefined, flee: 0, size: 0, hit: 0, graze: 0 }); a.body.v.set(0, 0, 0); a.body.w.set(0, 0, 0); }); for (const k in this.I) this.I[k].visible = true; return true; } return false;
+  }
+  obstacles(out) { if (this.live) for (const a of this.A) if (a.on && Math.abs(a.lat) < this.w.map.width / 2 + 0.8) out.push({ s: a.s, lat: a.lat, v: 0, beast: this.kind === 'cow' ? 2 : 1 }); }
+  update(dt, me, acts, audio, every) {
+    if (!this.kind) return; const { w, D } = this, t = w.track, L = t.length, hw = w.map.width / 2, cows = this.kind === 'cow'; if (!this.live) { this.wait -= dt; if (this.wait <= 0 && me.v > 6) { if (!this.spawn(me)) this.wait = 1.2; } return; }
+    const gap = loop(this.s0 - me.s, L) * me.dir; if (!cows && !this.go && gap / Math.max(me.v, 4) < 3.4 + 0.02 * me.v) this.go = true; if (gap < -45 || Math.abs(gap) > 330) { this.live = false; this.wait = every * (0.7 + Math.random() * 0.6); for (const k in this.I) this.I[k].visible = false; return; }
+    if (cows && gap < 90 && gap > 0 && !this.mooed) { this.mooed = 1; audio.moo?.(gap); } else if (gap < 0) this.mooed = 0;
+    for (const a of this.A) {
+      if (!a.on) continue; const c = t.at(a.s), B = a.body; let x = c.x + c.tz * a.lat, z = c.z - c.tx * a.lat, want = 0, face = c.yaw + (a.to > 0 ? 1 : -1) * Math.PI / 2; a.size = Math.min(1, a.size + dt * 3);
+      if (a.hit > 0) { a.hit -= dt; const f = Math.exp(-dt * (a.y > 0.02 ? 0.4 : 5)); B.v.x *= f; B.v.z *= f; B.w.y *= Math.exp(-dt * 4); x += B.v.x * dt; z += B.v.z * dt; a.yaw += B.w.y * dt * 0.4; const q = t.project(x, z, c.i, 14); a.s = q.s; a.lat = q.lat; a.v = Math.hypot(B.v.x, B.v.z) * 0.5; if (a.hit <= 0) { a.flee = 1; a.to = Math.sign(a.lat) || 1; } }
+      else {
+        if (this.go) { a.delay -= dt; if (a.delay < 0) want = cows ? (a.flee ? 3.6 : 1.35 + a.i * 0.06) : a.flee ? 9.5 : 8.6; }
+        const end = hw + (cows ? 4.6 : 13); if (a.lat * a.to > end) { if (cows) { want = 0; a.graze = 1; } else { a.size -= dt * 6; if (a.size <= 0) { a.on = false; continue; } } }
+        if (!cows && want) for (const { P } of acts) { const dx = P.p.x - x, dz = P.p.z - z, sp = Math.hypot(P.v.x, P.v.z), d = Math.hypot(dx, dz); if (sp < 4 || d > 6 + sp * 0.75) continue; const lat = (P.p.x - c.x) * c.tz - (P.p.z - c.z) * c.tx, ahead = (lat - a.lat) * a.to, cl = -(dx * P.v.x + dz * P.v.z) / d; if (cl < 3) continue; if (ahead > 2.4 && ahead < 7 && d / cl < 0.75) want = 0.4; /* it sees that it would run into the car and stops dead */ else if (ahead <= 2.4) want = 11.5; }
+        if (cows) for (const b of this.A) if (b !== a && b.on && Math.abs(loop(b.s - a.s, L)) < 1.5 && (b.lat - a.lat) * a.to > 0 && (b.lat - a.lat) * a.to < 2.4) want = Math.min(want, b.v * 0.8);
+        a.v += clamp(want - a.v, -dt * (cows ? 3 : 26), dt * (cows ? 1.5 : 18)); a.lat += a.to * a.v * dt; x = c.x + c.tz * a.lat; z = c.z - c.tx * a.lat; B.v.set(c.tz * a.to * a.v, 0, -c.tx * a.to * a.v); B.w.set(0, 0, 0); a.yaw = a.yaw === undefined ? face : turn(a.yaw, face, Math.min(1, dt * 5));
+      }
+      a.vy -= 9.8 * dt; a.y = Math.max(0, a.y + a.vy * dt); if (a.y === 0) a.vy = Math.max(0, a.vy); const gy = w.terrain.groundAt(x, z); B.p.set(x, gy + 0.6, z); B.fw.set(Math.sin(a.yaw), 0, Math.cos(a.yaw)); settle(B, dt);
+      if (a.y < 0.5) for (const { P, me: mine } of acts) { if (Math.hypot(P.p.x - x, P.p.z - z) > 6) continue; const v = bump(P, B); if (v < 0.3) continue; a.hit = cows ? 0.9 : 0.75; if (!cows) { B.v.multiplyScalar(0.62); const s = Math.sign(a.lat - ((P.p.x - c.x) * c.tz - (P.p.z - c.z) * c.tx)) || a.to; B.v.x += c.tz * s * 3.5; B.v.z -= c.tx * s * 3.5; a.vy = 3.4; } if (mine) { P.impact = Math.max(P.impact, Math.min(v * 0.5, cows ? 5 : 2.5)); this.bumped = 1; if (cows) audio.moo?.(4); } }
+      a.ph += dt * (cows ? 2.2 + a.v * 3.4 : 4 + a.v * 1.5) * (a.v > 0.15 ? 1 : 0); this._draw(a, x, gy + a.y, z, t.at(a.s));
+    }
+    for (const k in this.I) this.I[k].instanceMatrix.needsUpdate = true;
+  }
+  _draw(a, x, y, z) {
+    const { D, I, o, b, c } = this, cows = this.kind === 'cow', run = clamp(a.v / (cows ? 4 : 7), 0, 1), mv = a.v > 0.15 ? 1 : 0, sw = Math.sin(a.ph), sc = a.k * Math.max(a.size, 0.001), T = performance.now() / 1000 + a.i * 3; o.position.set(x, y, z); o.rotation.set(0, a.yaw || 0, 0); o.scale.setScalar(sc); b.position.set(0, D.y + (cows ? Math.abs(sw) * 0.02 * mv : Math.max(0, sw) * 0.16 * run), 0); b.rotation.set(cows ? 0 : (Math.cos(a.ph) * 0.13 * run) - Math.min(0.25, a.vy * 0.04), 0, 0); b.scale.setScalar(1); c.position.set(...D.neck); c.rotation.set((cows ? (mv ? 0.12 + sw * 0.05 : a.graze || !this.go ? 0.95 + Math.sin(T * 0.7) * 0.12 : 0.05) : 0.1 + run * 0.45 - Math.cos(a.ph) * 0.12 * run), mv ? 0 : Math.sin(T * 0.45) * 0.3, 0); o.updateMatrixWorld(true); I.body.setMatrixAt(a.i, b.matrixWorld); I.head.setMatrixAt(a.i, c.matrixWorld);
+    for (let q = 0; q < 4; q++) { const F = q < 2, s = q % 2 ? -1 : 1, [lx, ly, lz] = D.legs[F ? 0 : 1], ph = cows ? a.ph + (F ? 0 : Math.PI / 2) + (s > 0 ? 0 : Math.PI) : a.ph + (F ? 0 : 2.3) + (s > 0 ? 0 : 0.5), am = cows ? 0.34 * mv : 0.25 * mv + 0.62 * run, r = Math.sin(ph) * am + (F ? 0 : 0), bend = Math.max(0, Math.cos(ph)) * (cows ? 0.6 * mv : 0.4 * mv + 1.0 * run); c.position.set(s * lx, ly, lz); c.rotation.set(-r - (F ? bend * 0.5 : -bend * 0.15), 0, 0); c.updateMatrixWorld(true); I.up.setMatrixAt(a.i * 4 + q, c.matrixWorld); c.translateY(-D.ul); c.rotateX(bend); c.updateMatrixWorld(true); I.lo.setMatrixAt(a.i * 4 + q, c.matrixWorld); }
+  }
+}

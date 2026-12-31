@@ -5,6 +5,7 @@ import { STREET, LAMP_H } from '../props/street.js';
 import { BUILDINGS } from '../props/buildings.js';
 import { GB } from '../props/builder.js';
 import { DS } from './track.js';
+import { planEvents } from './events.js';
 
 // cheap distant stand-ins: [w, d, wall h, roof h, wall, roof(summer), ridge along z?]
 const FAR = {
@@ -99,6 +100,8 @@ export function placeAll(world) {
 
   // ---- streets: gapless rows of townhouses on both sides
   for (const [a, b] of map.rows || []) for (const s of [-1, 1]) { let acc = 9; for (let i = Math.round(a * t.n); i < b * t.n; i++) { acc += DS; if (acc < 9.4) continue; const [x, z] = side(i, s * (hw + 9.6)); if (t.bridge[i] || wd(x, z) < 12 || rd(x, z) < hw + 8.4 || !ok(x, z, 4.6) || Math.abs(t.curv[i]) > 0.03) continue; building(r() < 0.72 ? 'kamienica' : r() < 0.6 ? 'dworek' : 'spichlerz', x, z, faceZ(-t.tz[i] * s, t.tx[i] * s), 1, { gap: -2.2 }); acc = r() < 0.12 ? -7 : 0; } }
+
+  planEvents(world, { side, ok, take, rd, wd });
 
   // ---- homesteads all along the route: a house facing the road, a drive, a yard with its clutter
   const yards = [];

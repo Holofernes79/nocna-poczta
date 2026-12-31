@@ -21,7 +21,7 @@ export function kit(s, color, o) { // o: f, r (wheel px), g (ground px), kx, pro
   const prof = creased(o.prof, o.folds), plan = curve(o.plan), ref = o.crease?.at || 0, crease = o.crease ? curve(o.crease.pts) : () => 0, bell = o.crease ? curve(o.crease.bell) : () => 0, q2y = (z, q) => q + (crease(z) - ref) * bell(q), y2q = (z, y) => { if (!o.crease) return y; let q = y; for (let i = 0; i < 7; i++) q = y - (crease(z) - ref) * bell(q); return q; };
   const extra = o.extra || (() => 0), side = (z, y) => prof(y2q(z, y)) * plan(z) + extra(z, y), S = (z, y) => [side(z, y) * kx, Y(y), Z(z)], Sq = (z, q) => S(z, q2y(z, q)), qd = (poly, st = 14) => (st ? dense(poly, st, true) : poly).map(([z, y]) => [z, y2q(z, y)]);
   const zmin = o.zE[0], zmax = o.zE[1];
-  Object.assign(K, { zf, zr, k, kx, Z, Y, M, paint, matte, chrome, glass, mg, cg, L, pair, side, S, plates, color });
+  K.wipers = []; Object.assign(K, { zf, zr, k, kx, Z, Y, M, paint, matte, chrome, glass, mg, cg, L, pair, side, S, plates, color });
 
   K.loft = (rows, m = {}) => loft(rows, side, { ...M, ...m });
   /** Rows of a loft as the matching top edge of the side shell. */
@@ -79,7 +79,8 @@ export function kit(s, color, o) { // o: f, r (wheel px), g (ground px), kx, pro
   /** Point on a surface pushed outwards. */
   K.on = (f, x, z, h) => { const p = f(x, z), e = 0.5, n = V3.unit(V3.cross(V3.sub(f(x, z + e), f(x, z - e)), V3.sub(f(x + e, z), f(x - e, z)))); return V3.off(p, n[1] > 0 ? n : n.map((t) => -t), h); };
   K.zAt = (f, x, y, a, b) => { const up = f(x, b)[1] > f(x, a)[1]; for (let i = 0; i < 26; i++) { const m = (a + b) / 2; if (f(x, m)[1] < Y(y) === up) a = m; else b = m; } return (a + b) / 2; };
-  K.wiper = (base, f, p0, tip, b0, b1, p = {}) => { const c = p.col ?? 0x131415, a = K.on(base, ...p0, 0.012), b = K.on(f, ...tip, 0.022), m = V3.off(a, V3.sub(b, a), 0.5); m[1] += 0.006; mg.cyl(0.013, 0.016, 0.03, 12, a[0], a[1] - 0.004, a[2], p.col ? 0x8d9294 : 0x101112, { smooth: 1 }).beam(a, m, 0.013, c).beam(m, b, 0.01, c); for (let i = 0; i < 5; i++) { const P = (t) => [mix(b0[0], b1[0], t), mix(b0[1], b1[1], t)]; mg.beam(K.on(f, ...P(i / 5), 0.007), K.on(f, ...P((i + 1) / 5), 0.007), 0.009, 0x0c0c0d); if (i && i < 4) mg.beam(K.on(f, ...P(i / 5), 0.017), K.on(f, ...P((i + 1) / 5), 0.017), 0.008, c); } };
+  /** Only measured here; car.js builds them as moving parts. */
+  K.wiper = (base, f, p0, tip, b0, b1, p = {}) => { const c = p.col ?? 0x131415, a = K.on(base, ...p0, 0.012), b = K.on(f, ...tip, 0.022), m = V3.off(a, V3.sub(b, a), 0.5); m[1] += 0.006; K.wipers.push({ a, m, b, c, cap: p.col ? 0x8d9294 : 0x101112, r: 0.013, blade: Array.from({ length: 6 }, (_, i) => K.on(f, mix(b0[0], b1[0], i / 5), mix(b0[1], b1[1], i / 5), 0.007)) }); };
 
   // interior
   const rb = (K.rb = (w, h, d, r, x, y, z, c, q = {}) => mg.add(new RoundedBoxGeometry(w, h, d, 3, r), x, y, z, c, { smooth: 1, ...q }));
@@ -90,6 +91,6 @@ export function kit(s, color, o) { // o: f, r (wheel px), g (ground px), kx, pro
   K.innerMirror = (y, z, p = {}) => { rb(0.2, 0.06, 0.03, 0.014, 0, Y(y), Z(z), 0x202224); chrome.patch((a, b) => [a, Y(y) + b, Z(z) - 0.0165], rect(-0.088, -0.023, 0.088, 0.023, 0.01), 0x9fa8ae, { out: BW, eps: 0.001 }); mg.beam([0, Y(y) + 0.02, Z(z)], [0, Y(p.top ?? y - 20), Z(z + 8)], 0.012, 0x202224); };
   /** Roof rack, shown only when parcels are aboard. */
   K.rack = (y, w, z0, z1, foot) => { const ry = Y(y) + 0.05, n = 4; for (let i = 0; i < n; i++) { const z = Z(mix(z0, z1, (i + 0.15) / (n - 0.7))); rk.beam([-w * kx - 0.05, ry, z], [w * kx + 0.05, ry, z], 0.028, C.TRIM, { rh: 0.02 }); pair((q) => rk.beam([q * (w * kx + 0.05), ry, z], [q * foot[0] * kx, Y(foot[1]), z], 0.024, C.TRIM)); } for (const x of [-1, -0.6, -0.2, 0.2, 0.6, 1]) rk.beam([x * w * kx, ry + 0.02, Z(z0)], [x * w * kx, ry + 0.02, Z(z1)], Math.abs(x) === 1 ? 0.024 : 0.034, Math.abs(x) === 1 ? C.TRIM : 0x7d5f40, { rh: 0.016 }); K.rackBox = { z0: Z(z0 + 3), z1: Z(z1 - 3), y: ry + 0.022, w: w * kx }; };
-  K.done = (p) => { matte.take(mg); chrome.take(cg); return { geo: { paint: paint.build(), matte: matte.build(), chrome: chrome.build(), glass: glass.build(), head: L.head.build(), tail: L.tail.build(), amber: L.amber.build(), rev: L.rev.build(), fog: L.fog.build() }, tinted: 1, glassOp: 0.2, plates, roofRack: rk.P.length ? rk.build() : null, rack: K.rackBox, zN: zf + 0.6, zT: zr - 0.6, bed: null, trim: K.trim, ...p }; };
+  K.done = (p) => { matte.take(mg); chrome.take(cg); return { geo: { paint: paint.build(), matte: matte.build(), chrome: chrome.build(), glass: glass.build(), head: L.head.build(), tail: L.tail.build(), amber: L.amber.build(), rev: L.rev.build(), fog: L.fog.build() }, tinted: 1, glassOp: 0.2, plates, roofRack: rk.P.length ? rk.build() : null, rack: K.rackBox, zN: zf + 0.6, zT: zr - 0.6, bed: null, trim: K.trim, wipers: K.wipers, ...p }; };
   return K;
 }

@@ -21,7 +21,7 @@ function tail(P, box, x, z, dvx, dvz) {
 
 /** One shared push at the point of contact, with the real mass and yaw inertia of both cars. Returns the closing speed. */
 export function bump(A, B) {
-  if (Math.abs(A.p.y - B.p.y) > 1.8 || Math.hypot(A.p.x - B.p.x, A.p.z - B.p.z) > 6.4) return 0; const a = corners(A), b = corners(B), h = overlap(a, b); if (!h) return 0; const { nx, nz, pen, x, z } = h, k = B.m / (A.m + B.m), q = Math.min(pen, 0.35) * 0.9;
+  if (Math.abs(A.p.y - B.p.y) > 1.8 || Math.hypot(A.p.x - B.p.x, A.p.z - B.p.z) > 6.4 && !B.big) return 0; const a = corners(A), b = corners(B), h = overlap(a, b); if (!h) return 0; const { nx, nz, pen, x, z } = h, k = B.m / (A.m + B.m), q = Math.min(pen, 0.35) * 0.9;
   A.p.x += nx * q * k; A.p.z += nz * q * k; B.p.x -= nx * q * (1 - k); B.p.z -= nz * q * (1 - k);
   const ax = x - A.p.x, az = z - A.p.z, bx = x - B.p.x, bz = z - B.p.z, vx = A.v.x + A.w.y * az - B.v.x - B.w.y * bz, vz = A.v.z - A.w.y * ax - B.v.z + B.w.y * bx, vn = vx * nx + vz * nz; if (vn >= 0) return 0;
   const inv = (X, Z) => { const p = az * X - ax * Z, r = bz * X - bx * Z; return 1 / A.m + 1 / B.m + (p * p) / A.I.y + (r * r) / B.I.y; }, e = vn < -1 ? 0.28 : 0.05, j = (-vn * (1 + e)) / inv(nx, nz), tx = -nz, tz = nx, jt = clamp(-(vx * tx + vz * tz) / inv(tx, tz), -j * 0.32, j * 0.32), ix = nx * j + tx * jt, iz = nz * j + tz * jt; // steel on steel: a little bounce, scraping along the side

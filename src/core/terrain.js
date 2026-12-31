@@ -211,6 +211,7 @@ export class Terrain {
 
   surfaceAt(x, z) {
     const p = this.roadAt(x, z);
+    if (p && this.puddle && this.puddle(p.s, p.lat) > 0.12) return 'kaluza';
     if (p && Math.abs(p.lat) < this.hw + 0.15) return this.track.bridge[p.i] && this.map.off !== 'snow' && !this.map.city ? 'deski' : this.map.road;
     if (this.hasWater && this.terrainAt(x, z) < WATER_Y - 0.05) return 'water';
     return this.map.off;

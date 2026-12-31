@@ -15,6 +15,7 @@ export const SURFACES = {
   sand: { mu: 0.84, rr: 0.06, slide: 0.95, bump: 0.005, fx: 'sand', mark: 1 },
   plaza: { mu: 1.05, rr: 0.018, slide: 0.88, bump: 0.003, fx: 'spray', mark: 0.2 },
   deski: { mu: 1.08, rr: 0.016, slide: 0.88, bump: 0.003, fx: 'none', mark: 0.3 },
+  kaluza: { mu: 0.8, rr: 0.13, slide: 0.92, bump: 0.003, fx: 'none', mark: 0 }, // a puddle: slippery, and it drags
   water: { mu: 0.5, rr: 0.3, slide: 0.92, bump: 0.005, fx: 'spray', mark: 0 },
 };
 

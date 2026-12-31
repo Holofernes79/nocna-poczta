@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { buildBody, wheelGeometry, buildDriver, plateTexture } from './body.js';
 import { axles } from './specs.js';
+import { Windscreen } from './windscreen.js';
 import { GB } from '../props/builder.js';
 
 /** Reversing lamps to add: x, y of the lamp, y of the bumper it hangs from (same y: set into the bumper). */
@@ -21,7 +22,7 @@ export class Car {
     const mats = { paint: new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: s.id === 'honker' ? 0.62 : 0.38, metalness: 0.05, clearcoat: s.id === 'honker' ? 0.15 : 0.75, clearcoatRoughness: 0.12, envMapIntensity: 0.9 }), matte: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, side: THREE.DoubleSide, envMapIntensity: 0.4 }), canvas: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.35 }), chrome: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.16, metalness: 1, envMapIntensity: 1.5 }), glass: new THREE.MeshPhysicalMaterial({ color: 0x18242c, transparent: true, opacity: b.glassOp || 0.32, roughness: 0.04, metalness: 0, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.6, specularIntensity: 1 }), ...this.m };
     for (const k in b.geo) { const g = b.geo[k]; if (!g || !g.attributes.position.count) continue; const m = new THREE.Mesh(g, mats[k]); m.castShadow = k === 'paint' || k === 'canvas'; m.receiveShadow = k !== 'glass'; if (k === 'glass') m.renderOrder = 4; m.name = k; this.body.add(m); }
     this.body.add(this._inner(b), this._doors(b, mats.matte), this._shelf(b, mats.matte)); if (REV[s.id]) this._reverse(REV[s.id], mats);
-    if (b.tinted) for (const k in this.m) { this.m[k].vertexColors = true; this.m[k].color.set(0xffffff); } this.mats = mats; const pt = plateTexture(s.plate || `NP ${1000 + ((s.L * 7919) | 0) % 8999}`), pm = new THREE.MeshStandardMaterial({ map: pt, roughness: 0.6, emissive: 0xffffff, emissiveMap: pt, emissiveIntensity: 0 }); this.plateMat = pm;
+    this.mats = mats; this.screen = new Windscreen(this, b); if (b.tinted) for (const k in this.m) { this.m[k].vertexColors = true; this.m[k].color.set(0xffffff); } this.mats = mats; const pt = plateTexture(s.plate || `NP ${1000 + ((s.L * 7919) | 0) % 8999}`), pm = new THREE.MeshStandardMaterial({ map: pt, roughness: 0.6, emissive: 0xffffff, emissiveMap: pt, emissiveIntensity: 0 }); this.plateMat = pm;
     for (const [x, y, z, f, w] of b.plates) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.1), pm); p.position.set(x, y, z + f * 0.006); if (w) p.scale.setScalar(w / 0.46); if (f < 0) p.rotation.y = Math.PI; this.body.add(p); }
     const wg = wheelGeometry(s), wm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, envMapIntensity: 0.5 });
     for (let i = 0; i < 4; i++) { const p = new THREE.Group(), m = new THREE.Mesh(wg, wm), left = i % 2 === 0; m.castShadow = true; const flip = new THREE.Group(); if (!left) flip.rotation.y = Math.PI; flip.add(m); p.add(flip); p.spin = m; p.dir = left ? 1 : -1; this.group.add(p); this.wheels.push(p); }

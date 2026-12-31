@@ -124,7 +124,7 @@ export function roadTextures(kind, width) {
 }
 
 /* ------------------------------------------------------------ materials */
-export function makeMaterials(map) {
+export function makeMaterials(map, puddles) {
   if (!shared.uDetail.value) shared.uDetail.value = detailTexture();
   const ground = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, envMapIntensity: 0.5 });
   const snow = !!map.winter;
@@ -155,19 +155,19 @@ export function makeMaterials(map) {
       .replace('#include <color_fragment>', '#include <color_fragment>\nfloat f0 = fh(vWP); diffuseColor.rgb *= .62 + f0 * .78;' + (alp ? CRAG : ''))
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ float e = 9.; vec3 g = vec3(fh(vWP + vec3(e, 0., 0.)) - f0, 0., fh(vWP + vec3(0., 0., e)) - f0); normal = normalize(normal - (viewMatrix * vec4(g, 0.)).xyz * FARB); }'.replace('FARB', alp ? '3.' : map.mountains && map.mountains.sharp > 0.3 ? '7.' : '3.5'));
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse *= ' + (alp ? '3.; reflectedLight.directDiffuse *= 1.7;' : '1.9;')).replace('#include <fog_fragment>', 'float ff = 1.0 - exp(-pow(vFogDepth * fogDensity * FARFOG, 2.0)); gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, min(ff, .93));'.replace('FARFOG', map.mountains && map.mountains.sharp > 0.3 ? '0.17' : '0.45')); };
-  const rt = roadTextures(map.road, map.width);
+  const rt = roadTextures(map.road, map.width), pud = { value: null }; if (puddles) { const n = puddles.length / 4; pud.value = new THREE.DataTexture(puddles, n, 1, THREE.RGBAFormat, THREE.FloatType); pud.value.needsUpdate = true; }
   const road = new THREE.MeshStandardMaterial({ ...rt, roughness: 1, metalness: 0, normalScale: new THREE.Vector2(1, 1).multiplyScalar(map.road === 'brukMokry' ? 0.5 : 0.9), envMapIntensity: map.road === 'brukMokry' ? 1.1 : 0.5 });
   road.onBeforeCompile = (s) => {
-    s.uniforms.uSoil = { value: soilTexture() }; s.uniforms.uWet = shared.uWet; s.uniforms.uDetail = shared.uDetail; s.uniforms.uTime = shared.uTime; s.uniforms.uCloud = shared.uCloud;
+    s.uniforms.uPud = pud; s.uniforms.uSoil = { value: soilTexture() }; s.uniforms.uWet = shared.uWet; s.uniforms.uDetail = shared.uDetail; s.uniforms.uTime = shared.uTime; s.uniforms.uCloud = shared.uCloud;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform float uWet, uTime, uCloud; uniform sampler2D uDetail, uSoil; float vPud;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform float uWet, uTime, uCloud; uniform sampler2D uDetail, uSoil; uniform highp sampler2D uPud; float vPud;')
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         { float ag = texture2D(uSoil, vWP.xz * .62).g * 1.3 + texture2D(uSoil, vWP.zx * .17).g * .86; diffuseColor.rgb *= mix(1., ag, STONY); roughnessFactor *= mix(1., 1.25 - ag * .25, STONY); }
-        { float pn = texture2D(uDetail, vWP.xz * 0.017).r * .74 + texture2D(uDetail, vWP.xz * 0.06).g * .22 + texture2D(uDetail, vWP.xz * .4).r * .04; vPud = step(.05, uWet) * smoothstep(.7 - .16 * uWet, .8 - .16 * uWet, pn) * .9; }
+        { float pn = texture2D(uDetail, vWP.xz * 0.017).r * .74 + texture2D(uDetail, vWP.xz * 0.06).g * .22 + texture2D(uDetail, vWP.xz * .4).r * .04; vPud = step(.05, uWet) * smoothstep(.7 - .16 * uWet, .8 - .16 * uWet, pn) * .9; PLACED }
         roughnessFactor = mix(mix(roughnessFactor, roughnessFactor * 0.45, uWet), 0.03, vPud);
         diffuseColor.rgb *= mix(1.0, 0.62, max(uWet * 0.7, vPud));
         { vec2 cq = vWP.xz * 0.0011 + vec2(uTime * 0.0011, uTime * 0.0006); float cl = texture2D(uDetail, cq).r * 0.7 + texture2D(uDetail, cq * 2.7 + 0.3).r * 0.3; diffuseColor.rgb *= 1.0 - uCloud * smoothstep(0.48, 0.62, cl); }`)
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, nonPerturbedNormal, vPud * 0.92));').replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )\nradiance *= 1. - vPud * .45;\n#endif').replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a = -max(vPud, uWet * WETK);').replaceAll('WETK', map.road === 'brukMokry' ? '.62' : map.winter ? '0.' : '.34 * step(.6, uWet)').replaceAll('STONY', /asphalt|piasek/.test(map.road) ? '.6' : map.winter ? '.0' : '.3');
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, nonPerturbedNormal, vPud * 0.92));').replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )\nradiance *= 1. - vPud * .45;\n#endif').replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a = -max(vPud, uWet * WETK);').replace('PLACED', puddles ? `float rs = vMapUv.y * 8., cl = floor(rs / 8.); int n = textureSize(uPud, 0).x; vec4 e = texelFetch(uPud, ivec2(int(cl) % n, 0), 0); if (e.w > .01) { vec2 q = vec2(rs - cl * 8. - 4. - e.x, (vMapUv.x - .5) * ${(map.width / 0.96).toFixed(3)} - e.y) / e.zw; float l = length(q) + (texture2D(uDetail, vWP.xz * .11).r - .5) * .9 + (texture2D(uDetail, vWP.xz * .5).g - .5) * .16; vPud = max(vPud, smoothstep(1.04, .9, l) * .97); diffuseColor.rgb *= mix(1., .66, smoothstep(1.42, 1., l) * (1. - vPud)); roughnessFactor *= mix(1., .6, smoothstep(1.42, 1., l)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.62, .52, .4) + vec3(.012, .009, .005), smoothstep(1.02, .7, l)); }` : '').replaceAll('WETK', map.road === 'brukMokry' ? '.62' : map.winter ? '0.' : '.34 * step(.6, uWet)').replaceAll('STONY', /asphalt|piasek/.test(map.road) ? '.6' : map.winter ? '.0' : '.3');
   };
   return { ground, far, road, prop: propMaterial() };
 }

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { kit, C, UP, FW, BW, bow, mix } from './kit.js';
-import { round, rect, inset, dense, range, curve, arc } from '../panel.js';
+import { round, rect, inset, dense, range, curve, arc, V3 } from '../panel.js';
 
 const dark = (c, f) => new THREE.Color(c).multiplyScalar(f).getHex(), BL = 0x191b1d, cl = (t) => Math.max(0, Math.min(1, t)), F = { out: FW }, B = { out: BW }, UF = [0, 0.5, 1];
 const US = [0, 9, 18, 27, 36, 45, 53, 60, 66, 71, 76, 81, 86, 90.5, 95, 98, 100].flatMap((u) => (u ? [u, -u] : [u]));
@@ -64,7 +64,7 @@ export function buildNysa(s, color, c2) {
   // handles, mirrors, wipers
   for (const [z, y, d] of [[828, 513, -31], [630, 520, -30]]) { const p = S(z, y); pair((q) => cg.cyl(0.02, 0.024, 0.04, 16, q * (p[0] + 0.018), p[1], p[2], C.CHR, { rz: Math.PI / 2, smooth: 1 }).beam([q * (p[0] + 0.036), p[1], p[2]], [q * (p[0] + 0.03), p[1] - 0.004, Z(z + d)], 0.015, C.CHR)); }
   K.mirror(228, 450, 477, 0.115, 0.215, { ry: 0.12, d: 0.055, foot: [201, 477, 457], arm: 0.013 });
-  const at = (x, y, h) => { const p = fr(px(fr, x, y), y); return [p[0], p[1] + h * 0.35, p[2] + h]; }; for (const q of [-1, 1]) { const b = at(q * 84, 496, 0.02), t = at(q * 19, 427, 0.035); mg.cyl(0.013, 0.016, 0.03, 12, ...b, 0x3a3c3d, { rx: 1.1, smooth: 1 }); cg.beam(b, t, 0.011, 0x9da1a3).beam([b[0] - q * 0.02, b[1], b[2]], [t[0] - q * 0.01, t[1] - 0.05, t[2]], 0.007, 0x9da1a3); mg.beam(at(q * 19, 384, 0.022), at(q * 19, 470, 0.022), 0.013, 0x101112); }
+  const at = (x, y, h) => { const p = fr(px(fr, x, y), y); return [p[0], p[1] + h * 0.35, p[2] + h]; }; for (const q of [-1, 1]) { const b = at(q * 84, 496, 0.02), t = at(q * 19, 427, 0.035); K.wipers.push({ a: b, m: V3.off(b, V3.sub(t, b), 0.5), b: t, c: 0x9da1a3, cap: 0x3a3c3d, r: 0.011, blade: Array.from({ length: 6 }, (_, i) => at(q * 19, 384 + 86 * i / 5, 0.022)) }); }
   // cabin
   const fl = Y(690), G = { a: 0x4a3a31, b: 0x66503f, w: 0.52, h: 0.56, ribs: 1, fl }, sx = 0.42, zp = Z(575); K.cabin({ fl, w: 1.5, z0: 436, z1: 1236, dz: 436, dy: 505, sx, dash: 0x55564f }); K.seat(sx, 0.8, zp, G); K.seat(-sx, 0.8, zp, G); for (const z of [700, 885, 1070]) K.bench(0.8, Z(z - 62), 1.36, { a: 0x4a3a31, b: 0x66503f, h: 0.52 }); K.slab(495, 1236, 684, 692, 176, 0x3a3a36); K.roofLiner(roof, 460, 1170, 0xb5b2a6); K.innerMirror(382, 398, { top: 352 });
   K.rack(289, 118, 660, 1090, [180, 357]);

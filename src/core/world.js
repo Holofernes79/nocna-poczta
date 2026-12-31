@@ -16,8 +16,8 @@ export class World {
     const { map, renderer } = this, ok = async (f) => { const t = performance.now(); f(); (this.times ||= []).push(performance.now() - t); return next(); };
     if (!(await ok(() => { this.track = new Track(map); this.terrain = new Terrain(map, this.track, true); }))) return false;
     for (const f of this.terrain.steps()) if (!(await ok(f))) return false;
-    if (!(await ok(() => { this.mats = makeMaterials(map); }))) return false;
     if (!(await ok(() => { this.scatter = new Scatter(this.scene); this.colliders = new Colliders(); this.floats = []; this.solids = []; placeAll(this); this.floatDefs = {}; for (const f of this.floats) this.floatDefs[f[0]] ||= this.scatter.kinds.get(f[0]); }))) return false;
+    if (!(await ok(() => { this.mats = makeMaterials(map, this.events.puddles); }))) return false;
     if (!(await ok(() => this.scene.add(this.terrain.build(this.mats))))) return false;
     if (!(await ok(() => { this.scatter.finish(); this.scatter.occluders(this.terrain, this.solids); }))) return false;
     if (!(await ok(() => { this.sky = new Sky(renderer, this.scene, map); this.water = buildWater(this.terrain, this.sky); if (this.water) this.scene.add(this.water); }))) return false;
