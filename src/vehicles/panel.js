@@ -49,6 +49,33 @@ function slice(tris, ax, at) { // cuts triangles along coordinate ax = at, shari
   } return out;
 }
 
+/** Every grid cell gets one clean outline and is triangulated anew: points left by the first triangulation go, the longest thin triangles are flipped away. */
+function remesh(T, P, holes, poly, us, vs) {
+  const asc = (a) => [...a].sort((x, y) => x - y), U = asc(us), W = asc(vs), at = (A, x) => { let i = 0; while (i < A.length && A[i] < x) i++; return i; }, key = (p) => `${Math.round(p[0] * 1e4)},${Math.round(p[1] * 1e4)}`, near = (A, x) => A.some((y) => Math.abs(x - y) < 1e-4);
+  const rings = [poly, ...holes], corner = new Set(P.map(key)), memo = new Map();
+  const edge = (p) => rings.some((r) => r.some((a, i) => { const b = r[(i + 1) % r.length], d = [b[0] - a[0], b[1] - a[1]], l = d[0] * d[0] + d[1] * d[1]; if (l < 1e-12) return false; const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / l)); return Math.hypot(p[0] - a[0] - d[0] * t, p[1] - a[1] - d[1] * t) < 2e-4; }));
+  const keep = (p) => { const k = key(p); if (!memo.has(k)) memo.set(k, corner.has(k) || (near(U, p[0]) && near(W, p[1])) || edge(p)); return memo.get(k); };
+  const cells = new Map(); for (const t of T) { if (Math.abs(area(t)) < 1e-7) continue; const k = at(U, (t[0][0] + t[1][0] + t[2][0]) / 3) * 1000 + at(W, (t[0][1] + t[1][1] + t[2][1]) / 3); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(area(t) > 0 ? t : [t[0], t[2], t[1]]); }
+  const out = [], sum = (q) => q.reduce((s, t) => s + Math.abs(area(t)), 0);
+  for (const q of cells.values()) {
+    const E = new Map(), pt = new Map(); for (const t of q) for (let i = 0; i < 3; i++) { const a = key(t[i]), b = key(t[(i + 1) % 3]); pt.set(a, t[i]); if (a === b) continue; if (E.has(b + '|' + a)) E.delete(b + '|' + a); else E.set(a + '|' + b, [a, b]); }
+    const next = new Map(); for (const [a, b] of E.values()) (next.get(a) || next.set(a, []).get(a)).push(b); const turn = (w, k, n) => { const a = pt.get(w), b = pt.get(k), c = pt.get(n), x = [b[0] - a[0], b[1] - a[1]], y = [c[0] - b[0], c[1] - b[1]]; return Math.atan2(x[0] * y[1] - x[1] * y[0], x[0] * y[0] + x[1] * y[1]); };
+    const loops = []; while (next.size) { const L = [], s = next.keys().next().value; let k = s, w = null; do { L.push(pt.get(k)); const c = next.get(k); if (!c) { k = null; break; } /* outlines that touch in a point part to the left */ let i = 0; if (w && c.length > 1) for (let j = 1; j < c.length; j++) if (turn(w, k, c[j]) > turn(w, k, c[i])) i = j; const n = c.splice(i, 1)[0]; if (!c.length) next.delete(k); w = k; k = n; } while (k !== s && L.length < 999); if (k === s) loops.push(L.filter(keep)); }
+    const ar = (L) => L.reduce((s, p, i) => { const r = L[(i + 1) % L.length]; return s + p[0] * r[1] - r[0] * p[1]; }, 0), o = loops.filter((L) => ar(L) > 1e-3), h = loops.filter((L) => ar(L) < -1e-3); if (!o.length || (h.length && o.length > 1)) { out.push(...q); continue; }
+    const R = []; for (const L of o) { const V = (a) => a.map((p) => new THREE.Vector2(p[0], p[1])), A = [...L, ...h.flat()]; R.push(...THREE.ShapeUtils.triangulateShape(V(L), h.map(V)).map((t) => t.map((i) => A[i])).filter((t) => Math.abs(area(t)) > 1e-7)); }
+    if (Math.abs(sum(R) - sum(q)) > sum(q) * 2e-3 + 1e-4) { out.push(...q); continue; } flip(R); out.push(...R);
+  } return out;
+}
+/** Swaps diagonals until the smallest angle of every pair is as large as it can be. */
+function flip(R) {
+  const cs = (a, b, c) => { const x = [a[0] - c[0], a[1] - c[1]], y = [b[0] - c[0], b[1] - c[1]]; return (x[0] * y[0] + x[1] * y[1]) / (Math.hypot(...x) * Math.hypot(...y) || 1); }, worst = (t) => Math.max(cs(t[1], t[2], t[0]), cs(t[2], t[0], t[1]), cs(t[0], t[1], t[2]));
+  for (let pass = 0, more = true; more && pass < 12; pass++) { more = false;
+    for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) for (let k = 0; k < 3; k++) {
+      const a = R[i][k], b = R[i][(k + 1) % 3], c = R[i][(k + 2) % 3], m = R[j].indexOf(b); if (m < 0 || R[j][(m + 1) % 3] !== a) continue; const d = R[j][(m + 2) % 3], x = [c, a, d], y = [c, d, b], g = Math.sign(area(R[i]));
+      if (area(x) * g > 1e-6 && area(y) * g > 1e-6 && Math.max(worst(x), worst(y)) < Math.max(worst(R[i]), worst(R[j])) - 1e-6) { R[i] = x; R[j] = y; more = true; break; }
+    } }
+}
+
 /** Vertex buffer with explicit normals. */
 export class PB {
   constructor() { this.P = []; this.N = []; this.C = []; this.c = new THREE.Color(); }
@@ -67,8 +94,7 @@ export class PB {
     let c = toV(poly), hs = holes.map(toV), P = all; if (S.isClockWise(c)) { c = c.reverse(); P = [...[...poly].reverse(), ...holes.flat()]; } let T = S.triangulateShape(c, hs).map((t) => t.map((i) => P[i]));
     for (const u of o.us || []) T = slice(T, 0, u); for (const v of o.vs || []) T = slice(T, 1, v);
     if (o.us && o.vs) { // whole grid cells become two triangles again
-      const U = [...o.us].sort((a, b) => a - b), W = [...o.vs].sort((a, b) => a - b), at = (A, x) => { let i = 0; while (i < A.length && A[i] < x) i++; return i; }, cells = new Map(); for (const t of T) { const k = at(U, (t[0][0] + t[1][0] + t[2][0]) / 3) * 1000 + at(W, (t[0][1] + t[1][1] + t[2][1]) / 3); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(t); } T = [];
-      for (const [k, q] of cells) { const i = Math.floor(k / 1000), j = k % 1000; if (i && j && i < U.length && j < W.length && q.length > 2) { const A = (U[i] - U[i - 1]) * (W[j] - W[j - 1]); if (Math.abs(q.reduce((s, t) => s + Math.abs(area(t)), 0) - A) < A * 1e-4) { const a = [U[i - 1], W[j - 1]], b = [U[i], W[j - 1]], c = [U[i], W[j]], d = [U[i - 1], W[j]]; T.push([a, b, c], [a, c, d]); continue; } } T.push(...q); }
+      T = remesh(T, P, holes, poly, o.us, o.vs);
     }
     const e = o.eps || 0.4, out = o.out || [1, 0, 0]; let s = 0; for (const t of T) { const m = [(t[0][0] + t[1][0] + t[2][0]) / 3, (t[0][1] + t[1][1] + t[2][1]) / 3]; s += dot(normalAt(fn, m[0], m[1], e), out) * Math.abs(area(t)); } s = s >= 0 ? 1 : -1;
     for (const t of T) {

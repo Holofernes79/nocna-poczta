@@ -1,4 +1,4 @@
-// Ten vehicles measured from the orthographic sheets, plus the CC BY sedan.
+// Eleven vehicles measured from the orthographic sheets, all modelled for this game.
 // px: f/r/g = front, rear and ground line on the side view; every [x, y] below
 // is in the same pixel space and is scaled to the printed length.
 // Physics: mass kg, P kW, vmax km/h, cg = height of the centre of gravity (m),
@@ -9,10 +9,11 @@ const wheelStyle = { steel: 0x8d9094, cream: 0xe3dcc6, chrome: 0xc9ced4 };
 
 export const CARS = [
   {
-    id: 'fiat125p', cc: '1.5', name: 'Fiat 125p', year: 1975, glb: true, colors: [0xd9b13c],
+    id: 'fiat125p', cc: '1.5', name: 'Fiat 125p', year: 1975, colors: [0xd9b13c, 0xb02c22, 0xdfe0d8, 0x35536e],
     L: 4.226, W: 1.625, H: 1.44, wb: 2.505, wr: 0.29, tr: 1.32, tw: 0.175,
     phys: { mass: 1080, P: 78, vmax: 155, drive: 'rwd', cg: 0.5, cgf: 0.53, mu: 0.98, freq: 1.55, zeta: 0.34, arb: 0.5, lock: 36, brake: 1.0, surf: { snow: 1.0, sand: 0.9 } }, snd: 'r4', trait: { pl: 'Złoty środek: równy i przewidywalny', en: 'The all-rounder' },
-    roof: { y: 1.445, z: -0.25, w: 1.0, l: 1.5 },
+    px: { f: 171.5, r: 1311, g: 726.8 }, wheels: [347.7, 1028.4],
+    rim: 'cap', rimR: 0.66, disc: 0x74787a, slits: 8, capR: 0.6,
   },
   {
     id: 'kombi', cc: '1.5', name: 'Fiat 125p Kombi', year: 1978, colors: [0xb02c22, 0xe8e2d0, 0x2f5f8a, 0x4c6b3a], L: 4.235, W: 1.625, H: 1.44, wb: 2.505, wr: 0.29, tr: 1.32, tw: 0.175,

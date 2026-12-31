@@ -23,7 +23,7 @@ const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3
 /** Rigid body on four raycast struts. Local axes: +Z ahead, +X left, +Y up. */
 export class CarPhysics {
   constructor(spec, axles, world) {
-    this.spec = spec; this.world = world; this.T = { ...spec.phys }; this.tune = { mass: 1, grip: 1, susp: 1 }; this.aid = { grip: 1, slide: 1, yaw: 1, tc: false };
+    this.h = H; this.spec = spec; this.world = world; this.T = { ...spec.phys }; this.tune = { mass: 1, grip: 1, susp: 1 }; this.aid = { grip: 1, slide: 1, yaw: 1, tc: false };
     this.p = new THREE.Vector3(); this.q = new THREE.Quaternion(); this.v = new THREE.Vector3(); this.w = new THREE.Vector3(); this.f = new THREE.Vector3(); this.tq = new THREE.Vector3();
     this.R = new THREE.Matrix3(); this.up = new THREE.Vector3(0, 1, 0); this.fw = new THREE.Vector3(0, 0, 1); this.lf = new THREE.Vector3(1, 0, 0);
     this.in = { throttle: 0, brake: 0, steer: 0, hand: 0 }; this.steer = 0; this.gear = 1; this.rpm = 850; this.shift = 0; this.acc = 0; this.time = 0; this.g = new THREE.Vector3(); this.impact = 0; this.air = 0; this.hint = -1; this.speed = 0; this.slipA = 0; this.ext = 0;
@@ -53,12 +53,12 @@ export class CarPhysics {
   }
   _axes() { this.up.set(0, 1, 0).applyQuaternion(this.q); this.fw.set(0, 0, 1).applyQuaternion(this.q); this.lf.set(1, 0, 0).applyQuaternion(this.q); }
 
-  step(dt) { this.acc = Math.min(this.acc + dt, 0.1); this.impact = 0; const v0 = v3.copy(this.v).clone(); let n = 0; while (this.acc >= H) { this._sub(false); this.acc -= H; n++; } if (n) { const a = v0.sub(this.v).multiplyScalar(-1 / (n * H)); const k = 1 - Math.exp(-dt * 14); this.g.x += (a.dot(this.lf) / G - this.g.x) * k; this.g.y += ((a.y + 0) / G - this.g.y) * k; this.g.z += (a.dot(this.fw) / G - this.g.z) * k; } this._post(dt); }
+  step(dt) { this.acc = Math.min(this.acc + dt, 0.1); this.impact = 0; const v0 = v3.copy(this.v).clone(); let n = 0; while (this.acc >= this.h) { this._sub(false); this.acc -= this.h; n++; } if (n) { const a = v0.sub(this.v).multiplyScalar(-1 / (n * this.h)); const k = 1 - Math.exp(-dt * 14); this.g.x += (a.dot(this.lf) / G - this.g.x) * k; this.g.y += ((a.y + 0) / G - this.g.y) * k; this.g.z += (a.dot(this.fw) / G - this.g.z) * k; } this._post(dt); }
 
   _force(F, r) { this.f.add(F); this.tq.add(v3.crossVectors(r, F)); }
 
   _sub(settle) {
-    const { T: t, m, world: { terrain }, wheels } = this, I = this.in, dt = H; this.time += dt; this._axes(); const { up, fw, lf } = this; this.f.set(0, -m * G, 0); this.tq.set(0, 0, 0);
+    const { T: t, m, world: { terrain }, wheels } = this, I = this.in, dt = this.h; this.time += dt; this._axes(); const { up, fw, lf } = this; this.f.set(0, -m * G, 0); this.tq.set(0, 0, 0);
     const vF = this.v.dot(fw), vL = this.v.dot(lf), sp = Math.abs(vF), spd = this.v.length(); this.speed = vF; this.slipA = spd > 2 ? Math.atan2(vL, Math.max(sp, 0.5)) : 0;
     // --- steering: speed-dependent lock with help into a slide
     const surf = SURFACES[wheels[0].surf], muF = surf.mu * t.mu, wb = wheels[0].z - wheels[2].z, lock = (t.lock * Math.PI) / 180, lim = Math.min(lock, Math.atan((wb * muF * G * 1.12) / Math.max(spd * spd, 1)) + 0.1 + 0.04 * (1.3 - surf.mu)), slideAssist = clamp(this.slipA * Math.sign(vF || 1), -0.5, 0.5) * (sp > 5 ? 0.62 : 0) * this.aid.slide;
@@ -116,7 +116,7 @@ export class CarPhysics {
 
   _hull() { // body corners against the ground (steep banks, roll-over)
     const s = this.spec, g = this.world.terrain, hw = s.W * 0.46, L = s.L * 0.47; if (this.up.y > 0.93 && this.wheels.every((w) => w.comp < w.bumpT + 0.05)) return;
-    for (const y of [0.24, s.H - 0.05]) for (const x of [-hw, hw]) for (const z of [-L, L]) { v1.set(x, y - this.cgy, z - this.cgz).applyQuaternion(this.q); const gx = this.p.x + v1.x, gz = this.p.z + v1.z, pen = g.groundAt(gx, gz, this.p.y) - (this.p.y + v1.y); if (pen <= 0) continue; const r = v1.clone(), vel = v2.crossVectors(this.w, r).add(this.v), n = g.normalAt(gx, gz, new THREE.Vector3(), this.p.y), vn = vel.dot(n), P = Math.min(pen * this.m * 260 - vn * this.m * 5, this.m * 60); if (P <= 0) continue; const tan = vel.clone().addScaledVector(n, -vn), tl = tan.length(), F = n.clone().multiplyScalar(P); if (tl > 0.05) F.addScaledVector(tan, (-P * 0.4) / tl); this.v.addScaledVector(F, H / this.m); const Lq = r.clone().cross(F).applyQuaternion(q1.copy(this.q).invert()); Lq.set((Lq.x / this.I.x) * H, (Lq.y / this.I.y) * H, (Lq.z / this.I.z) * H).applyQuaternion(this.q); this.w.add(Lq); }
+    for (const y of [0.24, s.H - 0.05]) for (const x of [-hw, hw]) for (const z of [-L, L]) { v1.set(x, y - this.cgy, z - this.cgz).applyQuaternion(this.q); const gx = this.p.x + v1.x, gz = this.p.z + v1.z, pen = g.groundAt(gx, gz, this.p.y) - (this.p.y + v1.y); if (pen <= 0) continue; const r = v1.clone(), vel = v2.crossVectors(this.w, r).add(this.v), n = g.normalAt(gx, gz, new THREE.Vector3(), this.p.y), vn = vel.dot(n), P = Math.min(pen * this.m * 260 - vn * this.m * 5, this.m * 60); if (P <= 0) continue; const tan = vel.clone().addScaledVector(n, -vn), tl = tan.length(), F = n.clone().multiplyScalar(P); if (tl > 0.05) F.addScaledVector(tan, (-P * 0.4) / tl); this.v.addScaledVector(F, this.h / this.m); const Lq = r.clone().cross(F).applyQuaternion(q1.copy(this.q).invert()); Lq.set((Lq.x / this.I.x) * this.h, (Lq.y / this.I.y) * this.h, (Lq.z / this.I.z) * this.h).applyQuaternion(this.q); this.w.add(Lq); }
   }
 
   _collide() { // three circles along the car against static props

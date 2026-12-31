@@ -12,7 +12,7 @@ import { buildNysa, buildZuk } from './models/vans.js';
 import { buildTarpan, buildHonker } from './models/offroad.js';
 import { buildSyrena } from './models/syrena.js';
 
-const MODELS = { polonez: buildPolonez, maluch: buildMaluch, syrena: buildSyrena, bosto: buildSyrena, kombi: buildKombi, warszawa: buildWarszawa, nysa: buildNysa, zuk: buildZuk, tarpan: buildTarpan, honker: buildHonker }; // cars traced panel by panel
+const MODELS = { polonez: buildPolonez, maluch: buildMaluch, syrena: buildSyrena, bosto: buildSyrena, kombi: buildKombi, fiat125p: buildKombi, warszawa: buildWarszawa, nysa: buildNysa, zuk: buildZuk, tarpan: buildTarpan, honker: buildHonker }; // cars traced panel by panel
 
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const poly = (pts, z) => { // pts sorted by falling z
