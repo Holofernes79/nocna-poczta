@@ -66,7 +66,10 @@ Fiat 125p, Fiat 125p Kombi, Fiat 126p, Polonez MR'78, Syrena 105, Syrena Bosto, 
 | `H` | dane techniczne, w tym liczba klatek |
 | `Esc` | pauza |
 
-Działa też pad.
+Działa też pad, przewodowy i Bluetooth (Xbox, PlayStation, Switch Pro i inne). Przeglądarka zgłasza go dopiero po wciśnięciu
+dowolnego przycisku. Lewa gałka: skręt, RT: gaz, LT: hamulec i wsteczny, A: ręczny, B: powrót na drogę, X: klakson, Y: kamera,
+LB: światła, RB: spojrzenie w tył, prawa gałka: obrót kamery, Start: pauza, Select: foto. Po menu chodzi się krzyżakiem lub gałką.
+Nietypowy pad ustawisz przyciskiem „Pad” w menu albo w pauzie. Test: `node tools/pad_test.mjs`.
 
 ## Uruchomienie
 
