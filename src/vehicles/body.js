@@ -2,14 +2,16 @@ import * as THREE from 'three';
 import { toCreasedNormals, mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GB } from '../props/builder.js';
 import { frame, axles, RIMS } from './specs.js';
-import { PB, rect } from './panel.js';
+import { PB, rect, dense } from './panel.js';
 import { buildPolonez } from './models/polonez.js';
 import { buildMaluch } from './models/maluch.js';
 import { buildKombi } from './models/kombi.js';
 import { buildWarszawa } from './models/warszawa.js';
+import { buildNysa, buildZuk } from './models/vans.js';
+import { buildTarpan, buildHonker } from './models/offroad.js';
 import { buildSyrena } from './models/syrena.js';
 
-const MODELS = { polonez: buildPolonez, maluch: buildMaluch, syrena: buildSyrena, bosto: buildSyrena, kombi: buildKombi, warszawa: buildWarszawa }; // cars traced panel by panel
+const MODELS = { polonez: buildPolonez, maluch: buildMaluch, syrena: buildSyrena, bosto: buildSyrena, kombi: buildKombi, warszawa: buildWarszawa, nysa: buildNysa, zuk: buildZuk, tarpan: buildTarpan, honker: buildHonker }; // cars traced panel by panel
 
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const poly = (pts, z) => { // pts sorted by falling z
@@ -162,9 +164,14 @@ function slottedWheel(s) {
   // tyre, listed so that normals point outwards: inner side -> tread -> outer side
   const T = [[-w * 0.4, R * 0.98], [-w * 0.5, r * 0.82], [-w * 0.46, r * 0.95], [-w * 0.38, r * 0.99], [-w * 0.22, r], [-w * 0.2, r * 0.985], [-w * 0.16, r * 0.985], [-w * 0.14, r], [w * 0.14, r], [w * 0.16, r * 0.985], [w * 0.2, r * 0.985], [w * 0.22, r], [w * 0.38, r * 0.99], [w * 0.46, r * 0.95], [w * 0.505, r * 0.83], [w * 0.495, r * 0.76], [w * 0.45, R * 1.03], [w * 0.4, R]];
   lathe(T, (k, i) => (k >= 3 && k <= 11 ? (i % 2 ? 0x151617 : 0x1b1c1e) : k === 13 ? 0x222326 : 0x1c1d1f), 60);
+  if (s.rim === 'steel5') { // plain pressed steel wheel, five nuts, open dark hub
+    const m = (f) => new THREE.Color(s.disc || 0x9c968a).multiplyScalar(f).getHex(); lathe([[w * 0.38, R], [w * 0.46, R * 1.02], [w * 0.47, R * 0.985], [w * 0.42, R * 0.95], [w * 0.34, R * 0.91], [w * 0.2, R * 0.85], [w * 0.17, R * 0.79], [w * 0.27, R * 0.72], [w * 0.33, R * 0.63], [w * 0.32, R * 0.55], [w * 0.23, R * 0.49], [w * 0.215, R * 0.001]], (k) => m([0.95, 1.15, 1.1, 0.85, 0.7, 0.5, 0.62, 0.95, 1.12, 0.8, 0.98][k]), 40);
+    const nh = s.slits || 12, hw = s.slits ? 0.3 : 0.07; for (let i = 0; i < nh; i++) { const a = (i * 6.2832) / nh; g.patch((x, y) => p([w * (s.slits ? 0.28 : 0.18 + (0.86 - y) * 0.5), y * R], a + x), dense(rect(-hw, s.slits ? 0.66 : 0.775, hw, s.slits ? 0.79 : 0.815, 0.02, 3), 0.1, true), 0x101110, { h: 0.004, eps: 0.002 }); }
+    const b = new GB(); b.cyl(R * 0.155, R * 0.175, 0.05, 20, w * 0.215 + 0.02, 0, 0, 0x2b2c2c, { rz: -Math.PI / 2, smooth: 1 }).cyl(R * 0.07, R * 0.08, 0.02, 14, w * 0.215 + 0.052, 0, 0, 0x3a3b3b, { rz: -Math.PI / 2, smooth: 1 }); for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.28319 + (s.id === 'honker' ? 0.3 : 0); b.cyl(R * 0.055, R * 0.066, 0.03, 6, w * 0.215 + 0.012, Math.cos(a) * R * 0.33, Math.sin(a) * R * 0.33, 0x4a4843, { rz: -Math.PI / 2 }); } b.box(0.02, 0.018, 0.012, w * 0.45, R * 0.93, 0, 0x17181a); if (s.tread) for (let i = 0; i < 26; i++) for (const q of [-1, 1]) { const a = ((i + (q > 0 ? 0.5 : 0)) * 6.2832) / 26; b.box(w * 0.3, 0.02, 0.05, q * w * 0.2, Math.cos(a) * (s.wr - 0.006), Math.sin(a) * (s.wr - 0.006), 0x191a1b, { rx: a }); } return g.take(b).build();
+  }
   if (s.rim === 'cap') { // painted disc with a bright hub cap
     const c1 = s.disc || 0xcfc6ad, c2 = new THREE.Color(c1).multiplyScalar(0.72).getHex(), c = s.capR || 0.56; lathe([[w * 0.38, R], [w * 0.46, R * 1.02], [w * 0.47, R * 0.985], [w * 0.42, R * 0.95], [w * 0.36, R * 0.9], [w * 0.2, R * 0.84], [w * 0.17, R * 0.76], [w * 0.24, R * 0.66], [w * 0.26, R * 0.5]], (k) => (k === 4 || k === 5 ? c2 : c1));
-    const ns = s.slits || 4; for (let i = 0; i < ns; i++) { const a = (i * 6.2832) / ns + 0.5; g.patch((x, y) => p([w * (0.2 + (0.84 - y) * 0.2), y * R], a + x), rect(-0.2, 0.74, 0.2, 0.8, 0.03, 3), 0x17181a, { h: 0.004, eps: 0.002 }); }
+    const ns = s.slits ?? 4; for (let i = 0; i < ns; i++) { const a = (i * 6.2832) / ns + 0.5; g.patch((x, y) => p([w * (0.2 + (0.84 - y) * 0.2), y * R], a + x), rect(-0.2, 0.74, 0.2, 0.8, 0.03, 3), 0x17181a, { h: 0.004, eps: 0.002 }); }
     lathe([[w * 0.2, R * c * 1.02], [w * 0.3, R * c], [w * 0.4, R * c * 0.93], [w * 0.5, R * c * 0.72], [w * 0.55, R * c * 0.45], [w * 0.565, R * c * 0.3], [w * 0.535, R * c * 0.26], [w * 0.56, R * c * 0.001]], (k) => [0x74797d, 0x8f969a, 0xa9b0b4, 0xbcc3c7, 0xb0b7bb, 0x6e7478, 0xa4abaf][k], 32); return g.build();
   }
   // rim: rolled edge, barrel, disc with slots, dished hub
@@ -177,7 +184,7 @@ function slottedWheel(s) {
 }
 
 export function wheelGeometry(s) { // axle along x, outer face +x
-  if (s.rim === 'slots' || s.rim === 'cap') return slottedWheel(s);
+  if (s.rim === 'slots' || s.rim === 'cap' || s.rim === 'steel5') return slottedWheel(s);
   const g = new GB(), r = s.wr, w = s.id === 'honker' ? 0.235 : 0.165, tr = r * 0.66, c = RIMS[s.rim] || RIMS.steel, N = 26, prof = [[-w / 2, tr], [-w / 2, r * 0.93], [-w * 0.36, r], [w * 0.36, r], [w / 2, r * 0.93], [w / 2, tr * 1.02], [w * 0.3, tr * 0.96]];
   for (let i = 0; i < N; i++) { const a = (i / N) * 6.2832, b = ((i + 1) / N) * 6.2832; for (let k = 0; k < prof.length - 1; k++) { const p = (q, t) => [q[0], q[1] * Math.cos(t), q[1] * Math.sin(t)]; g.quad(p(prof[k], a), p(prof[k + 1], a), p(prof[k + 1], b), p(prof[k], b), k === 2 ? (i % 2 ? 0x141517 : 0x1d1e21) : k === 5 ? c : 0x1a1b1d); } }
   if (s.id === 'honker') for (let i = 0; i < 18; i++) { const a = (i / 18) * 6.283; g.box(w * 0.96, 0.02, 0.05, 0, Math.cos(a) * r, Math.sin(a) * r, 0x18191b, { rx: a }); }

@@ -28,11 +28,19 @@ export function kit(s, color, o) { // o: f, r (wheel px), g (ground px), kx, pro
   K.edge = (f, zs) => zs.map((z) => [f.ze(z), f.ye(z)]);
   K.sheet = (G, f, zs, col, rs = RS, p = {}) => G.grid(f, rs.map((r) => (z) => r * f.edge(z)), zs, col, { mirror: 1, out: UP, ...p });
   K.sidePatch = (G, poly, col, p = {}) => G.patch(Sq, qd(poly), col, { mirror: 1, folds: o.folds, eps: 0.3, us: range(zmin, zmax, p.du || 22), vs: p.vs || o.vs, ...p, holes: (p.holes || []).map((h) => qd(h)) });
-  K.seam = (pts, w = 0.0055, p = {}) => paint.trim(S, pts, w, 0.0012, C.SEAM, { mirror: 1, step: 9, ...p });
+  K.seam = (pts, w = 0.0055, p = {}) => paint.trim(S, pts, w, p.h || 0.0012, C.SEAM, { mirror: 1, step: 9, ...p });
   K.line = (f, pts, w = 0.0055, p = {}) => paint.trim(f, pts, w, 0.0012, C.SEAM, { mirror: 1, out: UP, ...p });
 
   /** Rounded nose or tail: closes the side shell at z = zE. Domain (x, y) of the front or rear view. zc(y): silhouette on the centre line. */
   K.cap = (zE, zc, a, r0) => { const c = curve(zc), f = (x, y) => { const E = side(zE, y), r = Math.min(1, Math.abs(x) / E); return [Math.sign(x) * r * E * kx, Y(y), Z(zE + (c(y) - zE) * (1 - (typeof a === 'function' ? a(r) : bow(r, a, r0))))]; }; f.edge = (y) => side(zE, y); f.zE = zE; return f; };
+  /** Wrap-around end panel. Domain (u, y), u = -100..100 along the girth, so both corners stay evenly meshed. zE, zc: edge and centre line by height; r0 where the corner starts; lift(y) lowers the row towards the sides. */
+  K.wrap = ({ zE, zc, a = 0.05, r0, R, lift = () => 0 }) => {
+    const e = curve(zE), c = curve(zc), q0 = typeof r0 === 'number' ? () => r0 : curve(r0), par = (y) => { const r = q0(y), D = Math.abs(c(y) - e(y)) * k, A = (1 - r) * R * kx, l = (Math.PI * (3 * (A + D) - Math.sqrt((3 * A + D) * (A + 3 * D)))) / 4, fl = r * R * kx; return [r, fl / (fl + l), fl + l]; };
+    const f = (u, y) => { const t = Math.abs(u) / 100, [r, t0] = par(y), th = (Math.max(0, t - t0) / (1 - t0)) * 1.5708, q = t <= t0 ? (t / t0) * r : r + (1 - r) * Math.sin(th), w = a * q * q + (1 - a) * (1 - Math.cos(th)), yy = y + lift(y) * bow(q, 0.12, 0.5), z = c(yy) + (e(yy) - c(yy)) * w; return [Math.sign(u) * q * side(e(yy), yy) * kx, Y(yy), Z(z)]; };
+    f.u = (x, y) => { const [r, t0] = par(y), q = Math.min(1, Math.abs(x) / side(e(y), y)); return Math.sign(x) * 100 * (q <= r ? (q / r) * t0 : t0 + (Math.asin((q - r) / (1 - r)) / 1.5708) * (1 - t0)); }; f.len = (y) => par(y)[2]; return f;
+  };
+  /** Drawing units per unit of u at height y. */
+  K.unroll = (f, y) => f.len(y) / k / 100;
   K.capSheet = (G, f, ys, col, out, rs = [0, 0.2, 0.4, 0.58, 0.72, 0.8, 0.86, 0.9, 0.93, 0.955, 0.975, 0.99, 1]) => G.grid(f, rs.map((r) => (y) => r * f.edge(y)), ys, col, { mirror: 1, out });
 
   /** Painted surface with a glass in it. w(z): half width of the glass. */
