@@ -85,10 +85,11 @@ body.touch:not(.pad) #sp{right:auto;left:50%;transform:translateX(-50%);bottom:m
 #modes{display:grid;grid-template-columns:1fr 1fr}#modes button{min-width:0;padding:0 4px}#chips [hidden]{display:none}#endr .me{color:#ffcf85}#endr .me span{color:inherit}
 /* the route picture stands beside its name, so that the whole menu fits in one view */
 #mapc .cb{display:grid;grid-template-columns:auto 1fr;column-gap:calc(var(--u)*20);row-gap:calc(var(--u)*5);text-align:left;justify-items:start;align-content:center}#shapew{grid-row:1/5;width:calc(var(--u)*170)}.card .cb{padding-block:calc(var(--u)*13)}#endt{font-size:24px;line-height:1.15;text-wrap:balance}#left .go.big{flex:none}
-@media (min-height:521px) and (max-height:760px) and (min-width:901px){#left{padding:14px;gap:9px}#moded{display:none}#modes button{height:26px}#colors{padding:0}#shapew{height:62px;width:96px}.card .cb{gap:5px;padding-block:8px}#bars{gap:5px 14px;margin:0}#chips{gap:8px}#chips button{height:29px}}
+@media (min-height:521px) and (max-height:820px) and (min-width:901px){#left{padding:14px;gap:9px}#moded{display:none}#modes button{height:26px}#colors{padding:0}#shapew{height:62px;width:96px}.card .cb{gap:5px;padding-block:8px}#bars{gap:5px 14px;margin:0}#chips{gap:8px}#chips button{height:29px}}
 @media (max-height:520px) and (orientation:landscape){#left{gap:5px;padding:7px}#left .go.big{height:34px}#modes button{height:26px}.card .cb{padding:3px 0;gap:1px}#shapew{width:64px;height:44px}#mapc .lb,#carm{display:none}#chips{gap:5px}#chips button{height:27px}}
 #mapc h2{font-size:calc(var(--u)*30);white-space:normal;text-wrap:balance}#shapew{width:calc(var(--u)*150)}
-@media (max-height:760px) and (orientation:landscape){#mapc h2{font-size:18px}}
+@media (max-height:820px) and (orientation:landscape){#mapc h2{font-size:18px}}
+@media (min-height:521px) and (max-height:680px) and (min-width:901px){#bars{display:none}#shapew{height:46px;width:72px}#left{gap:6px;padding:10px}.card .cb{padding-block:5px;gap:3px}}
 #brand svg{left:calc(100% + var(--u)*18);top:calc(var(--u)*-2);width:calc(var(--u)*76);color:#ffcf85}
 
 /* garage */
