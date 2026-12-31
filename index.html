@@ -22,6 +22,7 @@
   <nav id="top"><button type="button" class="glass pill" data-a="sound"></button><button type="button" class="glass pill" data-a="music"></button><button type="button" class="glass pill" data-lang="pl">PL</button><button type="button" class="glass pill" data-lang="en">EN</button></nav>
   <section id="carp" class="glass">
     <div id="carh"><button type="button" class="ar" data-a="prev" aria-label="&lt;">‹</button><div><h2 id="carn"></h2><p id="carm"></p></div><button type="button" class="ar" data-a="next" aria-label="&gt;">›</button></div>
+    <div id="cars"></div>
     <p id="cart"></p>
     <div id="bars"><div><span data-t="speed"></span><i id="b-speed"></i></div><div><span data-t="grip"></span><i id="b-grip"></i></div><div><span data-t="accel"></span><i id="b-accel"></i></div><div><span data-t="off"></span><i id="b-off"></i></div></div>
     <div id="colors"></div><p id="rec"></p>
@@ -43,6 +44,7 @@
 <div id="pause" class="scr"><section class="glass mid"><h2 data-t="pause"></h2><button type="button" class="go" data-a="resume" data-t="resume"></button><button type="button" class="btn" data-a="restart" data-t="restart"></button><button type="button" class="btn" data-a="photo" data-t="photo"></button><button type="button" class="btn" data-a="sound"></button><button type="button" class="btn" data-a="music"></button><button type="button" class="btn" data-a="menu" data-t="menu"></button></section></div>
 <div id="photo" class="scr"><p id="photoh" class="glass" data-t="photoH"></p><div id="photob" class="glass"><label><span data-t="lens"></span><input id="lens" type="range" min="12" max="95" step="1" /></label><button type="button" class="pill" data-a="shot" data-t="save"></button><button type="button" class="pill" data-a="photoexit" data-t="exit"></button></div></div>
 <aside id="debug" class="glass" hidden></aside>
+<div id="err" class="glass" role="alert" hidden></div>
 <div id="load" class="on"><b>Nocna Poczta</b><span data-t="loading">Zapalam latarnie…</span></div>
 <script type="module" src="/src/main.js"></script>
 </body>
