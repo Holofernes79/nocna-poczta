@@ -24,7 +24,7 @@ export class Pad {
   all(q, L) { const o = this.read(q), v = vendor(q.id); if (v && !this.map) for (const p of L) if (p !== q && p.mapping === q.mapping && vendor(p.id) === v) { const e = this.read(p); for (const k in e) if (Math.abs(e[k]) > Math.abs(o[k] || 0)) o[k] = e[k]; } return o; }
   /** Pads with a turbo function can press a button by themselves, several times a second, with nobody touching it. In a menu nobody taps one button that fast for that long. */
   watch(q) {
-    const t = this.clock, s = this.g.state, rest = s === 'menu' || s === 'pause' || s === 'end', E = this.edges; let ch = false; q.buttons.forEach((b, i) => { const v = b.pressed || b.value > 0.5, e = (E[i] ||= { on: v, t: [] }); if (v && !e.on) e.t.push(t); e.on = v; while (e.t.length && e.t[0] < t - 1.5) e.t.shift(); if (!ghost.has(i)) { if (rest && e.t.length > 6) { ghost.add(i); ch = true; } } else if (!e.t.length && !v) { ghost.delete(i); ch = true; } });
+    const t = this.clock, s = this.g.state, rest = s === 'menu' || s === 'garage' || s === 'pause' || s === 'end', E = this.edges; let ch = false; q.buttons.forEach((b, i) => { const v = b.pressed || b.value > 0.5, e = (E[i] ||= { on: v, t: [] }); if (v && !e.on) e.t.push(t); e.on = v; while (e.t.length && e.t[0] < t - 1.5) e.t.shift(); if (!ghost.has(i)) { if (rest && e.t.length > 6) { ghost.add(i); ch = true; } } else if (!e.t.length && !v) { ghost.delete(i); ch = true; } });
     if (ch) { this.hold = 0; this.gaps = []; this.keep = {}; this.g.syncUi(); }
   }
   ghosts() { const M = this.std ? STD : RAW, o = {}; for (const k of Object.keys({ ...M, ...(this.map || {}) })) { const b = this.map?.[k] ? this.map[k].b : M[k]; if (ghost.has(b)) o[k] = 1; } return o; }
@@ -56,12 +56,12 @@ export class Pad {
   show(v) { this.used = v; document.body.classList.toggle('pad', v); this.g.syncUi(); if (v && this.g.state === 'drive') { this.g.hint = 9; $('#keys').classList.add('on'); } if (v && this.g.state !== 'drive' && this.g.state !== 'photo') this.focus(this.g.state); }
 
   // ---- menus: the stick or the cross moves the focus to the nearest button in that direction
-  box(s) { return this.g.settings.on ? $('#set') : $({ menu: '#menu', pause: '#pause', end: '#end' }[s] || '#none'); }
+  box(s) { return this.g.settings.on ? $('#set') : $({ menu: '#menu', pause: '#pause', end: '#end', garage: '#garp' }[s] || '#none'); }
   items(s) { return [...(this.box(s)?.querySelectorAll('button,input') || [])].filter((b) => b.offsetWidth && !b.disabled); }
   focus(s, fresh) { const L = this.items(s), f = document.activeElement; if (!fresh && L.includes(f)) return f; const b = L.find((q) => q.dataset.a === { menu: 'start', pause: 'resume', end: 'again' }[s]) || L[0]; b?.focus({ preventScroll: s === 'menu' }); return b; }
   menu(dt, s, n) {
     if (this.used && document.activeElement === document.body) this.focus(s); if (this.g.settings.on && (this.hit('b') || this.hit('start'))) return this.g.settings.close(this.hit('start')); /* a panel that is still fading in cannot take the focus yet */
-    if (this.g.settings.on) { /* only the window listens */ } else if (s === 'menu') { if (n.rx || n.ry) this.g.rig?.turn('menu', -n.rx * dt * 0.7, n.ry * dt * 0.7); if (this.hit('lb')) return this.g.pickCar(-1); if (this.hit('rb')) return this.g.pickCar(1); if (this.hit('start')) return this.g.start(); } else if (s === 'pause' && (this.hit('b') || this.hit('start'))) return this.g.pause(false); if (this.t < (s === 'end' ? 0.7 : 0.15)) return;
+    if (this.g.settings.on) { /* only the window listens */ } else if (s === 'menu') { if (n.rx || n.ry) this.g.rig?.turn('menu', -n.rx * dt * 0.7, n.ry * dt * 0.7); if (this.hit('lb')) return this.g.pickCar(-1); if (this.hit('rb')) return this.g.pickCar(1); if (this.hit('start')) return this.g.start(); } else if (s === 'garage') { if (n.rx || n.ry) this.g.rig?.turn('menu', -n.rx * dt * 0.7, n.ry * dt * 0.7); if (this.hit('b')) return this.g.garageUi.close(); } else if (s === 'pause' && (this.hit('b') || this.hit('start'))) return this.g.pause(false); if (this.t < (s === 'end' ? 0.7 : 0.15)) return;
     const X = n.right - n.left || (Math.abs(n.lx) > 0.5 ? Math.sign(n.lx) : 0), Y = n.down - n.up || (Math.abs(n.ly) > 0.5 ? Math.sign(n.ly) : 0); if (!X && !Y) this.rep = 0; else if ((this.rep -= dt) <= 0) { this.rep = this.held ? 0.13 : 0.36; this.go(s, X && Y ? (Math.abs(n.lx) > Math.abs(n.ly) ? [X, 0] : [0, Y]) : [X, Y]); this.held = true; } if (!X && !Y) this.held = false;
     if (this.hit('a')) { const b = this.focus(s); if (this.used) b?.click(); }
   }

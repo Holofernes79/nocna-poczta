@@ -23,7 +23,7 @@
     </div>
     <div class="card" id="carc">
       <button type="button" class="ar" data-a="prev" aria-label="Poprzedni pojazd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <div class="cb"><p class="lb"><span data-t="car"></span><i id="cari"></i></p><h2 id="carn"></h2><p id="carm"></p><div id="colors"></div>
+      <div class="cb"><p class="lb"><span data-t="car"></span><i id="cari"></i></p><h2 id="carn"></h2><p id="carm"></p><div id="colors"></div><button type="button" id="garo" data-a="garage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 3.500l6 6-9 9H5.500v-6zM12 6l6 6M4 21h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg><span data-t="garage"></span></button>
         <div id="bars"><div><span data-t="speed"></span><i id="b-speed"></i></div><div><span data-t="accel"></span><i id="b-accel"></i></div><div><span data-t="grip"></span><i id="b-grip"></i></div><div><span data-t="off"></span><i id="b-off"></i></div></div></div>
       <button type="button" class="ar" data-a="next" aria-label="Następny pojazd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
@@ -32,6 +32,11 @@
   <nav id="top"><button type="button" class="mp padb" data-a="pad" data-v="menu" hidden></button><button type="button" class="mp" data-a="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4.5v-15L7 9z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span></span></button><button type="button" class="mp" data-a="music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l11-2.5V15.5M9 9.5L20 7" fill="none" stroke="currentColor" stroke-width="2"/><ellipse cx="6.2" cy="18" rx="3.2" ry="2.5" fill="currentColor"/><ellipse cx="17.2" cy="15.8" rx="3.2" ry="2.5" fill="currentColor"/></svg><span></span></button><div class="mp lang"><button type="button" data-lang="pl">PL</button><i>/</i><button type="button" data-lang="en">EN</button></div><button type="button" class="mp" data-a="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.600a3.400 3.400 0 1 0 0 6.800 3.400 3.400 0 0 0 0-6.800zM10.300 2.500h3.400l.5 2.600 1.700.7 2.200-1.500 2.400 2.400-1.500 2.200.7 1.700 2.600.5v3.400l-2.600.5-.7 1.700 1.500 2.200-2.400 2.400-2.200-1.500-1.700.7-.5 2.600h-3.400l-.5-2.600-1.700-.7-2.200 1.500-2.400-2.400 1.500-2.200-.7-1.700-2.600-.5v-3.400l2.600-.5.7-1.700-1.500-2.200 2.400-2.400 2.200 1.500 1.700-.7z" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linejoin="round"/></svg><span data-t="settings"></span></button></nav>
   <footer id="foot"><p>PRL Rally © 2026 • Dread Thorn Studio</p></footer>
 </main>
+
+<div id="garage" class="scr">
+  <svg id="garh" aria-hidden="true"><polygon/><g data-h="r"><circle r="22" class="hit"/><circle r="13"/><path d="M5.500 -2A6 6 0 1 0 6 2M6 -6v4.500H1.500"/></g><g data-h="x"><circle r="22" class="hit"/><circle r="13"/><path d="M-4.500 -4.500l9 9M4.500 -4.500l-9 9"/></g></svg>
+  <section class="panel" id="garp"><header><h2 id="garn"></h2><button type="button" class="go" data-a="garclose" data-t="done"></button></header><nav class="seg join"><button type="button" data-gt="paint"></button><button type="button" data-gt="deco"></button></nav><div id="garb"></div><footer><button type="button" class="btn" id="garu" data-a="garundo" data-t="undo"></button><button type="button" class="btn" id="garc" data-a="garclear" data-t="clear"></button></footer></section>
+</div>
 
 <div id="hud" class="scr">
   <div id="stat" class="glass"><div><span id="stl1"></span><b id="st1"></b></div><div id="stb"><span id="stl2"></span><b id="st2"></b></div></div>
