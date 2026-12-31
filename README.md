@@ -5,7 +5,7 @@
 <h1 align="center">Nocna Poczta</h1>
 
 <p align="center">
-  <em>Nocna Poczta (Night Mail) — a cozy 3D winter delivery game for the browser.</em><br>
+  <em>Nocna Poczta (Night Mail) — a cozy 3D driving and delivery game for the browser.</em><br>
   Zbudowana w Three.js. Dwujęzyczna: polski / English.
 </p>
 
@@ -20,135 +20,106 @@
 
 ▶ **https://holofernes79.github.io/nocna-poczta/** — wersja przeglądarkowa, bez instalacji (GitHub Pages).
 
-Krótka, stylizowana gra 3D o rozwożeniu paczek w górskiej wiosce. Noc, śnieg, ciepłe okna i mały Fiat 125p. Bez pośpiechu, bez walki, bez licznika czasu — tylko ty, droga i osiem adresów.
+Gra 3D o rozwożeniu paczek po Polsce klasycznymi autami. Dziewięć tras, jedenaście aut, cztery pory roku, dzień i noc. Jedziesz spokojnie z delikatnym ładunkiem albo ścigasz się z duchem swojego najlepszego przejazdu.
 
-**Night Mail** is a short, stylised winter driving game: deliver eight parcels through a snowy mountain village, follow the green arrow and enjoy the quiet. No timer, no combat — just the road, warm windows and a little Fiat 125p.
+**Night Mail** is a cozy 3D driving game: pick one of nine Polish routes and one of eleven classic cars, then deliver fragile parcels or race the clock against your own ghost. Polish and English interface.
 
-## Zrzuty ekranu
+## Trasy
 
-| | |
-|---|---|
-| ![Widok z jazdy](docs/village.jpg) | ![Dwa stożki świateł](docs/beams.jpg) |
-| **Wieś nocą** — ciepłe okna, girlandy i śnieg | **Światła** — dwa osobne stożki, ręczny i drift |
-| ![Zielona strzałka](docs/arrow.jpg) | ![Auto na lodzie](docs/pond.jpg) |
-| **Dostawa** — strzałka opada grotem w dół na skrzynkę | **Staw** — auto i obiekty siedzą na lodzie |
-| ![Śnieg na dachu](docs/snow-roof.jpg) | ![Środek mapy](docs/map-center.jpg) |
-| **Chatka rybacka** — śnieg leży na dachu | **Środek mapy** — pełny skan, zero zapadnięć |
-| ![Skarpa drogi](docs/road-bank.jpg) | ![Drift](docs/drift.jpg) |
-| **Skarpa** — koła na śniegu, nie pod siatką | **Hamulec ręczny** — tył ucieka, zostają ślady |
+| | | |
+|---|---|---|
+| ![Tatry](docs/trasa-tatry.jpg) | ![Bieszczady](docs/trasa-bieszczady.jpg) | ![Mazury](docs/trasa-mazury.jpg) |
+| **Tatry i Zakopane** | **Bieszczady** | **Mazury** |
+| ![Kazimierz Dolny](docs/trasa-kazimierz.jpg) | ![Hel](docs/trasa-hel.jpg) | ![Jura](docs/trasa-jura.jpg) |
+| **Kazimierz Dolny** | **Półwysep Helski** | **Jura Krakowsko-Częstochowska** |
+| ![Karpacz](docs/trasa-karpacz.jpg) | ![Beskid](docs/trasa-beskid.jpg) | ![Gdańsk](docs/trasa-gdansk.jpg) |
+| **Karpacz i Karkonosze** | **Beskid Śląski** | **Gdańsk nad Motławą** |
+
+## Auta
+
+![Dziesięć aut zbudowanych w kodzie gry](docs/auta.jpg)
+
+Fiat 125p, Fiat 125p Kombi, Fiat 126p, Polonez MR'78, Syrena 105, Syrena Bosto, Warszawa M20, Nysa 522, Żuk A-06, Tarpan 233 i Tarpan Honker 4x4. Każde ma własną masę, moc, napęd, zawieszenie i przyczepność.
 
 ## Co jest w grze
 
-- **Osiem dostaw** w górskiej wiosce — chaty, kościół, staw, zagroda.
-- **Zielona strzałka** z pierścieniem i wiązką; opada z góry na skrzynkę i wskazuje miejsce dostawy.
-- **Minimapa** z trasą, ośmioma numerami, bieżącym celem i linią do celu.
-- **Fiat 125p** — model z Sketchfab (miechh, CC BY 4.0) z kołami z modelu proceduralnego, światła mijania, stopu, cofania, kierunkowskazy.
-- **Fizyka**: napęd na tylną oś, skręt do 37,8°, ręczny zarzucający tyłem, cofanie z obrotem kamery o 180°.
-- **Ślady na śniegu**, animowane proporczyki, dym z kominów, padający śnieg, ciepłe światła okien.
-- **PL/EN** — cały interfejs i nazwy domów w dwóch językach.
-- **Kamera**: pościg, wysoki pościg, z maski (w masce stożki świateł są ukryte, żeby nie migotały).
+- **Rozwóz paczek**: osiem adresów na trasie. Ładunek przesuwa się na zakrętach i może spaść, a zgubioną paczkę da się podnieść.
+- **Próba czasowa**: punkty kontrolne i duch najlepszego przejazdu.
+- **Pora dnia i pogoda** do wyboru przed jazdą.
+- **Minimapa** z trasą i profilem wysokości.
+- **Tryb foto** i obrót kamery myszą.
+- **PL/EN**: cały interfejs w dwóch językach.
 
 ## Sterowanie
 
 | Klawisz | Akcja |
 |---|---|
-| `W` / `↑` | gaz |
-| `S` / `↓` | cofanie / hamulec |
+| `W` `S` / `↑` `↓` | gaz, hamulec i cofanie |
 | `A` `D` / `←` `→` | skręt |
 | `Space` | hamulec ręczny |
+| Mysz | obrót kamery, kółko przybliża |
 | `C` | zmiana kamery |
-| `M` | dźwięk włącz / wyłącz |
-| `F` | licznik FPS (pokazuje poziom wydajności, dpr, liczbę świateł) |
+| `R` | powrót na drogę |
+| `L` | światła |
+| `P` | tryb foto |
+| `M` / `N` | dźwięk / muzyka |
+| `H` | dane techniczne, w tym liczba klatek |
 | `Esc` | pauza |
+
+Działa też pad.
 
 ## Uruchomienie
 
-### Bez serwera — dwuklik na pliku
-
-Najprościej: weź `eksport/Nocna-Poczta.html` i otwórz go podwójnym kliknięciem. Jeden plik, ~3 MB, bez internetu, bez Node, bez instalacji — wszystko (kod, model auta, czcionki) jest w środku.
-
-```bash
-npm run paczka          # = vite build + node tools/make_single.mjs
-```
-
-Build `dist/` **nie** zadziała z pliku (`file://`) — przeglądarki blokują zewnętrzne moduły ES z dysku. Dlatego skrypt pakujący wstrzykuje bundel jako zwykły `<script>` na końcu `<body>`, a `vite.config.js` ustawia `base: './'` dla ścieżek względnych. Jeśli gra mimo to nie wstanie, zamiast pustego ekranu pokaże się ekran z przyczyną (brak WebGL 2, błąd skryptu, zablokowany moduł).
-
-### Wydajność (Firefox vs Chrome)
-
-Firefox na tym samym GPU wypada wyraźnie słabiej niż Chrome, więc gra ma **regulator wydajności** (`src/perf.js`): mierzy realny czas klatki i sam dobiera rozdzielczość renderowania (1,5 → 1,25 → 1,0 → 0,85 → 0,72), liczbę świateł punktowych (9 → 6 → 4), rozmiar mapy cieni (2048 → 1024) oraz bloom/SMAA. Poziom zmienia się co ~1,5 s w dół i co ~4,5 s w górę, gdy klatki są szybkie.
-
-- Firefox startuje na poziomie `mid` (dpr 1,0, bez SMAA), Chrome/Edge na `max`.
-- W pauzie (Esc) przyciski **Płynna / Ostra** przypinają poziom na stałe i wyłączają automat.
-- `F` pokazuje licznik: `58 fps · dpr 1.25 · high · świateł 9 · cień 2048`.
-- Wymuszenie z adresu: `?quality=low` albo `?dpr=0.85`.
-
-### Serwer deweloperski
-
 ```bash
 npm install
-npm run dev
-```
-
-Otwórz `http://127.0.0.1:5173`. Potrzebny jest Chrome, Edge lub Firefox z WebGL 2.
-
-### Build produkcyjny
-
-```bash
+npm run dev            # serwer deweloperski, http://127.0.0.1:5173
 npm run build          # dist/
-npm run preview        # podgląd builda
-node tools/make_single.mjs   # jeden plik HTML: eksport/Nocna-Poczta.html
+npm run paczka         # build i jeden plik do otwarcia dwuklikiem: eksport/Nocna-Poczta.html
 ```
 
-Gotową grę można też pobrać z [najnowszego wydania](https://github.com/Holofernes79/nocna-poczta/releases/latest) — ZIP zawiera standalone HTML, raport PDF i 22 zrzuty ekranu.
+Potrzebna jest przeglądarka z WebGL 2. Folder `dist/` nie działa otwarty z dysku (`file://`), do tego służy wersja jednoplikowa.
 
 ## Struktura projektu
 
 ```
 src/
-  world/       teren, droga, domy, drzewa, niebo, śnieg, lód, latarnie
-  car/         model GLB, fizyka, światła, koła, pakiety
-  fx/          ślady, światła, postprocessing
-  ui/          HUD, minimapa, i18n
-  audio/       dźwięki WebAudio
-  game.js      pętla gry i kamera
-  main.js      wejście
-public/
-  models/      fiat125p_scene.glb
-  fonts/       Inter i Cormorant Garamond (OFL)
-models/fiat125p/   źródło modelu: Blender, skrypty, tekstury, rendery
-tools/             skrypty weryfikacji i eksportu (mapa, fizyka, single-file)
-docs/              zrzuty ekranu do README
+  maps/              dane dziewięciu tras
+  core/              teren, droga, niebo, woda, pogoda, postprocessing
+  props/             budynki, drzewa, latarnie, ogrodzenia
+  vehicles/          auta, fizyka i dane aut (specs.js)
+  vehicles/models/   modele aut budowane w kodzie
+  game/              pętla gry, tryby, ładunek, kamery, HUD, dźwięk
+models/auta/         te same auta wyeksportowane do GLB
+models/fiat125p/     wcześniejszy model proceduralny (Blender, skrypty)
+public/models/       fiat125p_scene.glb
+tools/               testy i eksport
 ```
 
-## Model auta
+## Modele aut
 
-Fiat 125p pochodzi z modelu **miechh** opublikowanego na Sketchfab
+Dziesięć aut powstaje w kodzie gry. Ich kopie w formacie GLB (Blender, Godot, Unity i inne) leżą w [`models/auta/`](models/auta/). Tworzy je skrypt `tools/export_glb.mjs` przy włączonym `npm run dev`.
+
+Sedan Fiat 125p pochodzi z modelu **miechh** opublikowanego na Sketchfab
 ([Fiat 125p](https://sketchfab.com/3d-models/fiat-125p-01de3a195d6349519d84e472208c9e5e)),
-licencja **CC BY 4.0**. Model nie ma kół — dołączyłem koła z wcześniejszego
-modelu proceduralnego (`.blend` i skrypty w `models/fiat125p/`), przeskalowałem
-nadwozie do wymiarów katalogowych i wyeksportowałem całość jako
-`public/models/fiat125p_scene.glb` skryptem `tools/blender_merge_cars.py`.
+licencja **CC BY 4.0**. Koła pochodzą z wcześniejszego modelu proceduralnego, a całość
+połączył skrypt `tools/blender_merge_cars.py`.
 
-To projekt fanowski. „Fiat” i „125p” są znakami towarowymi ich właścicieli;
-projekt nie jest z nimi powiązany. Model i grafika są udostępnione na licencji
-CC BY 4.0 — szczegóły w [ASSETS.md](ASSETS.md).
+To projekt fanowski. Nazwy marek i modeli aut są znakami towarowymi ich właścicieli;
+projekt nie jest z nimi powiązany. Szczegóły licencji: [ASSETS.md](ASSETS.md).
 
-## Testy i weryfikacja
+## Testy
 
-Gra była rozwijana z podejściem „najpierw dowód”:
+`tools/physics_test.mjs` przejeżdża trasy automatycznym kierowcą i mierzy odległość kół od terenu:
 
-- `tools/map_scan.mjs` — skan całej mapy: **19 881 punktów** (`[-560, 560]` co 8 m + centrum co 4 m), **0 zapadnięć, 0 lewitacji**, maks. różnica +1,2 cm (kontakt śniegu).
-- `tools/physics_tune_test.mjs` — promień skrętu, zachowanie ręcznego, blokada tylnej osi.
-- `tools/test_single.mjs` — sprawdzenie gotowego pliku single-file bez błędów konsoli.
-- `tools/hud_contact.mjs`, `tools/flagcheck.mjs` — kontakt kół i animacja proporczyków.
-
-Siatka śniegu ma `userData.collidable = true` i własny sampler trójkątów; auto, obiekty i roślinność stoją na tej samej powierzchni, którą widać.
+```bash
+node tools/physics_test.mjs all polonez
+```
 
 ## Technologie
 
 - [Three.js](https://threejs.org/) 0.188 (MIT)
 - [Vite](https://vite.dev/) 8 (MIT)
-- Własne shadery: niebo, śnieg, światła, ślady
+- Własne shadery: niebo, teren, woda, światła, ślady
 - WebGL 2 / Canvas 2D (minimapa) / WebAudio
 - Puppeteer + Chrome CDP tylko w narzędziach deweloperskich
 

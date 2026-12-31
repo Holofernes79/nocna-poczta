@@ -29,6 +29,13 @@ do pliku `public/models/fiat125p_scene.glb`.
 Model jest fanowski. **Fiat** i **125p** są znakami towarowymi ich właścicieli;
 projekt nie jest z nimi powiązany ani przez nie autoryzowany.
 
+## Pozostałe auta — CC BY 4.0
+
+Fiat 125p Kombi, Fiat 126p, Polonez, Syrena 105, Syrena Bosto, Warszawa, Nysa,
+Żuk, Tarpan i Honker to autorskie modele Dread Thorn Studio budowane w kodzie
+(`src/vehicles/models/`). Ich eksport GLB leży w `models/auta/`.
+Nazwy marek i modeli są znakami towarowymi ich właścicieli.
+
 ## Czcionki / Fonts — SIL Open Font License 1.1
 
 - **Inter** — Copyright 2020 The Inter Project Authors
