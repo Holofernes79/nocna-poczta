@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { propMaterial } from './materials.js';
+import { propMaterial, leafDepthMaterial } from './materials.js';
 
 const CELL = 48;
 const _s = new THREE.Sphere(), _f = new THREE.Frustum(), _m = new THREE.Matrix4();
@@ -16,7 +16,6 @@ export class Scatter {
   add(name, matrix, tint) { const k = this.kinds.get(name); k.M.push(...matrix.elements); k.C.push(tint[0], tint[1], tint[2]); }
 
   finish() {
-    const mat = propMaterial();
     for (const k of this.kinds.values()) {
       const n = (k.n = k.M.length / 16); if (!n) { this.kinds.delete(k.name); continue; }
       const order = [...Array(n).keys()], key = (i) => Math.floor(k.M[i * 16 + 12] / CELL) * 4096 + Math.floor(k.M[i * 16 + 14] / CELL);
@@ -33,37 +32,66 @@ export class Scatter {
       const br = k.near.boundingSphere.center.length() + k.near.boundingSphere.radius;
       for (const c of k.cells) { c.x = (c.x0 + c.x1) / 2; c.y = (c.y0 + c.y1) / 2; c.z = (c.z0 + c.z1) / 2; c.r = Math.hypot(c.x1 - c.x0, c.y1 - c.y0, c.z1 - c.z0) / 2 + br * 1.4; }
       k.M = M; k.C = C;
-      const mk = (geo, shadow) => {
-        const m = new THREE.InstancedMesh(geo, mat, n); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-        m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
-        m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = true; m.matrixAutoUpdate = false; m.name = k.name; this.group.add(m); return m;
+      k.br = br; k.top = (k.near.boundingBox || (k.near.computeBoundingBox(), k.near.boundingBox)).max.y * 1.35 + 1;
+      const mk = (geo, cap = n) => {
+        const lf = !!geo.attributes.uv, m = new THREE.InstancedMesh(geo, propMaterial(lf), cap); if (lf) { m.customDepthMaterial = leafDepthMaterial(); m.renderOrder = 1; } m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
+        m.frustumCulled = false; m.castShadow = false; m.receiveShadow = true; m.matrixAutoUpdate = false; m.name = k.name; this.group.add(m); return m;
       };
-      k.meshNear = mk(k.near, !!k.shadow); if (k.far) k.meshFar = mk(k.far, false);
+      k.meshNear = mk(k.near); if (k.far) k.meshFar = mk(k.far); if (k.tiny) k.meshTiny = mk(k.tiny);
+      if (k.shadow) { // casters have their own list: what throws a shadow is not what the camera sees
+        const m = (k.meshCast = mk(k.cast || k.near, Math.min(n, 3000))); m.castShadow = true; m.receiveShadow = false; m.name = k.name + ':cien';
+        m.onBeforeRender = () => { m.userData.n = m.count; m.count = 0; }; m.onAfterRender = () => { m.count = m.userData.n; };
+      }
     }
   }
 
-  update(cam, force) {
+  /** heights that can hide things: the ground, plus the walls of town houses. `boxes`: [x, z, hw, hd, ry, top] */
+  occluders(T, boxes) {
+    const h = Float32Array.from(T.h), W = T.W, H = T.H, C = (T.x1 - T.x0) / (W - 1); this.occ = { h, W, H, x0: T.x0, z0: T.z0, C };
+    for (const [x, z, hw, hd, ry, top] of boxes) { const c = Math.cos(ry), s = Math.sin(ry), R = Math.hypot(hw, hd); for (let gz = Math.max(0, Math.ceil((z - R - T.z0) / C)); gz <= Math.min(H - 1, (z + R - T.z0) / C); gz++) for (let gx = Math.max(0, Math.ceil((x - R - T.x0) / C)); gx <= Math.min(W - 1, (x + R - T.x0) / C); gx++) { const dx = T.x0 + gx * C - x, dz = T.z0 + gz * C - z; if (Math.abs(dx * c - dz * s) < hw && Math.abs(dx * s + dz * c) < hd) h[gz * W + gx] = Math.max(h[gz * W + gx], top); } }
+  }
+  /** steepest line of sight still blocked on the way to (x, z) */
+  _horizon(cx, cy, cz, x, z, stop) {
+    const o = this.occ, D = Math.hypot(x - cx, z - cz), dx = (x - cx) / D, dz = (z - cz) / D; let m = -9;
+    for (let s = 14; s < D - stop; s += Math.max(3, s * 0.02)) { const gx = Math.round((cx + dx * s - o.x0) / o.C), gz = Math.round((cz + dz * s - o.z0) / o.C); if (gx < 0 || gz < 0 || gx >= o.W || gz >= o.H) continue; const a = (o.h[gz * o.W + gx] - 1.2 - cy) / s; if (a > m) m = a; }
+    return m;
+  }
+  _hidden(cx, cy, cz, c, top) {
+    const key = Math.floor(c.x / CELL) * 4096 + Math.floor(c.z / CELL); let m = this.hz.get(key);
+    if (m === undefined) { const x = (Math.floor(c.x / CELL) + 0.5) * CELL, z = (Math.floor(c.z / CELL) + 0.5) * CELL, D = Math.hypot(x - cx, z - cz), px = (-(z - cz) / D) * 34, pz = ((x - cx) / D) * 34; m = 9; for (const q of [0, -1, 1, -0.5, 0.5]) { m = Math.min(m, this._horizon(cx, cy, cz, x + px * q, z + pz * q, 36)); if (m < -0.5) break; } this.hz.set(key, m); }
+    const D = Math.hypot(c.x - cx, c.z - cz), y = c.y1 + top - cy; return y / (y > 0 ? Math.max(D - 34, 1) : D + 34) < m;
+  }
+
+  /** Only what is in the picture gets drawn: cell and object frustum tests, then a horizon test for things behind hills and houses. */
+  update(cam, force, light, focus) {
     const e = cam.matrixWorld.elements, L = this.last;
-    const dx = e[12] - L.x, dz = e[14] - L.y, turn = Math.abs(e[8] - L.z) + Math.abs(e[10] - L.w);
-    if (!force && dx * dx + dz * dz < 9 && turn < 0.07) return;
-    L.set(e[12], e[14], e[8], e[10]);
-    _f.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-    const cx = e[12], cy = e[13], cz = e[14], q = this.quality;
+    const dx = e[12] - L.x, dz = e[14] - L.y, turn = Math.abs(e[8] - L.z) + Math.abs(e[10] - L.w); if (light) { this.light = light; this.focus = focus; }
+    const F = this.focus, S = this.light, sx = S ? S.x : 0, sf = this.sf || (this.sf = [1e9, 0, 0]);
+    if (!force && dx * dx + dz * dz < 9 && turn < 0.07 && Math.abs(e[9] - this.ly) < 0.06 && Math.abs(e[13] - this.cy) < 1.5 && cam.projectionMatrix.elements[0] > this.fov * 0.94 && (!F || (Math.hypot(F.x - sf[0], F.z - sf[1]) < 3 && sf[2] === sx))) return;
+    L.set(e[12], e[14], e[8], e[10]); this.ly = e[9]; this.cy = e[13]; this.fov = cam.projectionMatrix.elements[0]; if (F) this.sf = [F.x, F.z, sx];
+    _f.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); if (!this.hz || force || Math.hypot(e[12] - this.hx, e[13] - this.hy, e[14] - this.hzz) > 2.9) { this.hz = new Map(); this.hx = e[12]; this.hy = e[13]; this.hzz = e[14]; }
+    const cx = e[12], cy = e[13], cz = e[14], q = this.quality, R = 66; let rx = 1, rz = 0; if (S) { const l = Math.hypot(S.x, S.z) || 1; rx = S.z / l; rz = -S.x / l; } // rx,rz: sideways in the light's view
+    const ux = S ? -S.y * rz * -1 : 0, uy = S ? Math.hypot(S.x, S.z) : 1, uz = S ? -S.y * rx : 0;
     for (const k of this.kinds.values()) {
-      let a = 0, b = 0; const lod = (k.lod || 95) * (0.6 + 0.4 * q), max = (k.max || 1100) * (0.7 + 0.3 * q), A = k.meshNear, B = k.meshFar;
+      let a = 0, b = 0, s = 0, u = 0; const U = k.meshTiny; const lod = (k.lod || 95) * (0.6 + 0.4 * q), max = (k.max || 1100) * (0.7 + 0.3 * q), A = k.meshNear, B = k.meshFar, K = k.meshCast, V = (this.v ||= []); V.length = 0;
+      const put = (m, o, i, n) => { m.instanceMatrix.array.set(k.M.subarray(i * 16, (i + n) * 16), o * 16); m.instanceColor.array.set(k.C.subarray(i * 3, (i + n) * 3), o * 3); };
       for (const c of k.cells) {
-        const d = Math.hypot(c.x - cx, c.z - cz) - c.r; if (d > max) continue;
-        if (d > 45) { _s.center.set(c.x, c.y, c.z); _s.radius = c.r + 10 + d * 0.06; if (!_f.intersectsSphere(_s)) continue; }
-        if (!B || d + 2 * c.r < lod) { // whole cell near
-          A.instanceMatrix.array.set(k.M.subarray(c.start * 16, (c.start + c.count) * 16), a * 16); A.instanceColor.array.set(k.C.subarray(c.start * 3, (c.start + c.count) * 3), a * 3); a += c.count;
-        } else if (d > lod) {
-          B.instanceMatrix.array.set(k.M.subarray(c.start * 16, (c.start + c.count) * 16), b * 16); B.instanceColor.array.set(k.C.subarray(c.start * 3, (c.start + c.count) * 3), b * 3); b += c.count;
-        } else for (let i = c.start; i < c.start + c.count; i++) {
-          const near = Math.hypot(k.M[i * 16 + 12] - cx, k.M[i * 16 + 13] - cy, k.M[i * 16 + 14] - cz) < lod, m = near ? A : B, o = near ? a++ : b++;
-          m.instanceMatrix.array.set(k.M.subarray(i * 16, i * 16 + 16), o * 16); m.instanceColor.array.set(k.C.subarray(i * 3, i * 3 + 3), o * 3);
+        const d = Math.hypot(c.x - cx, c.z - cz) - c.r;
+        if (K && F && Math.hypot(c.x - F.x, c.z - F.z) < 150 + c.r) for (let i = c.start; i < c.start + c.count && s < K.instanceMatrix.count; i++) {
+          const x = k.M[i * 16 + 12] - F.x, y = k.M[i * 16 + 13] - F.y, z = k.M[i * 16 + 14] - F.z, r = R + k.br * Math.hypot(k.M[i * 16], k.M[i * 16 + 2]); if (Math.abs(x * rx + z * rz) < r && Math.abs(x * ux + y * uy + z * uz) < r) put(K, s++, i, 1);
+        }
+        if (d > max) continue; _s.center.set(c.x, c.y, c.z); _s.radius = c.r + 3 + Math.max(d, 0) * 0.075; if (!_f.intersectsSphere(_s)) continue; if (d > 60 && this.occ && this._hidden(cx, cy, cz, c, k.top)) continue; c.d = d; V.push(c);
+      }
+      V.sort((p, r) => p.d - r.d); // front to back, so that near things hide the pixels of far ones
+      for (const c of V) {
+        const d = c.d; if (U && d > 175) { put(U, u, c.start, c.count); u += c.count; continue; } if (d > lod && B) { put(B, b, c.start, c.count); b += c.count; continue; } if (d > 110) { put(A, a, c.start, c.count); a += c.count; continue; }
+        for (let i = c.start; i < c.start + c.count; i++) {
+          const x = k.M[i * 16 + 12], y = k.M[i * 16 + 13], z = k.M[i * 16 + 14], w = Math.hypot(x - cx, y - cy, z - cz); _s.center.set(x, y, z); _s.radius = k.br * Math.max(Math.hypot(k.M[i * 16], k.M[i * 16 + 2]), k.M[i * 16 + 5]) + 3 + w * 0.075; if (!_f.intersectsSphere(_s)) continue;
+          if (B && w > lod) put(B, b++, i, 1); else put(A, a++, i, 1);
         }
       }
-      for (const [m, n] of [[A, a], [B, b]]) { if (!m) continue; m.count = n; m.visible = n > 0; if (n) { for (const [at, s] of [[m.instanceMatrix, 16], [m.instanceColor, 3]]) { at.clearUpdateRanges(); at.addUpdateRange(0, n * s); at.needsUpdate = true; } } }
+      for (const [m, n] of [[A, a], [B, b], [U, u], [K, s]]) { if (!m) continue; m.count = n; m.visible = n > 0; if (n) { for (const [at, z] of [[m.instanceMatrix, 16], [m.instanceColor, 3]]) { at.clearUpdateRanges(); at.addUpdateRange(0, n * z); at.needsUpdate = true; } } }
     }
   }
 }

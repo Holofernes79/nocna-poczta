@@ -25,7 +25,7 @@ export class Terrain {
     this.x0 = Math.round((b.x0 + b.x1) / 2 - (nx * CELL) / 2);
     this.z0 = Math.round((b.z0 + b.z1) / 2 - (nz * CELL) / 2);
     this.x1 = this.x0 + nx * CELL; this.z1 = this.z0 + nz * CELL;
-    this._roadField(); this._waterField(); this._heights(); this.dirt = new Float32Array(this.W * this.H);
+    this._roadField(); this._waterField(); this._heights(); this.dirt = new Float32Array(this.W * this.H); this.shade = new Float32Array(this.W * this.H);
   }
 
   _roadField() {
@@ -147,6 +147,9 @@ export class Terrain {
     for (let z = Math.max(z0, 0); z <= Math.min(z1, H - 1); z++) for (let x = Math.max(x0, 0); x <= Math.min(x1, W - 1); x++) { const wx = this.x0 + x * CELL, wz = this.z0 + z * CELL, t = clamp(((wx - ax) * ex + (wz - az) * ez) / L, 0, 1), d = Math.hypot(wx - ax - ex * t, wz - az - ez * t), i = z * W + x; this.dirt[i] = Math.max(this.dirt[i], k * (1 - smoothstep(r - 0.6, r + 2.2, d))); }
   }
 
+  /** soft contact shade under a crown or around a house */
+  shadeAt(x, z, r, k) { const { W, H } = this, rc = Math.ceil((r + 2) / CELL), cx = Math.round((x - this.x0) / CELL), cz = Math.round((z - this.z0) / CELL); for (let dz = -rc; dz <= rc; dz++) for (let dx = -rc; dx <= rc; dx++) { const gx = cx + dx, gz = cz + dz; if (gx < 0 || gz < 0 || gx >= W || gz >= H) continue; const i = gz * W + gx, d = Math.hypot(this.x0 + gx * CELL - x, this.z0 + gz * CELL - z), v = k * (1 - smoothstep(r * 0.55, r + 1.6, d)); this.shade[i] = Math.min(0.55, this.shade[i] + v * (1 - this.shade[i])); } }
+
   // flatten a pad for a building
   flatten(x, z, r) {
     const { W, H, h } = this, rc = Math.ceil((r + 5) / CELL), cx = Math.round((x - this.x0) / CELL), cz = Math.round((z - this.z0) / CELL);
@@ -214,13 +217,13 @@ export class Terrain {
     const { W, h } = this, m = this.map, G = m.ground;
     const cBase = new THREE.Color(G.base), cAlt = new THREE.Color(G.alt), cSteep = new THREE.Color(G.steep), cShoulder = new THREE.Color(G.shoulder);
     const cSand = new THREE.Color(m.winter ? 0x8fa0b5 : 0xcdb482), cYard = new THREE.Color(m.winter ? 0xbfcbdd : m.dune ? 0xcdb079 : m.yardCol || 0xa58a5c), cBed = new THREE.Color(m.winter ? 0x33475c : 0x4d6a5a), c = new THREE.Color();
-    this.color = (x, z, y, ny, d, wd, out, dirt = 0) => {
+    this.color = (x, z, y, ny, d, wd, out, dirt = 0, shade = 0) => {
       const n = this.noise.fbm(x * 0.021, z * 0.021, 3) * 0.5 + 0.5, n2 = this.noise.noise(x * 0.16, z * 0.16);
       out.copy(cBase).lerp(cAlt, clamp(n * 1.3 - 0.15 + n2 * 0.18, 0, 1));
       out.lerp(cSteep, smoothstep(m.winter ? 0.74 : 0.8, m.winter ? 0.6 : 0.62, ny + n2 * 0.03));
-      if (dirt > 0) out.lerp(cYard, dirt * (0.72 + n2 * 0.2)); if (d < 14) out.lerp(cShoulder, (1 - smoothstep(this.hw + 0.8, this.hw + 3.2 + n2, d)) * 0.9);
+      if (dirt > 0) out.lerp(cYard, dirt * (0.72 + n2 * 0.2)); if (d < 14) out.lerp(cShoulder, (1 - smoothstep(this.hw + 0.6, this.hw + 2.5 + n2 * 0.9, d)) * 0.9);
       if (this.hasWater && !m.city) { out.lerp(cSand, 1 - smoothstep(1, 7 + n2 * 2, wd)); if (y < 0) out.lerp(cBed, smoothstep(0, -2.4, y)); }
-      out.multiplyScalar(0.95 + n2 * 0.05);
+      out.multiplyScalar((0.95 + n2 * 0.05) * (1 - shade));
       return out;
     };
     // LOD index buffers (with skirts)
@@ -251,7 +254,7 @@ export class Terrain {
         const xl = h[gz * W + Math.max(gx - 1, 0)], xr = h[gz * W + Math.min(gx + 1, this.nx)], zl = h[Math.max(gz - 1, 0) * W + gx], zr = h[Math.min(gz + 1, this.nz) * W + gx];
         let ax = (xl - xr) / (2 * CELL), az = (zl - zr) / (2 * CELL); const l = 1 / Math.hypot(ax, 1, az);
         P[o * 3] = x; P[o * 3 + 1] = y - drop; P[o * 3 + 2] = z; N[o * 3] = ax * l; N[o * 3 + 1] = l; N[o * 3 + 2] = az * l;
-        this.color(x, z, y, l, this.roadDist[k], this.waterDist[k], c, this.dirt[k]); C[o * 3] = c.r; C[o * 3 + 1] = c.g; C[o * 3 + 2] = c.b;
+        this.color(x, z, y, l, this.roadDist[k], this.waterDist[k], c, this.dirt[k], this.shade[k]); C[o * 3] = c.r; C[o * 3 + 1] = c.g; C[o * 3 + 2] = c.b;
         ymin = Math.min(ymin, y - drop); ymax = Math.max(ymax, y);
       };
       const ox = cx * CHUNK, oz = cz * CHUNK;
@@ -266,7 +269,7 @@ export class Terrain {
       const S = CHUNK * CELL, mx = this.x0 + (ox + CHUNK / 2) * CELL, mz = this.z0 + (oz + CHUNK / 2) * CELL;
       geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(mx, (ymin + ymax) / 2, mz), Math.hypot(S * 0.71, (ymax - ymin) / 2));
       const mesh = new THREE.Mesh(geo, mats.ground);
-      mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
+      mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; mesh.renderOrder = 4;
       g.add(mesh); this.chunks.push({ mesh, mx, mz, lod: 2 });
     }
     this.LODS = LODS;
@@ -347,7 +350,7 @@ export class Terrain {
       }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setIndex(I);
-      const mesh = new THREE.Mesh(geo, mats.road); mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; g.add(mesh);
+      const mesh = new THREE.Mesh(geo, mats.road); mesh.renderOrder = 3; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; g.add(mesh);
     }
   }
 }

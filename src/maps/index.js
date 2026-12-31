@@ -15,7 +15,7 @@ const W = { // tree mixes
 };
 
 const SNOW = { base: 0xdfe8f6, alt: 0xc9d6ea, steep: 0x5d6675, shoulder: 0xd2dcec, far: 0xb9c7de };
-const MEADOW = { base: 0x7c933c, alt: 0x98a14a, steep: 0x8f8268, shoulder: 0x9c8256, far: 0x6d8848 };
+const MEADOW = { base: 0x72903a, alt: 0x8d9f44, steep: 0x8f8268, shoulder: 0x9c8256, far: 0x6d8848 };
 
 export const MAPS = [
   {

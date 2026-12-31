@@ -5,7 +5,7 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Eule
 
 /** Collects coloured flat-shaded primitives into a single geometry. */
 export class GB {
-  constructor() { this.P = []; this.N = []; this.C = []; this.F = []; this.stack = [new THREE.Matrix4()]; }
+  constructor() { this.P = []; this.N = []; this.C = []; this.F = []; this.Q = null; this.stack = [new THREE.Matrix4()]; }
   get top() { return this.stack[this.stack.length - 1]; }
   push(x, y, z, ry = 0, s = 1) { _e.set(0, ry, 0); this.stack.push(this.top.clone().multiply(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(_e), new THREE.Vector3(s, s, s)))); return this; }
   pop() { this.stack.pop(); return this; }
@@ -16,6 +16,11 @@ export class GB {
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; _c.set(col);
     for (const p of A) { this.P.push(...p); this.N.push(nx / l, ny / l, nz / l); this.C.push(_c.r, _c.g, _c.b); this.F.push(glow, sway); }
     return this;
+  }
+  /** card with a spray of leaves cut from the leaf texture; `n` = shading normal of the crown */
+  leaves(c, dir, size, spin, col, n, sway) {
+    const N = new THREE.Vector3(...dir).normalize(), X = new THREE.Vector3(0.3, 1, 0.2).cross(N).normalize().applyAxisAngle(N, spin), Y = new THREE.Vector3().crossVectors(N, X), h = size / 2, p = (a, b) => [c[0] + (X.x * a + Y.x * b) * h, c[1] + (X.y * a + Y.y * b) * h, c[2] + (X.z * a + Y.z * b) * h], k = this.P.length; this.Q ||= [];
+    this.quad(p(-1, -1), p(1, -1), p(1, 1), p(-1, 1), col, 0, sway); const uv = [0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1]; for (let i = 0; i < 6; i++) { this.N[k + i * 3] = n[0]; this.N[k + i * 3 + 1] = n[1]; this.N[k + i * 3 + 2] = n[2]; this.Q.push(k / 3 + i, uv[i * 2], uv[i * 2 + 1]); } return this;
   }
   quad(a, b, c, d, col, glow, sway) { return this.tri(a, b, c, col, glow, sway).tri(a, c, d, col, glow, sway); }
 
@@ -51,22 +56,23 @@ export class GB {
     for (let i = 0; i < p.count; i++) { const a = p.getX(i), b = p.getY(i), c = p.getZ(i), q = Math.sin(a * 91.7 / r + b * 47.3 / r + c * 63.1 / r + seed * 17.7) * 43758.5, f = 1 + (q - Math.floor(q) - 0.5) * 2 * j; p.setXYZ(i, a * f, b * f * (o.sy || 1), c * f); }
     return this.add(g, x, y, z, col, { ...o, sy: 1 });
   }
-  // gable roof: ridge along x
+  // gable roof: ridge along x. Negative glow = surface kind for the shader: -1 roof tiles, -2 brick, -3 plaster
   roof(w, d, h, over, x, y, z, col, o = {}) {
     const W = w / 2 + over, D = d / 2 + over, k = h / (d / 2), t = o.t || 0.16, y0 = y - over * k;
     const A = [x - W, y0, z + D], B = [x + W, y0, z + D], R1 = [x - W, y + h, z], R2 = [x + W, y + h, z], E = [x - W, y0, z - D], F = [x + W, y0, z - D], up = (p) => [p[0], p[1] + t, p[2]];
-    this.quad(up(A), up(B), up(R2), up(R1), col).quad(up(F), up(E), up(R1), up(R2), col);
+    this.quad(up(A), up(B), up(R2), up(R1), col, o.surf ?? -1).quad(up(F), up(E), up(R1), up(R2), col, o.surf ?? -1);
     const e = o.edge || col; this.quad(A, B, up(B), up(A), e).quad(F, E, up(E), up(F), e);
     for (const [p, q] of [[A, R1], [R1, E], [R2, B], [F, R2]]) this.quad(p, up(p), up(q), q, e);
     this.quad(B, A, R1, R2, e).quad(E, F, R2, R1, e);
     return this;
   }
-  gable(w, d, h, x, y, z, col) { for (const s of [-1, 1]) { const X = x + (s * w) / 2, a = [X, y, z - (s * -d) / 2], b = [X, y, z + (s * -d) / 2], c = [X, y + h, z]; this.tri(a, b, c, col); } return this; }
+  gable(w, d, h, x, y, z, col, surf = 0) { for (const s of [-1, 1]) { const X = x + (s * w) / 2, a = [X, y, z - (s * -d) / 2], b = [X, y, z + (s * -d) / 2], c = [X, y + h, z]; this.tri(a, b, c, col, surf); } return this; }
 
   build() {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.N, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.C, 3)); g.setAttribute('aFx', new THREE.Float32BufferAttribute(this.F, 2));
+    if (this.Q) { const u = new Float32Array((this.P.length / 3) * 2).fill(-1); for (let i = 0; i < this.Q.length; i += 3) { u[this.Q[i] * 2] = this.Q[i + 1]; u[this.Q[i] * 2 + 1] = this.Q[i + 2]; } g.setAttribute('uv', new THREE.BufferAttribute(u, 2)); }
     g.computeBoundingSphere(); g.computeBoundingBox(); return g;
   }
 }

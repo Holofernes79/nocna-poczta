@@ -7,8 +7,8 @@ const V = (e, a) => new THREE.Vector3(Math.cos(e) * Math.sin(a), Math.sin(e), Ma
 // Colours are linear-ish hex picked against ACES; `night` drives windows and lamps.
 export const TIMES = {
   swit: { name: { pl: 'Świt', en: 'Dawn' }, top: 0x5b7fae, mid: 0xb9b4bd, hor: 0xf3c79c, sun: 0xffd2a0, dir: V(0.2, 1.1), si: 2.7, hs: 0xb9c6dc, hg: 0x86745a, hi: 1.25, fog: 0xd8c3b2, fd: 0.0019, night: 0.75, stars: 0.05, exp: 1.12 },
-  dzien: { name: { pl: 'Dzień', en: 'Day' }, top: 0x2f7fd0, mid: 0x6fb2ea, hor: 0xcfe6f4, sun: 0xffe3b4, dir: V(0.62, 2.4), si: 3.7, hs: 0xc3d3e4, hg: 0x9c8b5c, hi: 1.3, fog: 0xbfd8ea, fd: 0.00085, night: 0.0, stars: 0, exp: 1.22 },
-  zlota: { name: { pl: 'Złota godzina', en: 'Golden hour' }, top: 0x6577a6, mid: 0xd8a88f, hor: 0xffd39a, sun: 0xffc27a, dir: V(0.3, -0.95), si: 3.7, hs: 0xd6bcae, hg: 0x9a6c3c, hi: 1.3, fog: 0xecc9a2, fd: 0.0014, night: 0.8, stars: 0, exp: 1.12 },
+  dzien: { name: { pl: 'Dzień', en: 'Day' }, top: 0x2f7fd0, mid: 0x6fb2ea, hor: 0xcfe6f4, sun: 0xffe3b4, dir: V(0.62, 2.4), si: 3.7, hs: 0xd3d5cf, hg: 0xa08a58, hi: 1.3, fog: 0xbfd8ea, fd: 0.00085, night: 0.0, stars: 0, exp: 1.22 },
+  zlota: { name: { pl: 'Złota godzina', en: 'Golden hour' }, top: 0x6c7da6, mid: 0xe2b28c, hor: 0xffd39a, sun: 0xffc27a, dir: V(0.3, -0.95), si: 3.7, hs: 0xd6bcae, hg: 0x9a6c3c, hi: 1.3, fog: 0xecc9a2, fd: 0.0014, night: 0.8, stars: 0, exp: 1.12 },
   noc: { name: { pl: 'Noc', en: 'Night' }, top: 0x0a1532, mid: 0x1a2c5a, hor: 0x40527f, sun: 0xa9c0f2, dir: V(0.62, 2.2), si: 1.9, hs: 0x6b86bd, hg: 0x3a4468, hi: 1.35, fog: 0x2a3b63, fd: 0.0013, night: 1.0, stars: 1, exp: 1.18 },
 };
 export const WEATHERS = { czysto: { name: { pl: 'Czysto', en: 'Clear' } }, mgla: { name: { pl: 'Mgła', en: 'Fog' } }, opad: { name: { pl: 'Opady', en: 'Snow / rain' } } };
@@ -19,7 +19,7 @@ export class Sky {
     this.group = new THREE.Group(); scene.add(this.group);
     this.u = { top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, fogc: { value: new THREE.Color() }, sunc: { value: new THREE.Color() }, dir: { value: new THREE.Vector3() }, stars: { value: 0 }, over: { value: 0 }, uTime: shared.uTime };
     const mat = new THREE.ShaderMaterial({
-      side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: this.u,
+      side: THREE.BackSide, depthWrite: false, fog: false, uniforms: this.u,
       vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }',
       fragmentShader: `varying vec3 vD; uniform vec3 top, mid, hor, sunc, dir, fogc; uniform float stars, over, uTime;
         float h3(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
@@ -38,7 +38,7 @@ export class Sky {
           c = mix(c, fogc, smoothstep(.10 + over * .16, -.02, d.y) * .92);
           gl_FragColor = vec4(c, 1.); }`,
     });
-    this.dome = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 20), mat); this.dome.frustumCulled = false; this.dome.renderOrder = -10; this.group.add(this.dome);
+    this.dome = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 20), mat); this.dome.frustumCulled = false; this.dome.renderOrder = 9; /* last: only the pixels nothing else covers */ this.group.add(this.dome);
 
     this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.06;

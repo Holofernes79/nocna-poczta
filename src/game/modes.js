@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Car } from '../vehicles/car.js';
+import { GB } from '../props/builder.js';
 import { shared } from '../core/materials.js';
 import { wrap } from '../util/math.js';
 
@@ -7,16 +8,19 @@ const beamMat = (col) => new THREE.ShaderMaterial({ transparent: true, depthWrit
 
 export class DeliveryMode {
   constructor(g) { this.g = g; this.stops = g.world.stops; this.i = 0; this.hold = 0; this.score = 0; this.lost = 0; this.careSum = 0; this.done = 0; this.count = this.stops.length; this.id = 'deliver';
-    const G = (this.group = new THREE.Group()); this.ring = new THREE.Mesh(new THREE.TorusGeometry(3, 0.09, 6, 48).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.05, 0.4), transparent: true, opacity: 0.85 })); this.beam = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 9, 40, 1, true).translate(0, 4.5, 0), beamMat(0x5a3c14)); G.add(this.ring, this.beam); g.world.scene.add(G); this._place(); }
+    // green arrow dropping onto the mailbox, as in the first version of the game
+    const G = (this.group = new THREE.Group()), geo = new GB().cyl(0.1, 0.13, 0.62, 10, 0, 0.86, 0, 0xffffff, { smooth: true }).cone(0.36, 0.58, 10, 0, 0.29, 0, 0xffffff, { rx: Math.PI, smooth: true }).build();
+    this.mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.02, 1.25, 0.24), transparent: true, fog: false }); this.arrow = new THREE.Mesh(geo, this.mat); G.add(this.arrow); g.world.scene.add(G); this._place(); }
   get target() { return this.stops[this.i]; }
-  _place() { const s = this.target; if (!s) { this.group.visible = false; return; } this.group.position.set(s.x, s.y + 0.1, s.z); this.group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), this.g.world.terrain.normalAt(s.x, s.z, new THREE.Vector3())); }
+  _place() { const s = this.target; this.group.visible = !!s; if (s) this.group.position.set(s.bx, this.g.world.terrain.groundAt(s.bx, s.bz), s.bz); }
+  _arrow(d) { const t = shared.uTime.value, q = 1 - ((t * 0.52) % 1), k = 1.15 + Math.min(Math.max(d - 12, 0) / 45, 2.2); this.arrow.position.y = 1.75 + q * q * 2.3 * k; this.arrow.rotation.y = t * 0.9; this.arrow.scale.setScalar(k * (0.9 + Math.sin(q * Math.PI) * 0.15)); this.mat.opacity = Math.min(1, (1 - q) * 8, q * 14); }
   update(dt) {
-    const g = this.g, p = g.car.group.position, s = this.target; this.ring.scale.setScalar(1 + Math.sin(shared.uTime.value * 3) * 0.04); if (!s) return; const d = Math.hypot(p.x - s.x, p.z - s.z); this.dist = d; const near = d < 5.2; if (near && Math.abs(g.phys.speed) < 1.4) this.hold += dt; else this.hold = Math.max(0, this.hold - dt * 2); g.hud.hold(near ? Math.min(1, this.hold / 0.8) : -1);
+    const g = this.g, p = g.car.group.position, s = this.target; if (!s) return; const d = Math.hypot(p.x - s.x, p.z - s.z); this.dist = d; this._arrow(d); const near = d < 5.2; if (near && Math.abs(g.phys.speed) < 1.4) this.hold += dt; else this.hold = Math.max(0, this.hold - dt * 2); g.hud.hold(near ? Math.min(1, this.hold / 0.8) : -1);
     const c = g.cargo.pickup(p, g.phys.speed); if (c) { g.audio.check(); g.hud.toast(g.t.picked); this.lost--; }
     if (this.hold > 0.8) { this.hold = 0; const q = g.cargo.take(), care = q ? q.care : 0, pts = q ? 100 + Math.round(care * 50) : 0; this.score += pts; if (q) { this.done++; this.careSum += care; } g.audio.deliver(); g.hud.toast(q ? `${g.t.delivered}  +${pts}` : g.t.noparcel, care > 0.85 ? g.t.careful : ''); for (let i = 0; i < 26; i++) g.particles.emit('spark', s.bx, s.y + 1.4, s.bz, (Math.random() - 0.5) * 4, 3 + Math.random() * 3, (Math.random() - 0.5) * 4, 1.6); this.i++; if (this.i >= this.count) { g.hud.hold(-1); this._place(); setTimeout(() => g.finish({ done: this.done, count: this.count, lost: this.lost, care: this.done ? this.careSum / this.done : 0, score: this.score }), 900); } else this._place(); }
   }
   cargo(ev) { if (ev === 'lost') { this.lost++; this.g.audio.lost(); this.g.hud.toast(this.g.t.lost, this.g.t.pick); } else if (ev === 'shift') this.g.hud.toast(this.g.t.shifted); }
-  dispose() { this.group.removeFromParent(); }
+  dispose() { this.group.removeFromParent(); this.arrow.geometry.dispose(); this.mat.dispose(); }
 }
 
 const enc = (a) => { const u = new Uint8Array(Int16Array.from(a).buffer); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };

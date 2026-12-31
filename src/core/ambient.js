@@ -41,13 +41,13 @@ export class Ambient {
   }
 
   _grass() {
-    const { map, terrain: T } = this.world; if (!map.grass) return; const G = 118, st = 0.72, n = G * G, r = mulberry32(6), W = T.W, H = T.H;
+    const { map, terrain: T } = this.world; if (!map.grass) return; const G = 88, st = 0.72, n = G * G, r = mulberry32(6), W = T.W, H = T.H;
     const D = new Float32Array(W * H * 2); for (let i = 0; i < W * H; i++) { D[i * 2] = T.h[i]; D[i * 2 + 1] = Math.min(Math.max((T.roadDist[i] - T.hw - 1.4) / 1.6, 0), 1) * (T.waterDist[i] > 2.5 ? 1 : 0) * Math.max(0, 1 - T.dirt[i] * 1.6); }
     const tx = new THREE.DataTexture(D, W, H, THREE.RGFormat, THREE.FloatType); tx.needsUpdate = true;
-    const g = new THREE.InstancedBufferGeometry(), P = [], K = []; for (let b = 0; b < 5; b++) { const a = b * 1.26 + r(), x = Math.cos(a) * 0.13 * b * 0.6, z = Math.sin(a) * 0.13 * b * 0.6, w = 0.035, h = 0.26 + r() * 0.22, l = 0.13; P.push(x - Math.sin(a) * w, 0, z + Math.cos(a) * w, x + Math.sin(a) * w, 0, z - Math.cos(a) * w, x + Math.cos(a) * l, h, z + Math.sin(a) * l); K.push(0, 0, 1); }
+    const g = new THREE.InstancedBufferGeometry(), P = [], K = []; for (let b = 0; b < 6; b++) { const a = b * 2.4 + r(), x = Math.cos(a) * 0.055 * b, z = Math.sin(a) * 0.055 * b, w = 0.021, h = 0.26 + r() * 0.24, l = 0.13; P.push(x - Math.sin(a) * w, 0, z + Math.cos(a) * w, x + Math.sin(a) * w, 0, z - Math.cos(a) * w, x + Math.cos(a) * l, h, z + Math.sin(a) * l); K.push(0, 0, 1); }
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aT', new THREE.Float32BufferAttribute(K, 1)); const O = new Float32Array(n * 4); for (let i = 0; i < n; i++) O.set([((i % G) + r()) * st, (((i / G) | 0) + r()) * st, r(), 0.7 + r() * 0.8], i * 4); g.setAttribute('aO', new THREE.InstancedBufferAttribute(O, 4)); g.instanceCount = n;
-    const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }), u = this.u, size = G * st;
-    mat.onBeforeCompile = (s) => { Object.assign(s.uniforms, { cam: u.cam, uTime: shared.uTime, uWind: shared.uWind, hm: { value: tx }, org: { value: new THREE.Vector3(T.x0, T.z0, 2) }, gc: { value: new THREE.Color(map.grass) }, gb: { value: new THREE.Color(map.ground.base).multiplyScalar(0.62) } });
+    this.gc = { value: new THREE.Vector3() }; const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }), size = G * st;
+    mat.onBeforeCompile = (s) => { Object.assign(s.uniforms, { cam: this.gc, uTime: shared.uTime, uWind: shared.uWind, hm: { value: tx }, org: { value: new THREE.Vector3(T.x0, T.z0, 2) }, gc: { value: new THREE.Color(map.grass) }, gb: { value: new THREE.Color(map.ground.base).multiplyScalar(0.8) } });
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
         attribute vec4 aO; attribute float aT; uniform vec3 cam, org, gc, gb; uniform float uTime, uWind; uniform highp sampler2D hm; varying vec3 vG;`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0., 1., 0.);').replace('#include <begin_vertex>', `
         vec2 c = cam.xz, wp = c + mod(aO.xy - c, ${size.toFixed(2)}) - ${(size / 2).toFixed(2)}; vec2 f = (wp - org.xy) / org.z; ivec2 I = ivec2(floor(f)); f -= vec2(I);
@@ -57,7 +57,7 @@ export class Ambient {
         float an = aO.z * 6.28; vec3 q = position; q.xz = mat2(cos(an), -sin(an), sin(an), cos(an)) * q.xz; vec3 transformed = q * vec3(k, k, k) * 1.25;
         float g = sin(uTime * 1.6 + wp.x * .3 + wp.y * .22) * .6 + sin(uTime * 3.7 + wp.x * 1.1) * .3; transformed.xz += g * aT * .09 * uWind * k; transformed += vec3(wp.x, hh.x - .02, wp.y); vG = mix(gb, gc, aT * .85 + .1) * (.8 + aO.z * .4);`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vG;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vG;').replace('float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;', 'float faceDirection = 1.0;'); };
-    this.grass = new THREE.Mesh(g, mat); this.grass.frustumCulled = false; this.grass.receiveShadow = true; this.group.add(this.grass);
+    this.grass = new THREE.Mesh(g, mat); this.grass.frustumCulled = false; this.grass.receiveShadow = true; this.grass.renderOrder = 2; this.group.add(this.grass);
   }
 
   _birds() {
@@ -83,7 +83,8 @@ export class Ambient {
 
   setWeather() { const s = this.world.sky, fall = s.weather === 'opad', w = !!this.world.map.winter; this.snow.visible = fall && w; this.rain.visible = fall && !w; const nt = s.time === 'noc'; this.snow.material.uniforms.col.value.set(nt ? 0xb9c8ea : 0xffffff); this.rain.material.uniforms.col.value.set(nt ? 0x8fa5cc : 0xd5e0ea); this.fly.visible = !w && !fall && !this.world.map.city && (nt || s.time === 'zlota'); }
 
-  update(cam, focus, dt, h) {
+  update(cam, focus, dt, h) { if (this.gc) { const e = cam.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1; this.gc.value.set(e[12] - (e[8] / l) * 18, 0, e[14] - (e[10] / l) * 18); } // the lawn lies ahead of the camera, not behind it
+   
     this.u.cam.value.copy(cam.position); this.u.px.value = h * 0.5 / Math.tan((cam.fov * Math.PI) / 360);
     if (this.fly.visible) this.fly.position.y = 0;
     const t = shared.uTime.value; this.beams.forEach((b) => (b.rotation.y = t * 0.55));

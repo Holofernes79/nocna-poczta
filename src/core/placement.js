@@ -54,11 +54,11 @@ export function placeAll(world) {
   const smoke = [], lampList = [], beacons = []; world.houses = [];
 
   const building = (kind, x, z, ry, scale = 1, o = {}) => {
-    const vs = BUILDINGS[kind], v = (r() * vs.length) | 0, name = kind + v, d = def(name, `b:${name}:${snow}`, () => { const b = vs[v](snow); return { ...b, far: farHouse(kind, v, snow), lod: kind === 'gdanska' ? 85 : 120, tint: 0.05 }; });
+    const vs = BUILDINGS[kind], v = (r() * vs.length) | 0, name = kind + v, d = def(name, `b:${name}:${snow}`, () => { const b = vs[v](snow); return { ...b, far: farHouse(kind, v, snow), lod: kind === 'gdanska' ? 75 : 105, tint: 0.05 }; });
     const [w, dp] = d.box || [0, 0], R = Math.hypot(w, dp) / 2 * scale;
     let y; if (d.noFlat) y = o.y; else if (map.city) y = T.groundAt(x, z); else y = T.flatten(x, z, (d.pad || R) * (d.pad ? scale : 0.92));
     put(name, x, z, ry, scale, { y, collide: false });
-    if (w) { col.box(x, z, (w / 2) * scale, (dp / 2) * scale, ry, y, d.h || 8); take(x, z, R + (o.gap ?? 1.5)); }
+    if (w && !d.noFlat) T.shadeAt(x, z, R + 0.6, snow ? 0.24 : 0.38); if (w && d.h && !d.noFlat && !d.columns) world.solids.push([x, z, (w / 2) * scale, (dp / 2) * scale, ry, y + d.h * 0.5 * scale]); if (w) { col.box(x, z, (w / 2) * scale, (dp / 2) * scale, ry, y, d.h || 8); take(x, z, R + (o.gap ?? 1.5)); }
     const loc = (p) => [x + (Math.cos(ry) * p[0] + Math.sin(ry) * p[2]) * scale, y + p[1] * scale, z + (-Math.sin(ry) * p[0] + Math.cos(ry) * p[2]) * scale];
     if (d.smoke && (snow || r() < 0.55)) smoke.push(loc(d.smoke)); if (d.beacon) beacons.push(loc(d.beacon)); if (d.glow) lampList.push({ p: loc(d.glow), big: 1 });
     if (d.columns) for (let i = 0; i <= d.columns.n; i++) { const c = loc([(i - d.columns.n / 2) * d.columns.sp, 0, 0]); col.circle(c[0], c[2], d.columns.r, y - 40, 60); take(c[0], c[2], 4); }
@@ -203,7 +203,7 @@ export function placeAll(world) {
   for (let z = T.z0 + 6; z < T.z1 - 6; z += STEP) for (let x = T.x0 + 6; x < T.x1 - 6; x += STEP) {
     const X = x + (r() - 0.5) * STEP * 0.95, Z = z + (r() - 0.5) * STEP * 0.95, d = rd(X, Z), view = d < 56 && wr[Math.max(0, T.field(T.nearIdx, X, Z))] < 75 && wd(X, Z) < wr[Math.max(0, T.field(T.nearIdx, X, Z))] - 3; const q = r(); if (d < hw + 2.6 || wd(X, Z) < 3 || T.field(T.dirt, X, Z) > 0.35) continue;
     const n = T.noise.fbm(X * 0.009 + 5, Z * 0.009, 3) * 0.5 + 0.5, f = 1.35 * map.treeDensity * (smoothstep(0.34, 0.62, n) * 0.85 + 0.07) * (d < 60 ? 1 : d < 140 ? 0.62 : 0.4) * (d < hw + 5 ? 0.35 : 1) * (view ? 0.12 : 1);
-    if (q < f) { if (!ok(X, Z, 1.6)) continue; const sl = Math.abs(T.terrainAt(X + 2, Z) - T.terrainAt(X - 2, Z)) + Math.abs(T.terrainAt(X, Z + 2) - T.terrainAt(X, Z - 2)); if (sl > 6.5) continue; const s = 0.72 + r() * 0.62; put(pick(), X, Z, r() * 6.28, s, { dy: -0.12, sy: 0.88 + r() * 0.3 }); take(X, Z, d < 40 ? 1.7 : 1.3); }
+    if (q < f) { if (!ok(X, Z, 1.6)) continue; const sl = Math.abs(T.terrainAt(X + 2, Z) - T.terrainAt(X - 2, Z)) + Math.abs(T.terrainAt(X, Z + 2) - T.terrainAt(X, Z - 2)); if (sl > 6.5) continue; const s = 0.72 + r() * 0.62; put(pick(), X, Z, r() * 6.28, s, { dy: -0.12, sy: 0.88 + r() * 0.3 }); T.shadeAt(X, Z, 2.3 * s, snow ? 0.16 : 0.3); take(X, Z, d < 40 ? 1.7 : 1.3); }
     else if (d < 65 && !map.city) { const e = r(); if (e < 0.035) { if (ok(X, Z, 1)) put(nature(rocks[(r() * rocks.length) | 0]), X, Z, r() * 6, 0.35 + r() * r() * 1.3, { dy: -0.18, collide: r() < 2 }); } else if (e < (snow ? 0.09 : d < 26 ? 0.2 : 0.13)) { if (ok(X, Z, 0.9)) put(nature(snow ? (r() < 0.5 ? 'twig' : 'snowdrift') : bush), X, Z, r() * 6, 0.6 + r() * 0.7, { dy: -0.08 }); } else if (map.flowers && e < (d < 26 ? 0.55 : 0.34) && ok(X, Z, 0.4)) put(nature('flowersMix'), X, Z, r() * 6, 1); }
   }
   // ---- road edge: tall grass on the verge, fallen leaves or petals on the carriageway, sand drifts
