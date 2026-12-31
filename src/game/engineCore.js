@@ -1,5 +1,5 @@
 // Physical model of the car sound, computed sample by sample. It runs in an AudioWorklet (see audio.js) and in node for tests,
-// so this file must stay free of imports. No recordings: every bang of every cylinder travels down a simulated exhaust.
+// so this file must stay free of imports. No recordings but one (see `sample`): every bang of every cylinder travels down a simulated exhaust.
 // Characters were tuned by comparing spectra with recordings of real cars (Fiat 126p, FSO, Trabant, UAZ-469, Mercedes 180D).
 const VOICES = {
   // cyl, turns per cycle, header lengths (m), pipe (m), reflection, silencer cut-off (Hz), pulse width (part of a cycle), roughness
@@ -19,6 +19,16 @@ class EngineCore {
   line(m, c = 480) { const n = Math.max(2, Math.round((m / c) * this.sr)); return { d: new Float32Array(n), i: 0, n }; }
   voice(id) {
     const V = (this.V = VOICES[id] || VOICES.r4), n = V.cyl; this.id = id; this.c = Array.from({ length: n }, (_, i) => ({ off: i / n, last: 1, a: 1, line: this.line(V.hdr[i]), pop: 0, miss: 0 })); this.pipe = this.line(V.pipe * 2); this.box = this.line(0.42 * 2, 420); this.rl = 0; this.bl = 0; this.lp = [0, 0, 0]; this.dc = 0; this.dcx = 0; this.form = V.form.map(([f, q, g]) => ({ b: this.bp(f, q), g })); this.in1 = this.bp(V.intake[0], V.intake[1]); this.in2 = this.bp(V.intake[0] * 3.4, 1.6); this.t1 = this.bp(V.tickF, 7); this.t2 = this.bp(V.tickF * 1.63, 9); this.k = [this.bp(1050, 5), this.bp(1900, 6), this.bp(3300, 7)]; this.fanB = this.bp(520, 0.7); this.g1 = 0; this.g2 = 0; this.tick = 0; this.burst = 0; this.hl = 0; this.hx = 0; this.kn = 0;
+  }
+  /** A recording of the real engine at steady revs: every firing is cut out and played again at the pace of the game's engine, so the pitch follows the revs while the tone of the car stays. hz: firings per second in the recording */
+  sample(d, hz, id) {
+    const P = this.sr / hz, n = 48, E = new Float32Array(n * 2); let l = 0; for (let i = 0; i < d.length; i++) { l += (d[i] - l) * 0.06; E[Math.floor(((i / P) % 2) * n)] += l * l; } let b = 0, best = -1; for (let k = 0; k < n; k++) { let e = 0; for (let q = -2; q <= 2; q++) e += E[(k + q + n * 2) % (n * 2)] + E[(k + n + q) % (n * 2)]; if (e > best) { best = e; b = k; } }
+    this.S = { d, P, id, off: ((b + 0.5) / n) * P, n: Math.floor(d.length / P) - 5, at: 3, ph: 0, G: Array.from({ length: 10 }, () => ({ on: 0, x: 0, c: 0, h: 1, r: 1, a: 1 })), g: 0, es: 0, em: 0, lp: 0 };
+  }
+  /** one output sample of the recorded engine */
+  grains(dt, rpm, thr) {
+    const S = this.S, T = 60 / rpm; S.ph += dt / T; if (S.ph >= 1) { S.ph -= 1; S.at += 1; if (Math.abs(this.rnd()) < 0.07) S.at += this.rnd() > 0 ? 14 : -10; if (S.at >= S.n) S.at = 3 + (S.at & 1); if (S.at < 3) S.at += S.n - 6 - ((S.n - 6) & 1); const g = S.G[(S.g = (S.g + 1) % 10)], rate = (rpm * S.P / 60 / this.sr) ** 0.22, h = Math.min(T * this.sr, S.P * 1.05); g.on = 1; g.c = S.off + S.at * S.P; g.h = h; g.x = -h; g.r = rate; g.a = 1 + this.rnd() * 0.1; }
+    let y = 0; for (const g of S.G) { if (!g.on) continue; const u = g.c + g.x * g.r, i = u | 0, f = u - i; y += (S.d[i] + (S.d[i + 1] - S.d[i]) * f) * (0.5 + 0.5 * Math.cos((Math.PI * g.x) / g.h)) * g.a; g.x += 1; if (g.x >= g.h) g.on = 0; } S.lp += (y - S.lp) * (0.16 + 0.8 * thr); return S.lp;
   }
   start() { this.crank = 0; }
   road() { return { a: this.bp(180, 0.7), b: this.bp(900, 0.8), sq: [this.bp(820, 16), this.bp(1130, 18), this.bp(1610, 14)], st: [this.bp(1700, 5), this.bp(3100, 6), this.bp(640, 4)], ra: [this.bp(310, 9), this.bp(545, 11), this.bp(1240, 13)], next: 0, stone: 0, hitE: 0, rattle: 0, w: 0, br: 0, sh: 0, sn: this.bp(2100, 1.4), hp: 0, imp: 0 }; }
@@ -42,7 +52,7 @@ class EngineCore {
       }
       // tail pipe: a wave runs to the open end, comes back upside down and duller
       const P = this.pipe, back = P.d[P.i]; this.rl += (back - this.rl) * 0.32; const w = col - this.rl * refl; P.d[P.i] = w; P.i = P.i + 1 === P.n ? 0 : P.i + 1; const B = this.box, bk = B.d[B.i]; this.bl += (bk - this.bl) * 0.4; const m = back + this.bl * 0.35; B.d[B.i] = m; B.i = B.i + 1 === B.n ? 0 : B.i + 1;
-      this.dc = m - this.dcx + this.dc * 0.9965; this.dcx = m; let x = this.dc, s = 0; for (const F of this.form) s += F.b.run(x) * F.g; x = x * 0.5 + s; const lp = this.lp; lp[0] += (x - lp[0]) * kc; lp[1] += (lp[0] - lp[1]) * kc; const bright = (x - lp[0]) * (0.22 + 0.4 * thr); this.hl += (Math.abs(lp[1]) - this.hl) * 0.01; let y = lp[1] + bright + nz * this.hl * V.hiss * 0.012; if (hk) { this.hx += (y - this.hx) * hk; y -= this.hx; } const g = V.drive * (1.25 + 0.2 * thr) ; y = Math.tanh(y * g * 0.42) * 1.75 / Math.sqrt(g); /* only the loudest peaks are rounded, so it does not sound overdriven */ exh[i] = y * V.gain * 0.62;
+      this.dc = m - this.dcx + this.dc * 0.9965; this.dcx = m; let x = this.dc, s = 0; for (const F of this.form) s += F.b.run(x) * F.g; x = x * 0.5 + s; const lp = this.lp; lp[0] += (x - lp[0]) * kc; lp[1] += (lp[0] - lp[1]) * kc; const bright = (x - lp[0]) * (0.22 + 0.4 * thr); this.hl += (Math.abs(lp[1]) - this.hl) * 0.01; let y = lp[1] + bright + nz * this.hl * V.hiss * 0.012; if (hk) { this.hx += (y - this.hx) * hk; y -= this.hx; } const g = V.drive * (1.25 + 0.2 * thr) ; y = Math.tanh(y * g * 0.42) * 1.75 / Math.sqrt(g); /* only the loudest peaks are rounded, so it does not sound overdriven */ y *= V.gain * 0.62; const S = this.S; if (S && S.id === this.id) { const q = this.grains(dt, rpm, thr); S.es += (y * y - S.es) * dt * 5; S.em += (q * q - S.em) * dt * 5; y = y * 0.22 + q * Math.min(9, Math.sqrt(S.es / (S.em + 1e-7))) * 0.92; const k = Math.abs(y); if (k > 0.75) y = Math.sign(y) * (0.75 + 0.3 * Math.tanh((k - 0.75) / 0.3)); } exh[i] = y;
       // engine bay: induction, valve gear, injection knock, fan
       const ir = inl * (0.12 + 0.88 * thr); let b = (this.in1.run(ir) * V.intake[2] * 1.1 + this.in2.run(ir * (1 + nz * 0.08)) * 0.35) * (0.4 + 0.8 * thr); this.tick += dp * V.cyl * (cyc === 2 ? 2 : 1); let tk = 0; if (this.tick >= 1) { this.tick -= 1; tk = 1 + this.rnd() * 0.15; } tk *= 9 * V.tick; b += (this.t1.run(tk) + this.t2.run(tk) * 0.6) * (0.5 + rpm / 7000);
       if (V.knock) { this.kn = (this.kn || 0) * (1 - dt * 1500); const e = this.kn * (1 + nz * 0.15) * 1.1; b += this.k[0].run(e) + this.k[1].run(e) * 0.9 + this.k[2].run(e) * 0.6; } const rv = rpm / 5000; b += this.fanB.run(nz) * V.fan * rv * rv * 0.3;

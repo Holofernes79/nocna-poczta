@@ -5,7 +5,7 @@ import coreText from './engineCore.js?raw';
 // All sound is synthesised. The car itself (engine, exhaust, gearbox, tyres) is a physical model, engineCore.js,
 // running in an AudioWorklet; where worklets are blocked the same code runs in a ScriptProcessor.
 const NODE = `${coreText.replace(/export \{[^}]*\};/, "")}
-registerProcessor('np-car', class extends AudioWorkletProcessor { constructor() { super(); this.c = new EngineCore(sampleRate); this.port.onmessage = (e) => { const m = e.data; if (m.voice) this.c.voice(m.voice); if (m.start) this.c.start(); if (m.p) Object.assign(this.c.p, m.p); }; } process(i, o) { const a = o[0]; if (a.length > 2) this.c.render(a[0], a[1], a[2], a[0].length); return true; } });`;
+registerProcessor('np-car', class extends AudioWorkletProcessor { constructor() { super(); this.c = new EngineCore(sampleRate); this.port.onmessage = (e) => { const m = e.data; if (m.smp) this.c.sample(m.smp, m.hz, m.id); if (m.voice) this.c.voice(m.voice); if (m.start) this.c.start(); if (m.p) Object.assign(this.c.p, m.p); }; } process(i, o) { const a = o[0]; if (a.length > 2) this.c.render(a[0], a[1], a[2], a[0].length); return true; } });`;
 const RATTLE = { fiat125p: 0.3, kombi: 0.4, maluch: 0.5, polonez: 0.25, syrena: 0.45, bosto: 0.7, warszawa: 0.35, nysa: 0.8, zuk: 0.95, tarpan: 0.9, honker: 0.65 };
 const noiseBuf = (ac, s, f) => { const b = ac.createBuffer(1, ac.sampleRate * s, ac.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; l = f ? l * f + w * (1 - f) : w; d[i] = f ? l * 3 : w; } const n = 2000; for (let i = 0; i < n; i++) d[i] = d[i] * (i / n) + d[d.length - n + i] * (1 - i / n); return b; };
 
@@ -23,10 +23,15 @@ export class Audio {
   toggleMusic() { this.music = !this.music; keep.setItem('np2:music', this.music ? '1' : '0'); if (this.ac) this.mg.gain.setTargetAtTime(this.music ? 0.3 * this.lv[1] : 0, this.ac.currentTime, 0.4); return this.music; }
   pause(p) { this.quiet = p; if (this.ac) this.sfx.gain.setTargetAtTime(p ? 0 : this.lv[2], this.ac.currentTime, 0.08); }
 
+  /** The Maluch has a recording of its engine. Without the file, or where it cannot be read, the computed engine plays alone. */
+  async _recording(id) {
+    const R = { r2: ['maluch', 28] }[id]; if (!R || !this.ac || this.rec?.id === id) return; this.rec = { id }; try { const e = window.__SND?.[R[0]]; let b; if (e) { const s = atob(e), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); b = u.buffer; } else { const q = await fetch(`${import.meta.env?.BASE_URL || '/'}audio/${R[0]}.mp3`); if (!q.ok) return; b = await q.arrayBuffer(); } const d = (await this.ac.decodeAudioData(b)).getChannelData(0); this.rec.m = { smp: d, hz: R[1], id }; this._send(this.rec.m); this.on2?.port.postMessage(this.rec.m); } catch { /* no recording */ }
+  }
   engine(id) {
+    this._recording(id);
     this.eid = id; this.arpm = 850; this._send({ voice: id, start: 1 }); this.last = { voice: id, start: 1 };
   }
-  _send(m) { if (this.port) this.port.postMessage(m); else if (this.core) { if (m.voice) this.core.voice(m.voice); if (m.start) this.core.start(); if (m.p) Object.assign(this.core.p, m.p); } }
+  _send(m) { if (this.port) this.port.postMessage(m); else if (this.core) { if (m.smp) this.core.sample(m.smp, m.hz, m.id); if (m.voice) this.core.voice(m.voice); if (m.start) this.core.start(); if (m.p) Object.assign(this.core.p, m.p); } }
   /** Three voices of the car (tailpipe, engine bay, tyres), each with its own filter, plus the echo of the surroundings. */
   async _car() {
     const ac = this.ac, chan = (type, f, q) => { const g = ac.createGain(), l = ac.createBiquadFilter(); g.gain.value = 0; l.type = type; l.frequency.value = f; l.Q.value = q; g.connect(l); l.connect(this.sfx); return { g, l }; }; this.vx = chan('lowpass', 9000, 0.5); this.vb = chan('lowpass', 7000, 0.5); this.vr = chan('lowpass', 9000, 0.5);
@@ -34,7 +39,7 @@ export class Audio {
     const ir = ac.createBuffer(2, ac.sampleRate * 0.9, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let l = 0; for (let i = 0; i < d.length; i++) { const t = i / ac.sampleRate; l += ((Math.random() * 2 - 1) - l) * (0.55 - t * 0.4); d[i] = t < 0.012 ? 0 : l * Math.exp(-t * 7) * 0.5; } for (const [t, a] of [[0.021, 0.7], [0.034, 0.55], [0.057, 0.4], [0.088, 0.28]]) d[((t + c * 0.004) * ac.sampleRate) | 0] += a; } const cv = ac.createConvolver(); cv.buffer = ir; const eg = (this.echo = ac.createGain()); eg.gain.value = 0.05; this.vx.g.connect(eg); this.vb.g.connect(eg); this.vr.g.connect(eg); eg.connect(cv); cv.connect(this.sfx);
     const split = ac.createChannelSplitter(3); [this.vx, this.vb, this.vr].forEach((v, i) => split.connect(v.g, i));
     try { let ok = 0; for (const mk of [() => URL.createObjectURL(new Blob([NODE], { type: 'text/javascript' })), () => `data:text/javascript;charset=utf-8,${encodeURIComponent(NODE)}`]) { try { await ac.audioWorklet.addModule(mk()); ok = 1; break; } catch { /* blocked here, try the next way */ } } if (!ok) throw 0; const n = (this.node = new AudioWorkletNode(ac, 'np-car', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [3] })); n.connect(split); this.port = n.port; this.how = 'worklet'; this.mk = () => new AudioWorkletNode(ac, 'np-car', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [3] }); } catch { const n = (this.node = ac.createScriptProcessor(1024, 0, 3)); this.core = new EngineCore(ac.sampleRate); n.onaudioprocess = (e) => { const b = e.outputBuffer; this.core.render(b.getChannelData(0), b.getChannelData(1), b.getChannelData(2), b.length); }; n.connect(split); this.how = 'script'; }
-    if (this.last) this._send(this.last);
+    if (this.rec?.m) this._send(this.rec.m); if (this.last) this._send(this.last);
   }
   _beds() {
     const ac = this.ac; this.sfx = ac.createGain(); this.sfx.connect(this.master); const bed = (buf, type, fr, q) => { const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = fr; f.Q.value = q; const g = ac.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(this.sfx); s.start(0, Math.random()); return { s, f, g }; };
@@ -62,8 +67,8 @@ export class Audio {
   horn() { const f = { r2: [430, 0], dwusuw: [392, 0], dolny: [311, 392], diesel: [277, 349], r4: [370, 466] }[this.eid] || [370, 466]; for (const q of f) if (q) { this._blip(q, 0, 0.5, 0.07, 'sawtooth'); this._blip(q * 1.01, 0, 0.5, 0.05, 'square'); } }
   /** The nearest other car: its own engine, fainter with distance and on its own side. */
   other(ph, dist, side, cab) {
-    if (!this.ac || !this.mk) return; const ac = this.ac, t = ac.currentTime; if (!this.on2) { if (!ph) return; const n = this.mk(), s = ac.createChannelSplitter(3), g = (this.g2 = ac.createGain()), l = (this.l2 = ac.createBiquadFilter()), p = (this.p2 = ac.createStereoPanner()); g.gain.value = 0; n.connect(s); for (const i of [0, 1, 2]) s.connect(g, i); g.connect(l); l.connect(p); p.connect(this.sfx); this.on2 = n; }
-    if (!ph) { this.g2.gain.setTargetAtTime(0, t, 0.15); return; } if (this.snd2 !== ph.spec.snd) { this.snd2 = ph.spec.snd; this.on2.port.postMessage({ voice: ph.spec.snd, start: 1 }); }
+    if (!this.ac || !this.mk) return; const ac = this.ac, t = ac.currentTime; if (!this.on2) { if (!ph) return; const n = this.mk(), s = ac.createChannelSplitter(3), g = (this.g2 = ac.createGain()), l = (this.l2 = ac.createBiquadFilter()), p = (this.p2 = ac.createStereoPanner()); g.gain.value = 0; n.connect(s); for (const i of [0, 1, 2]) s.connect(g, i); g.connect(l); l.connect(p); p.connect(this.sfx); this.on2 = n; if (this.rec?.m) n.port.postMessage(this.rec.m); }
+    if (!ph) { this.g2.gain.setTargetAtTime(0, t, 0.15); return; } if (this.snd2 !== ph.spec.snd) { this.snd2 = ph.spec.snd; this._recording(this.snd2); this.on2.port.postMessage({ voice: ph.spec.snd, start: 1 }); }
     this.on2.port.postMessage({ p: { rpm: ph.rpm, thr: ph.shift > 0 ? 0 : ph.thr || 0, v: Math.abs(ph.speed), gear: ph.gear, surf: 0, slip: 0, wet: false, air: false, rattle: 0.3 } }); this.g2.gain.setTargetAtTime((0.42 * (cab ? 0.45 : 1)) / (1 + (dist / 9) ** 2), t, 0.1); this.l2.frequency.setTargetAtTime(Math.max(700, 6500 - dist * 90) * (cab ? 0.4 : 1), t, 0.1); this.p2.pan.setTargetAtTime(clamp(side, -0.8, 0.8), t, 0.1);
   }
   thud(v) { if (!this.ac || this.ac.currentTime - (this.tt || 0) < 0.15) return; this.tt = this.ac.currentTime; this._blip(110, 0, 0.25, 0.5 * v, 'sine', 42); const s = this.ac.createBufferSource(), g = this.ac.createGain(), f = this.ac.createBiquadFilter(); s.buffer = this.white; f.frequency.value = 900 + v * 2400; g.gain.setValueAtTime(0.35 * v, this.tt); g.gain.exponentialRampToValueAtTime(0.001, this.tt + 0.22); s.connect(f); f.connect(g); g.connect(this.sfx); s.start(0, Math.random()); s.stop(this.tt + 0.25); }

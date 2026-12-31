@@ -29,12 +29,14 @@ if (/^\s*(import|export)\s/m.test(js) || js.includes('import.meta')) {
   throw new Error('bundle zawiera składnię ESM — nie da się wstawić jako klasyczny skrypt');
 }
 
+const snd = Object.fromEntries(fs.existsSync(path.join(dist, 'audio')) ? fs.readdirSync(path.join(dist, 'audio')).map((f) => [path.parse(f).name, fs.readFileSync(path.join(dist, 'audio', f)).toString('base64')]) : []);
+
 html = html
   .replace(/<link rel="preload"[^>]*>/g, '')
   .replace(/<link rel="stylesheet"[^>]*>/g, () => `<style>\n${css}\n</style>`)
   .replace(/<script type="module"[^>]*src="[^"]+\.js"[^>]*><\/script>/g, '')
   .replace(/<link rel="modulepreload"[^>]*>/g, '')
-  .replace('</body>', () => `<script>window.__PREV=${JSON.stringify(prev)}</script>\n<script>\n${js.replace(/<\/script/g, '<\\/script')}\n</script>\n</body>`);
+  .replace('</body>', () => `<script>window.__PREV=${JSON.stringify(prev)};window.__SND=${JSON.stringify(snd)}</script>\n<script>\n${js.replace(/<\/script/g, '<\\/script')}\n</script>\n</body>`);
 
 const out = path.join(outDir, 'PRL-Rally.html');
 fs.writeFileSync(out, html);

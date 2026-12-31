@@ -24,6 +24,18 @@ Fiat 125p, Fiat 125p Kombi, Fiat 126p, Polonez, Syrena 105, Syrena Bosto, Warsza
 (`src/vehicles/models/`). Ich eksport GLB leży w `models/auta/`.
 Nazwy marek i modeli są znakami towarowymi ich właścicieli.
 
+## Naklejki i malowania
+
+Numery, pasy, flagi, znaki i napisy z epoki są rysowane w kodzie (`src/vehicles/stickers.js`)
+własnym krojem i układem. Nie są kopiami znaków graficznych firm; nazwy należą do ich właścicieli.
+
+## Dźwięk
+
+Silniki, opony, pociąg i otoczenie są liczone na żywo w kodzie. Wyjątek: `public/audio/maluch.mp3`,
+nagranie silnika Fiata 126p dostarczone przez właściciela projektu i przerobione do pętli.
+**Autor i źródło nagrania: do uzupełnienia przed publikacją.** Ten plik nie jest objęty licencją CC BY 4.0
+ani MIT z tego repozytorium. Bez niego gra używa silnika liczonego w kodzie.
+
 ## Czcionki / Fonts — SIL Open Font License 1.1
 
 - **Inter** — Copyright 2020 The Inter Project Authors

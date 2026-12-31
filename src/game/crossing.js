@@ -50,7 +50,7 @@ export class Crossing {
     const h = new THREE.Group(); h.position.set(x, y + 1.02, z); h.rotation.y = ry; const m = new THREE.Mesh(g.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 })); m.castShadow = true; h.add(m); this.group.add(h); // local +X points across the road for both booms
     const c = this.c, mid = [c.x + c.tx * s * OFF, c.z + c.tz * s * OFF]; const a = { s, h, m, L, broken: 0, base: h.position.clone(), body: { spec: { W: 0.16, L: this.hw * 2 + 1.6 }, m: 1e8, cgz: 0, big: 1, p: new THREE.Vector3(mid[0], y + 0.8, mid[1]), v: new THREE.Vector3(), w: new THREE.Vector3(), fw: new THREE.Vector3(c.nx, 0, c.nz), I: { y: 1e12 } } }; m.rotation.y = 0; h.updateMatrixWorld(true); const e = new THREE.Vector3(1, 0, 0).applyQuaternion(h.quaternion), across = (e.x * c.nx + e.z * c.nz) * s; if (across > 0) h.rotation.y += Math.PI; this.arms.push(a);
   }
-  reset() { this.st = 'open'; this.t = 0; this.cool = 0; this.laps.clear(); this.train.visible = false; this.k = 0; for (const a of this.arms) this._mend(a); this._pose(0); }
+  reset() { this.st = 'open'; this.t = 0; this.head2 = -999; this.horned = 0; this.cool = 0; this.laps.clear(); this.train.visible = false; this.k = 0; for (const a of this.arms) this._mend(a); this._pose(0); }
   _mend(a) { a.broken = 0; a.h.position.copy(a.base); a.m.rotation.set(0, 0, 0); a.m.position.set(0, 0, 0); a.vy = 0; }
   trigger() { if (this.st !== 'open' || this.cool > 0) return false; this.st = 'shut'; this.t = 0; this.from = Math.random() < 0.5 ? 1 : -1; return true; }
   get closed() { return this.st === 'shut' && this.t > 0.6; }

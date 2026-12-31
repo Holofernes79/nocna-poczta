@@ -45,6 +45,9 @@ Fiat 125p, Fiat 125p Kombi, Fiat 126p, Polonez MR'78, Syrena 105, Syrena Bosto, 
 
 - **Wyścig**: pięciu rywali, od jednego do trzech okrążeń, trzy poziomy trudności, tabela wyników.
 - **Swobodna jazda**: ruch innych aut i piesi na poboczu.
+- **Zderzenia aut**: odbicie zależy od masy i prędkości, a uderzenie w tylny bok obraca auto (manewr PIT).
+- **Życie na trasie**: przejazd kolejowy ze szlabanami i pociągiem, kałuże z wodą na szybie i wycieraczki, sarny, krowy, traktor Ursus na poboczu i kibice na zakrętach.
+- **Malowanie**: kolor i wykończenie lakieru, gotowe malowania i naklejki kładzione wprost na modelu, osobno dla każdego auta. Zapis zostaje w przeglądarce.
 - **Rozwóz paczek**: osiem adresów na trasie. Ładunek przesuwa się na zakrętach i może spaść, a zgubioną paczkę da się podnieść.
 - **Próba czasowa**: punkty kontrolne i duch najlepszego przejazdu.
 - **Pora dnia i pogoda** do wyboru przed jazdą.
@@ -63,6 +66,7 @@ Fiat 125p, Fiat 125p Kombi, Fiat 126p, Polonez MR'78, Syrena 105, Syrena Bosto, 
 | `C` | zmiana kamery |
 | `R` | powrót na drogę |
 | `L` | światła |
+| `V` | wycieraczki |
 | `P` | tryb foto |
 | `M` / `N` | dźwięk / muzyka |
 | `H` | dane techniczne, w tym liczba klatek |
@@ -120,6 +124,14 @@ projekt nie jest z nimi powiązany. Szczegóły licencji: [ASSETS.md](ASSETS.md)
 
 ```bash
 node tools/physics_test.mjs all polonez
+```
+
+Test zdarzeń na trasie, zderzeń i garażu (dwa pierwsze przy włączonym `npm run dev`, adres jako argument):
+
+```bash
+node tools/live_test.mjs http://127.0.0.1:5173/
+node tools/garage_test.mjs http://127.0.0.1:5173/
+node tools/crash_test.mjs
 ```
 
 ## Technologie
