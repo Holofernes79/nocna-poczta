@@ -56,29 +56,29 @@ function leafy({ trunk = 0x5a4130, cols, H = 7, R = 2.6, blobs = 9, cards = 900,
   return { lod: 58, near: near.build(), far: far.build(), tiny: tiny.build(), cast: cast.build(), r: birch ? 0.3 : 0.45, shadow: true, tint: 0.2 };
 }
 
-function pine() { // wind-bent Baltic pine with flat faceted crowns
-  const near = new GB(), far = new GB(), r = rng(77); let p = [0, 0, 0]; const N = [];
+function pine() { // wind-bent Baltic pine: flat crowns built from tufts of needles
+  const near = new GB(), far = new GB(), cast = new GB(), tiny = new GB(), r = rng(77); let p = [0, 0, 0]; const N = [];
   for (let i = 0; i < 6; i++) { const q = [p[0] + 0.16 + r() * 0.12, p[1] + 1.0, p[2] + (r() - 0.5) * 0.24]; near.beam(p, [q[0], q[1] + 0.08, q[2]], 0.34 - i * 0.035, i > 2 ? 0xa5613a : 0x6f4a34); p = q; N.push(p); }
-  const cr = [[p[0], p[1] + 0.5, p[2], 1.95], [p[0] + 1.9, p[1] - 0.5, 0.7, 1.45], [p[0] - 1.9, p[1] - 0.8, -0.5, 1.5], [p[0] + 0.3, p[1] - 0.1, -1.9, 1.35], [p[0] - 0.4, p[1] - 1.4, 1.8, 1.25], [p[0] + 1.3, p[1] + 0.8, -0.9, 1.1]];
-  cr.forEach(([x, y, z, b], i) => {
-    if (i) near.beam(N[3], [x, y - 0.15, z], 0.1, 0x8a5536);
-    near.blob(b, 1, x, y, z, (a, yy, c, ny) => (ny > 0.55 ? 0x86994c : ny > 0.1 ? 0x6b8442 : ny > -0.3 ? 0x4d6634 : 0x384a29), { sy: 0.5, jitter: 0.07, seed: i + 2, sway: 0.05 });
-    far.blob(b * 1.05, 0, x, y, z, (a, yy, c, ny) => (ny > 0 ? 0x748b46 : 0x46602f), { sy: 0.5, jitter: 0.1, seed: i });
+  const cr = [[p[0], p[1] + 0.5, p[2], 1.95], [p[0] + 1.9, p[1] - 0.5, 0.7, 1.45], [p[0] - 1.9, p[1] - 0.8, -0.5, 1.5], [p[0] + 0.3, p[1] - 0.1, -1.9, 1.35], [p[0] - 0.4, p[1] - 1.4, 1.8, 1.25], [p[0] + 1.3, p[1] + 0.8, -0.9, 1.1]], tuft = (g, [x, y, z, b], n, k) => { for (let i = 0; i < n; i++) { const u = 0.95 - (1.35 * (i + 0.5)) / n, a = i * 2.4 + x, q = Math.sqrt(Math.max(0, 1 - u * u)), c = Math.cos(a), s = Math.sin(a), l = b * k * (0.8 + r() * 0.35), o = [c * q * l, (u * 0.55 + 0.12) * l, s * q * l], ro = r() * 3.1, w = l * 0.42, sd = [-s * Math.cos(ro) * w, Math.sin(ro) * w, c * Math.cos(ro) * w], h = Math.hypot(c * q * 0.7, 0.8 + u * 0.5, s * q * 0.7); g.card('spruce', [x + c * q * b * 0.25, y + u * b * 0.12, z + s * q * b * 0.25], o, sd, 0.05, 0x2c3a22, mix(0x66803e, 0xa3b162, Math.max(0, u) * 0.7 + r() * 0.3), [(c * q * 0.7) / h, (0.8 + u * 0.5) / h, (s * q * 0.7) / h], 0.04, 1); } };
+  cr.forEach((c, i) => {
+    const [x, y, z, b] = c; if (i) near.beam(N[3], [x, y - 0.15, z], 0.1, 0x8a5536);
+    near.blob(b * 0.62, 0, x, y, z, 0x33452a, { sy: 0.42, jitter: 0.1, seed: i + 2, sway: 0.03 }); tuft(near, c, 34, 1.12); far.blob(b * 0.7, 0, x, y, z, (a, yy, q, ny) => (ny > 0 ? 0x5c7440 : 0x34472a), { sy: 0.45, jitter: 0.1, seed: i, sway: 0.03 }); tuft(far, c, 10, 1.3);
+    cast.blob(b * 0.8, 0, x, y, z, 0, { sy: 0.42, sway: 0.03 }); tuft(cast, c, 9, 1.08); tiny.blob(b * 1.02, 0, x, y, z, (a, yy, q, ny) => (ny > 0 ? 0x6f8746 : 0x3f552c), { sy: 0.5, jitter: 0.12, seed: i, sway: 0.001 });
   });
-  far.beam([0, 0, 0], [p[0], p[1], p[2]], 0.26, 0x84533a);
-  return { near: near.build(), far: far.build(), r: 0.4, shadow: true, tint: 0.14 };
+  for (const g of [far, cast, tiny]) g.beam([0, 0, 0], [p[0], p[1], p[2]], 0.26, 0x84533a);
+  return { lod: 60, near: near.build(), far: far.build(), cast: cast.build(), tiny: tiny.build(), r: 0.4, shadow: true, tint: 0.14 };
 }
 
 function rock(cols, sy, seed, snow) {
-  const g = new GB(); g.blob(1, 1, 0, 0.35, 0, (x, y, z, ny) => (snow && ny > 0.55 ? 0xe6eefa : ny > 0.4 ? cols[1] : cols[0]), { sy, jitter: 0.26, seed });
-  if (seed % 2) g.blob(0.5, 1, 0.9, 0.1, 0.3, cols[0], { sy, jitter: 0.25, seed: seed + 5 });
+  const g = new GB(); g.blob(1, 1, 0, 0.35, 0, (x, y, z, ny) => (snow && ny > 0.55 ? 0xe6eefa : ny > 0.4 ? cols[1] : cols[0]), { sy, jitter: 0.26, seed, glow: -4 });
+  if (seed % 2) g.blob(0.5, 1, 0.9, 0.1, 0.3, cols[0], { sy, jitter: 0.25, seed: seed + 5, glow: -4 });
   return { near: g.build(), r: 0.9, solid: true, shadow: true, tint: 0.1, max: 260 };
 }
 
 function crag(seed) { // Jurassic limestone outcrop
   const g = new GB(), r = rng(seed), f = (x, y, z, ny) => (ny > 0.62 ? (Math.sin(x * 3 + z * 5) > 0.3 ? 0xa9b77a : 0xe6e2d4) : ny > 0.1 ? 0xdedacc : 0xb8b4a6);
-  for (let i = 0; i < 9; i++) { const h = 2 + r() * 4.6, x = (i - 4) * 1.5 + r(), z = (r() - 0.5) * 3.4; g.blob(1.7 + r() * 0.8, 1, x, h * 0.42, z, f, { sy: h / 2.6, jitter: 0.17, seed: i * 3 + seed }); }
-  for (let i = 0; i < 6; i++) g.blob(0.5 + r() * 0.5, 0, (r() - 0.5) * 16, 0.2, 2.5 + r() * 2.5, f, { jitter: 0.2, seed: i });
+  for (let i = 0; i < 9; i++) { const h = 2 + r() * 4.6, x = (i - 4) * 1.5 + r(), z = (r() - 0.5) * 3.4; g.blob(1.7 + r() * 0.8, 1, x, h * 0.42, z, f, { sy: h / 2.6, jitter: 0.17, seed: i * 3 + seed, glow: -4 }); }
+  for (let i = 0; i < 6; i++) g.blob(0.5 + r() * 0.5, 0, (r() - 0.5) * 16, 0.2, 2.5 + r() * 2.5, f, { jitter: 0.2, seed: i, glow: -4 });
   return { near: g.build(), r: 5.5, solid: true, shadow: true, tint: 0.04, max: 900 };
 }
 

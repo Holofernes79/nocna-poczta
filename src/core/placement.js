@@ -58,7 +58,7 @@ export function placeAll(world) {
     const [w, dp] = d.box || [0, 0], R = Math.hypot(w, dp) / 2 * scale;
     let y; if (d.noFlat) y = o.y; else if (map.city) y = T.groundAt(x, z); else y = T.flatten(x, z, (d.pad || R) * (d.pad ? scale : 0.92));
     put(name, x, z, ry, scale, { y, collide: false });
-    if (w && !d.noFlat) T.shadeAt(x, z, R + 0.6, snow ? 0.24 : 0.38); if (w && d.h && !d.noFlat && !d.columns) world.solids.push([x, z, (w / 2) * scale, (dp / 2) * scale, ry, y + d.h * 0.5 * scale]); if (w) { col.box(x, z, (w / 2) * scale, (dp / 2) * scale, ry, y, d.h || 8); take(x, z, R + (o.gap ?? 1.5)); }
+    if (w && !d.noFlat) T.shadeAt(x, z, R + 0.6, snow ? 0.24 : 0.38); if (w && d.h && !d.noFlat && !d.columns) world.solids?.push([x, z, (w / 2) * scale, (dp / 2) * scale, ry, y + d.h * 0.5 * scale]); if (w) { col.box(x, z, (w / 2) * scale, (dp / 2) * scale, ry, y, d.h || 8); take(x, z, R + (o.gap ?? 1.5)); }
     const loc = (p) => [x + (Math.cos(ry) * p[0] + Math.sin(ry) * p[2]) * scale, y + p[1] * scale, z + (-Math.sin(ry) * p[0] + Math.cos(ry) * p[2]) * scale];
     if (d.smoke && (snow || r() < 0.55)) smoke.push(loc(d.smoke)); if (d.beacon) beacons.push(loc(d.beacon)); if (d.glow) lampList.push({ p: loc(d.glow), big: 1 });
     if (d.columns) for (let i = 0; i <= d.columns.n; i++) { const c = loc([(i - d.columns.n / 2) * d.columns.sp, 0, 0]); col.circle(c[0], c[2], d.columns.r, y - 40, 60); take(c[0], c[2], 4); }
@@ -209,7 +209,6 @@ export function placeAll(world) {
   // ---- road edge: tall grass on the verge, fallen leaves or petals on the carriageway, sand drifts
   const flat = (name, x, z, y, s) => { M.compose(P.set(x, y, z), Q.setFromUnitVectors(UP, T.normalAt(x, z, S)).multiply(new THREE.Quaternion().setFromAxisAngle(UP, r() * 6.28)), S.set(s, s, s)); sc.add(name, M, tint(0.1)); };
   if (map.leaves || map.petals) { const k = nature(map.leaves ? 'liscie' : 'platki'); for (let i = 0; i < t.n; i++) for (let q = 0; q < 3; q++) { const u = 1 - r() * r() * 0.55, l = (r() < 0.5 ? 1 : -1) * (hw + 1.4) * u; if (t.bridge[i] || (map.petals && r() < 0.45)) continue; const [x, z] = side(i, l); flat(k, x, z, T.groundAt(x, z) + 0.012, 0.8 + r() * 0.5); } }
-  if (map.dune) { const k = nature('piasek'); for (let i = 0; i < t.n; i += 2) for (const s of [-1, 1]) { if (r() < 0.4) continue; const [x, z] = side(i, s * (hw - 0.3 + r() * 1.2)); flat(k, x, z, T.groundAt(x, z) - 0.09, 0.7 + r() * 0.7); } }
   if (!snow && !map.city) { const k = nature(map.dune ? 'trawaWydma' : map.leaves ? 'trawaSucha' : 'trawa'); for (let i = 0; i < t.n; i++) for (const s of [-1, 1]) for (let q = 0; q < (map.dune ? 2 : 3); q++) { const l = s * (hw + 1.7 + r() * r() * 9), [x, z] = side(i, l); if (t.bridge[i] || wd(x, z) < 1.5 || rd(x, z) < hw + 1.4 || T.field(T.dirt, x, z) > 0.3 || T.noise.noise(x * 0.045, z * 0.045) < (map.leaves ? -0.35 : -0.05)) continue; put(k, x, z, r() * 6, 0.42 + r() * 0.42); } }
   if (map.city) for (let i = 0; i < t.n; i += 8) for (const s of [-1, 1]) { const [x, z] = side(i, s * (hw + 2.6)); if (t.bridge[i] || r() < 0.55 || wd(x, z) < 2 || !ok(x, z, 1.2)) continue; put(pick(), x, z, r() * 6, 0.62 + r() * 0.2); take(x, z, 1.8); }
 

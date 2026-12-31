@@ -25,6 +25,7 @@ export class Sky {
         float h3(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
         float h2(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
         float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h2(i), h2(i+vec2(1,0)), f.x), mix(h2(i+vec2(0,1)), h2(i+vec2(1,1)), f.x), f.y); }
+        float cl(vec2 p){ float a = .5, o = 0.; mat2 m = mat2(1.6, 1.2, -1.2, 1.6); for (int i = 0; i < 5; i++) { o += a * vn(p); p = m * p + 3.1; a *= .5; } return o; }
         void main(){ vec3 d = normalize(vD); float y = max(d.y, 0.);
           vec3 c = mix(hor, mid, smoothstep(0.0, 0.22, y)); c = mix(c, top, smoothstep(0.16, 0.75, y));
           float s = max(dot(d, dir), 0.);
@@ -33,8 +34,8 @@ export class Sky {
           else { float m = smoothstep(0.99955, 0.99965, s); vec3 r = normalize(cross(dir, vec3(0,1,0))); float cut = smoothstep(0.99962, 0.99952, dot(d, normalize(dir + r * 0.017)));
             c += vec3(1., .96, .86) * m * cut * 2.4 * (1. - over); }
           if (stars > 0.) { vec3 q = floor(d * 190.); float r = h3(q); vec3 f = fract(d * 190.) - .5; c += vec3(.85,.92,1.) * step(.9972, r) * smoothstep(.32, .0, length(f)) * stars * (.55 + .45 * sin(uTime * 2. + r * 900.)) * smoothstep(.02, .25, d.y) * (1. - over); }
-          if (d.y > 0.02) { vec2 p = d.xz / (d.y + .16) * 1.5 + uTime * .003; float n = vn(p) * .55 + vn(p * 2.3) * .28 + vn(p * 5.1) * .17;
-            float k = smoothstep(.56 - over * .5, .86 - over * .3, n) * smoothstep(.02, .2, d.y); c = mix(c, mix(hor, fogc, .5) * (1. + .15 * n), k * (.42 + over * .5)); }
+          if (d.y > .015) { vec2 p = d.xz / (d.y + .13) * 1.15 + uTime * .0022, l = normalize(dir.xz + 1e-4) * .09; float n = cl(p), k = smoothstep(.53 - over * .42, .74 - over * .2, n) * smoothstep(.015, .13, d.y);
+            float sh = clamp((n - cl(p + l)) * 3.4 + .62 - (n - .55) * .7, 0., 1.); vec3 lit = mix(mix(mid, fogc, .4) * .82, hor * .55 + sunc * .5, sh) * mix(1., .3, step(.5, stars)); lit += sunc * pow(s, 10.) * (1. - k) * .5; c = mix(c, lit, k * mix(.93, .97, over)); }
           c = mix(c, fogc, smoothstep(.10 + over * .16, -.02, d.y) * .92);
           gl_FragColor = vec4(c, 1.); }`,
     });
@@ -71,7 +72,7 @@ export class Sky {
     this.renderer.toneMappingExposure = T.exp;
     shared.uNight.value = Math.max(T.night, fogW ? 0.7 : fall ? 0.6 : 0); shared.uWet.value = fall && !this.map.winter ? 1 : this.map.road === 'brukMokry' ? 0.45 : this.map.wet || 0;
     shared.uCloud.value = T.stars > 0.5 || over ? 0 : time === 'dzien' ? 0.34 : 0.2; shared.uWind.value = fall ? 1.7 : fogW ? 0.5 : 1;
-    this.clouds.visible = T.stars === 0 && !over; this.cloudMat.color.set(time === 'dzien' ? 0xffffff : 0xffe2c4); this.cloudMat.emissive = new THREE.Color(T.hor).multiplyScalar(0.25);
+    this.clouds.visible = false; this.cloudMat.color.set(time === 'dzien' ? 0xffffff : 0xffe2c4); this.cloudMat.emissive = new THREE.Color(T.hor).multiplyScalar(0.25);
     // reflections come from the sky itself
     const s = new THREE.Scene(), d = new THREE.Mesh(this.dome.geometry, this.dome.material); s.add(d);
     const gr = new THREE.Mesh(new THREE.CircleGeometry(9, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: grey(this.map.ground.base, 0.65).multiplyScalar(0.12 + T.si * 0.09) })); gr.position.y = -1.2; s.add(gr);

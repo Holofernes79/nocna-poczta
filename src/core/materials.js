@@ -145,7 +145,11 @@ export function makeMaterials(map) {
           float v = fract(r * 7.0 + dot(normalize(vViewPosition), vec3(3.1, 5.3, 2.7)) * 3.0);
           totalEmissiveRadiance += vec3(0.8, 0.9, 1.0) * step(0.992, r) * smoothstep(0.86, 1.0, v) * 0.7 * (1.0 - smoothstep(6.0, 34.0, length(vViewPosition))); }` : '#include <emissivemap_fragment>');
   };
-  const far = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }); far.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse *= 1.9;').replace('#include <fog_fragment>', 'float ff = 1.0 - exp(-pow(vFogDepth * fogDensity * FARFOG, 2.0)); gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, min(ff, .93));'.replace('FARFOG', map.mountains && map.mountains.sharp > 0.3 ? '0.24' : '0.45')); };
+  const far = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }); far.onBeforeCompile = (s) => { s.uniforms.uDetail = shared.uDetail; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = position;'); // ridges and gullies on the distant slopes
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform sampler2D uDetail; float fh(vec3 p){ vec2 q = p.xz * .0021 + p.y * .0009; return texture2D(uDetail, q).r * .5 + texture2D(uDetail, q * 2.7 + .3).r * .3 + texture2D(uDetail, q * 7.9 + .7).r * .2; }')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat f0 = fh(vWP); diffuseColor.rgb *= .62 + f0 * .78;')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ float e = 9.; vec3 g = vec3(fh(vWP + vec3(e, 0., 0.)) - f0, 0., fh(vWP + vec3(0., 0., e)) - f0); normal = normalize(normal - (viewMatrix * vec4(g, 0.)).xyz * FARB); }'.replace('FARB', map.mountains && map.mountains.sharp > 0.3 ? '7.' : '3.5'));
+    s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse *= 1.9;').replace('#include <fog_fragment>', 'float ff = 1.0 - exp(-pow(vFogDepth * fogDensity * FARFOG, 2.0)); gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, min(ff, .93));'.replace('FARFOG', map.mountains && map.mountains.sharp > 0.3 ? '0.24' : '0.45')); };
   const rt = roadTextures(map.road, map.width);
   const road = new THREE.MeshStandardMaterial({ ...rt, roughness: 1, metalness: 0, normalScale: new THREE.Vector2(1, 1).multiplyScalar(map.road === 'brukMokry' ? 0.5 : 0.9), envMapIntensity: map.road === 'brukMokry' ? 1.1 : 0.5 });
   road.onBeforeCompile = (s) => {
@@ -204,7 +208,7 @@ export function propMaterial(leafy = false) {
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       attribute vec2 aFx; uniform float uTime, uWind, uNight; varying float vGlow, vLeaf, vAo, vSurf; varying vec3 vOP, vON;${leafy ? ' varying vec2 vLUv;' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vLeaf = step(0.0001, aFx.y); vOP = position; vON = normal; vSurf = max(-aFx.x, 0.); ${leafy ? 'vLUv = uv;' : ''}
+        vLeaf = step(0.0001, aFx.y); vOP = position; vON = normal; vSurf = aFx.x > .5 && aFx.x < 1.5 ? -1. : max(-aFx.x, 0.); ${leafy ? 'vLUv = uv;' : ''}
         vAo = 1. - .34 * exp(-max(position.y, 0.) * 1.5) * step(abs(normal.y), .7) * (1. - vLeaf); // things get darker where they meet the ground
         #ifdef USE_INSTANCING
           vec3 ip = instanceMatrix[3].xyz;
@@ -218,9 +222,10 @@ export function propMaterial(leafy = false) {
           float fl = w > 0.86 ? 0.75 + 0.25 * sin(uTime * (5. + w * 6.) + w * 40.) : 1.0;
           vGlow = max(aFx.x, 0.) * uNight * uNight * fl * (w < mix(0.62, 0.2, smoothstep(0.65, 1.0, uNight)) && aFx.x < 1.5 ? 0.05 : 1.0); }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying float vGlow, vLeaf, vAo, vSurf; varying vec3 vOP, vON; uniform sampler2D uDetail;${leafy ? ' varying vec2 vLUv; uniform sampler2D uLeaf;' : ''}`)
+      varying float vGlow, vLeaf, vAo, vSurf; varying vec3 vOP, vON; uniform sampler2D uDetail; uniform float uNight; float hb;${leafy ? ' varying vec2 vLUv; uniform sampler2D uLeaf;' : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         ${leafy ? LEAF_CUT : ''}
+        if (vSurf < -.5) { float sk = texture2D(uDetail, vec2(vOP.x + vOP.z, vOP.y * .6) * .13).r; diffuseColor.rgb = mix(mix(vec3(.035, .05, .06), vec3(.3, .4, .48), smoothstep(.42, .62, sk)), diffuseColor.rgb, smoothstep(0., .5, uNight)); } // by day the panes mirror the sky
         { vec3 an = abs(vON); float side = an.x > an.z ? vOP.z : vOP.x, lum = dot(diffuseColor.rgb, vec3(.3, .59, .11)), sf = floor(vSurf + .5), k = 1.;
           if (vLeaf > .5) { ${leafy ? 'if (vLUv.x < -.5)' : ''} { float r = texture2D(uDetail, vec2(atan(vOP.z, vOP.x) * 1.9, vOP.y * .35)).b * .6 + texture2D(uDetail, vec2(atan(vOP.z, vOP.x) * 5., vOP.y * .9)).g * .4; k = .62 + r * .76; } } // needles hang down
           else if (sf > .5 && sf < 2.5) { // roof tiles and bricks: courses with staggered joints, faded before they shimmer
@@ -228,10 +233,11 @@ export function propMaterial(leafy = false) {
             float h = fract(sin(dot(id, vec2(12.99, 78.23))) * 43758.5), fw = max(fwidth(vOP.y / sz.y), fwidth(side / sz.x)), fade = 1. - smoothstep(.25, .75, fw);
             float line = sf < 1.5 ? smoothstep(.0, .3, c.y) * (.82 + .18 * smoothstep(.0, .12, min(c.x, 1. - c.x))) : smoothstep(.02, .16, min(c.y, 1. - c.y)) * smoothstep(.0, .07, min(c.x, 1. - c.x));
             k = mix(sf < 1.5 ? .84 : .93, (sf < 1.5 ? .52 + .48 * line : 1. + (1. - line) * .3) * (.8 + h * .38), fade) * (.86 + .28 * texture2D(uDetail, vec2(side, vOP.y) * .13).r); }
+          else if (sf > 3.5) { vec3 bw = an * an; bw /= bw.x + bw.y + bw.z; vec3 P = vOP * .11; float a = texture2D(uDetail, P.zy * vec2(1., 1.7)).r * bw.x + texture2D(uDetail, P.xz).r * bw.y + texture2D(uDetail, P.xy * vec2(1., 1.7)).r * bw.z; P *= 5.3; float b = texture2D(uDetail, P.zy).r * bw.x + texture2D(uDetail, P.xz).r * bw.y + texture2D(uDetail, P.xy).r * bw.z; k = .5 + a * .62 + b * .42 - .3 * smoothstep(.06, .0, abs(a - .47)); } // limestone and granite with cracks
           else if (sf > 2.5) k = .82 + .2 * texture2D(uDetail, vec2(side, vOP.y) * .09).r + .16 * texture2D(uDetail, vec2(side, vOP.y) * .6).b; // weathered plaster
           else { vec2 q = an.y > .72 ? vOP.xz * .5 : vec2(side * .16, vOP.y * .85); float dt = texture2D(uDetail, q).r * .55 + texture2D(uDetail, q * 3.7 + .37).r * .45; k = 1. + (dt - .5) * mix(1.15, .16, smoothstep(.12, .5, lum)); } // wood grain, stone
-          diffuseColor.rgb *= mix(vAo * k, 1., min(vGlow, 1.)); }`)
-      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nif (vLeaf > .5) normal *= faceDirection;') // leaves keep their outward normal on both sides
+          diffuseColor.rgb *= mix(vAo * k, 1., min(vGlow, 1.)); hb = (sf > 3.5 ? k * .16 : sf > .5 && sf < 2.5 ? k * .035 : k * .022) * (1. - vLeaf) * step(vGlow, .01); }`)
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nif (vLeaf > .5) normal *= faceDirection; else if (length(vViewPosition) < 70.) { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1), lim = abs(dt); vec3 g = sign(dt) * (clamp(dFdx(hb), -.05, .05) * r1 + clamp(dFdy(hb), -.05, .05) * r2); normal = normalize(max(lim, 1e-9) * normal - g * (1. - smoothstep(35., 70., length(vViewPosition)))); }') // leaves keep their outward normal on both sides
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse *= 1.65 + vLeaf * .1;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vGlow * 2.1;');
   };
