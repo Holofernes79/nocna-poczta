@@ -20,7 +20,7 @@
 
 ▶ **https://holofernes79.github.io/nocna-poczta/** — wersja przeglądarkowa, bez instalacji (GitHub Pages).
 
-Gra 3D o rozwożeniu paczek po Polsce klasycznymi autami. Dziewięć tras, jedenaście aut, cztery pory roku, dzień i noc. Jedziesz spokojnie z delikatnym ładunkiem albo ścigasz się z duchem swojego najlepszego przejazdu.
+Gra 3D o rozwożeniu paczek po Polsce klasycznymi autami. Dziewięć tras, jedenaście aut, cztery pory roku, dzień i noc. Jedziesz spokojnie z paczkami albo ścigasz się z duchem swojego najlepszego przejazdu.
 
 **Night Mail** is a cozy 3D driving game: pick one of nine Polish routes and one of eleven classic cars, then deliver fragile parcels or race the clock against your own ghost. Polish and English interface.
 
@@ -54,7 +54,7 @@ Fiat 125p, Fiat 125p Kombi, Fiat 126p, Polonez MR'78, Syrena 105, Syrena Bosto, 
 
 | Klawisz | Akcja |
 |---|---|
-| `W` `S` / `↑` `↓` | gaz, hamulec i cofanie |
+| `W` `S` / `↑` `↓` | gaz, hamulec i cofanie (kamera patrzy wtedy do tyłu) |
 | `A` `D` / `←` `→` | skręt |
 | `Space` | hamulec ręczny |
 | Mysz | obrót kamery, kółko przybliża |
