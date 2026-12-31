@@ -2,8 +2,10 @@ import * as THREE from 'three';
 import { Car } from '../vehicles/car.js';
 import { addLod } from '../vehicles/lod.js';
 import { CARS } from '../vehicles/specs.js';
-import { bump, racingLine, speedPlan } from './rivals.js';
+import { racingLine, speedPlan } from './rivals.js';
+import { bump, settle } from '../vehicles/contact.js';
 import { GB } from '../props/builder.js';
+import { SURFACES } from '../vehicles/physics.js';
 import { shared } from '../core/materials.js';
 import { clamp } from '../util/math.js';
 
@@ -13,11 +15,27 @@ const loop = (d, L) => (d > L / 2 ? d - L : d < -L / 2 ? d + L : d);
 /** Everyday traffic: keeps right, slows for bends and for whoever is in front. It rolls on the real ground but needs no full physics. */
 class Local {
   constructor(m, i, dir) { const g = m.g, spec = CARS[(i * 3 + 1 + CARS.findIndex((c) => c.id === g.spec.id)) % CARS.length]; this.m = m; this.spec = spec; this.dir = dir; this.v = 9; this.cruise = 11 + ((i * 37) % 10) * 0.55; this.stop = 0; this.push = 0; this.car = new Car(spec, (i * 2 + 1) % spec.colors.length, g.car.season); this.car.ready.then(() => { addLod(this.car); this.ok = true; }); this.car.group.visible = false; g.world.scene.add(this.car.group); this.roll = 0;
-    const W = spec.W, L = spec.L, ms = spec.phys.mass; this.body = { spec, m: ms, cgz: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), w: new THREE.Vector3(), fw: new THREE.Vector3(), I: new THREE.Vector3(1, (ms / 12) * (W * W + L * L), 1) }; }
+    const W = spec.W, L = spec.L, ms = spec.phys.mass; this.body = { spec, m: ms, cgz: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), w: new THREE.Vector3(), fw: new THREE.Vector3(), I: new THREE.Vector3(1, (ms / 12) * (W * W + L * L), 1) }; this.free = 0; this.turn = 0; }
+  /** Someone has run into it: from now on it slides like any heavy box on tyres, until it stands still. */
+  knock(v) { this.free = Math.max(this.free, 0.01); this.rest = 1.6 + Math.min(v * 0.25, 2); this.yaw = Math.atan2(this.body.fw.x, this.body.fw.z); }
+  slide(dt) {
+    const B = this.body, g = this.m.g, S = SURFACES[g.world.terrain.surfaceAt(B.p.x, B.p.z)] || SURFACES.asphalt, mu = S.mu * 9.81 * 0.82, n = 4, h = dt / n, L = this.spec.L, W = this.spec.W; for (let k = 0; k < n; k++) {
+      const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw); for (const q of [0.31, -0.31]) { const r = q * L, rx = fx * r, rz = fz * r, vx = B.v.x + B.w.y * rz, vz = B.v.z - B.w.y * rx, al = vx * fx + vz * fz, la = vx * fz - vz * fx, grip = mu * 0.5 * (q < 0 && B.upset > 0 ? 0.35 : 1), fl = -clamp(la / h * 0.35, -grip, grip), fa = -clamp(al / h * 0.35, -mu * 0.22, mu * 0.22), ax = fz * fl + fx * fa, az = -fx * fl + fz * fa; B.v.x += ax * h; B.v.z += az * h; B.w.y += ((rz * ax - rx * az) * B.m / B.I.y) * h; }
+      B.w.y *= 1 - 0.5 * h; this.yaw += B.w.y * h; B.p.x += B.v.x * h; B.p.z += B.v.z * h; }
+    for (const z of [L * 0.33, 0, -L * 0.33]) { const cx = B.p.x + Math.sin(this.yaw) * z, cz = B.p.z + Math.cos(this.yaw) * z, r = W / 2; for (const o of g.world.colliders.near(cx, cz)) { let nx = cx - o.x, nz = cz - o.z, pen; if (o.t === 0) { const d = Math.hypot(nx, nz) || 1; pen = r + o.r - d; nx /= d; nz /= d; } else { const lx = nx * o.c - nz * o.s, lz = nx * o.s + nz * o.c, qx = lx - clamp(lx, -o.hw, o.hw), qz = lz - clamp(lz, -o.hd, o.hd), d = Math.hypot(qx, qz); if (d < 1e-4) continue; pen = r - d; nx = (qx * o.c + qz * o.s) / d; nz = (-qx * o.s + qz * o.c) / d; } if (pen <= 0) continue; B.p.x += nx * pen; B.p.z += nz * pen; const vn = B.v.x * nx + B.v.z * nz; if (vn < 0) { B.v.x -= nx * vn * 1.15; B.v.z -= nz * vn * 1.15; B.w.y *= 0.7; } } }
+    const T = g.world.terrain, x = clamp(B.p.x, T.x0 + 16, T.x1 - 16), z = clamp(B.p.z, T.z0 + 16, T.z1 - 16); B.p.x = x; B.p.z = z; const t = g.world.track, q = t.project(x, z, t.at(this.s).i, 14); this.s = q.s; this.lat = q.lat; this.v = Math.hypot(B.v.x, B.v.z); this.free += dt;
+    if (this.v < 0.35 && Math.abs(B.w.y) < 0.15) { this.rest -= dt; if (this.rest <= 0) { const a = t.at(this.s), hw = g.map.width / 2, far = Math.abs(this.lat) > 14; this.free = 0; this.v = 0; this.push = far ? 0 : this.lat + this.dir * hw * 0.47; const d = this.yaw - (a.yaw + (this.dir < 0 ? Math.PI : 0)); this.turn = far ? 0 : Math.atan2(Math.sin(d), Math.cos(d)); this.ease = 1; } } return this.v < 1 ? 0 : 1;
+  }
   update(dt, others, cam, night, lon) {
     const { m } = this, g = m.g, t = g.world.track, T = g.world.terrain, hw = g.map.width / 2, L = t.length; let want = Math.min(this.cruise, m.plan[t.at(this.s + this.dir * 10).i]); for (const o of others) { if (o === this) continue; const d = loop(o.s - this.s, L) * this.dir; if (d > 0 && d < 8 + this.v * 1.9 && Math.abs(o.lat - this.lat) < 1.9) want = Math.min(want, Math.max(0, (d - 6.5) * 0.7 + (o.dir === undefined || o.dir === this.dir ? Math.max(0, o.v * 0.6) : 0))); }
-    if (this.stop > 0) { this.stop -= dt; want = 0; } this.v += clamp(want - this.v, -7 * dt, 1.8 * dt); this.v = Math.max(0, this.v); this.s = (this.s + this.dir * this.v * dt + L) % L; this.push *= Math.exp(-dt * (this.stop > 0 ? 0.2 : 0.8)); this.lat = -this.dir * hw * 0.47 + this.push;
-    const e = this.spec.L * 0.3, P = (d, out) => { const a = t.at((this.s + d * this.dir + L) % L); out.set(a.x + a.tz * this.lat, 0, a.z - a.tx * this.lat); out.y = T.groundAt(out.x, out.z); return a; }; P(e, v1); P(-e, v2); const G = this.car.group; G.position.addVectors(v1, v2).multiplyScalar(0.5); v1.sub(v2).normalize(); const n = T.normalAt(G.position.x, G.position.z, this.n || (this.n = new THREE.Vector3())); q1.setFromUnitVectors(UP, n); q2.setFromAxisAngle(UP, Math.atan2(v1.x, v1.z) + this.push * 0.12); G.quaternion.copy(q1).multiply(q2); this.body.fw.copy(v1); this.body.p.copy(G.position); this.body.p.y += 0.5; this.body.v.copy(v1).multiplyScalar(this.v); this.body.w.set(0, 0, 0);
+    if (this.stop > 0) { this.stop -= dt; want = 0; } settle(this.body, dt); const G = this.car.group, n = this.n || (this.n = new THREE.Vector3()), loose = this.free > 0;
+    if (loose) { this.slide(dt); want = 0; G.position.set(this.body.p.x, T.groundAt(this.body.p.x, this.body.p.z), this.body.p.z); v1.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
+    else {
+      if (this.ease) want = Math.min(want, 3.5); this.v += clamp(want - this.v, -7 * dt, 1.8 * dt); this.v = Math.max(0, this.v); this.s = (this.s + this.dir * this.v * dt * Math.max(0.25, Math.cos(this.turn)) + L) % L; const back = Math.exp(-dt * this.v * 0.24); this.push *= back; this.turn *= back; if (this.ease && Math.abs(this.push) + Math.abs(this.turn) < 0.15) this.ease = 0; this.lat = -this.dir * hw * 0.47 + this.push; // it finds its lane again only as it rolls
+      const e = this.spec.L * 0.3, P = (d, out) => { const a = t.at((this.s + d * this.dir + L) % L); out.set(a.x + a.tz * this.lat, 0, a.z - a.tx * this.lat); out.y = T.groundAt(out.x, out.z); return a; }; P(e, v1); P(-e, v2); G.position.addVectors(v1, v2).multiplyScalar(0.5); v1.sub(v2).normalize(); if (this.turn) v1.applyAxisAngle(UP, this.turn);
+      this.body.p.copy(G.position); this.body.p.y += 0.5; this.body.v.copy(v1).multiplyScalar(this.v); this.body.w.set(0, 0, 0);
+    }
+    this.body.p.y = G.position.y + 0.5; T.normalAt(G.position.x, G.position.z, n); q1.setFromUnitVectors(UP, n); q2.setFromAxisAngle(UP, Math.atan2(v1.x, v1.z)); G.quaternion.copy(q1).multiply(q2); if (loose) G.rotateZ(clamp((this.body.v.x * v1.z - this.body.v.z * v1.x) * 0.012, -0.09, 0.09)); this.body.fw.copy(v1);
     this.roll += (this.v / this.spec.wr) * dt; const d = cam.position.distanceTo(G.position); G.visible = this.ok; if (!this.ok) return; this.car.lod(d * cam.fov / 50); if (d < 90) for (const w of this.car.wheels) { if (w.axis === 'z') w.spin.rotation.z = -this.roll; else w.spin.rotation.x = this.roll * (w.dir || 1); } this.car.setLamps({ lights: lon, brake: want < this.v - 0.5, reverse: false, night, facing: v2.subVectors(cam.position, G.position).normalize().dot(v1) });
   }
 }
@@ -63,7 +81,9 @@ export class FreeMode {
   get target() { return null; }
   update(dt) {
     const g = this.g, t = g.world.track, p = g.phys, L = t.length, q = t.project(p.p.x, p.p.z, g.phys.hintT ?? -1, 10), a = t.at(q.s), al = p.fw.x * a.tx + p.fw.z * a.tz; this.me = { s: q.s, lat: q.lat, v: Math.abs(p.speed), dir: al > 0 ? 1 : -1 }; this.dist += Math.abs(p.speed) * dt; this.top = Math.max(this.top, Math.abs(p.speed) * 3.6);
-    const all = [...this.cars, this.me], n = shared.uNight.value, way = al >= 0 ? 1 : -1; for (const c of this.cars) { const d = loop(c.s - q.s, L) * way; if (d < -170 || d > 430) { c.s = (q.s + way * (d < 0 ? 300 + Math.random() * 90 : -120) + L) % L; if (all.some((o) => o !== c && Math.abs(loop(o.s - c.s, L)) < 14)) c.s = (c.s + way * 26 + L) % L; c.push = 0; c.stop = 0; } c.update(dt, all, g.cam, n, g.lightsOn); const v = c.ok ? bump(p, c.body) : 0; if (v > 0.6) { g.phys.impact = Math.max(g.phys.impact, v * 0.8); g.audio.thud?.(Math.min(1, v / 7)); c.stop = 3.5; const side = (c.car.group.position.x - p.p.x) * a.tz - (c.car.group.position.z - p.p.z) * a.tx; c.push = clamp(c.push + Math.sign(side) * Math.min(v * 0.12, 0.6), -1.6, 1.6); } }
+    const all = [...this.cars, this.me], n = shared.uNight.value, way = al >= 0 ? 1 : -1; for (const c of this.cars) { const d = loop(c.s - q.s, L) * way; if (d < -170 || d > 430) { c.s = (q.s + way * (d < 0 ? 300 + Math.random() * 90 : -120) + L) % L; if (all.some((o) => o !== c && Math.abs(loop(o.s - c.s, L)) < 14)) c.s = (c.s + way * 26 + L) % L; c.push = 0; c.stop = 0; c.free = c.turn = c.ease = 0; } c.update(dt, all, g.cam, n, g.lightsOn); const v = c.ok ? bump(p, c.body) : 0; if (v > 0.3) c.knock(v); if (v > 0.6) g.crash(v); }
+    for (let i = 0; i < this.cars.length; i++) for (let j = i + 1; j < this.cars.length; j++) { const A = this.cars[i], B = this.cars[j]; if (!(A.free > 0 || B.free > 0) || !A.ok || !B.ok) continue; const v = bump(A.body, B.body); if (v > 0.3) { A.knock(v); B.knock(v); } }
+    settle(p, dt);
     this.people.update(dt, q.s, { v: al * p.speed });
   }
   cargo() {}

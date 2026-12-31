@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { buildGates, best } from './modes.js';
-import { Rival, pickRivals, bump } from './rivals.js';
+import { Rival, pickRivals } from './rivals.js';
+import { bump, settle } from '../vehicles/contact.js';
 import { shared } from '../core/materials.js';
 import { clamp } from '../util/math.js';
 
@@ -37,7 +38,7 @@ export class RaceMode {
   sim(dt) {
     const g = this.g, go = this.state !== 'count', all = this.runners.map((r) => ({ r, s: r.s, lat: r.lat, v: r.phys.speed })); this._where();
     for (const r of this.runners) { if (r.me) continue; const R = r.r; if (this.state === 'run' && !this.me.finish) { const d = r.dist - this.me.dist; R.pace = clamp(1 - (d > 0 ? Math.max(0, d - 60) / 1400 : Math.max(-0.1, (d + 60) / 1100) * (d < -60 ? 1 : 0)), 0.86, 1.08); } R.drive(dt, all.filter((o) => o.r !== r), go); if (r.finish) R.phys.in.throttle *= 0.4; R.step(dt); }
-    const P = this.runners; for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { const v = bump(P[i].phys, P[j].phys); if (v > 0.8 && (P[i].me || P[j].me)) { g.phys.impact = Math.max(g.phys.impact, v * 0.8); g.audio.thud?.(Math.min(1, v / 7)); } }
+    settle(g.phys, dt); const P = this.runners; for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { const v = bump(P[i].phys, P[j].phys); if (v > 0.8 && (P[i].me || P[j].me)) { g.crash(v); } else if (v > 2.5) g.sparks(P[i].phys, v); }
     this.pos = this._rank().indexOf(this.me) + 1; const n = shared.uNight.value, lon = g.lightsOn; let near = null, nd = 1e9; for (const R of this.rivals) { const d = R.show(g.cam, n, lon); if (R.phys.wheels.some((w) => w.slip > 0.25) && d < 60) g.particles.wheels(R.phys, dt, R.phys.wet); if (d < nd) { nd = d; near = R; } } { const o = near && nd < 90 ? near.phys : null; let side = 0; if (o) { const e = g.cam.matrixWorld.elements; side = ((o.p.x - g.cam.position.x) * e[0] + (o.p.z - g.cam.position.z) * e[2]) / Math.max(nd, 3); } g.audio.other(o, nd, side, g.rig.name === 'cabin'); }
   }
   results() { const rank = this._rank(), lead = rank[0].finish, L = this.laps * this.g.world.track.length, v = L / Math.max(lead || this.t, 1); return rank.map((r, i) => ({ pos: i + 1, name: r.name, car: r.spec.name, me: !!r.me, time: r.finish ?? this.t + Math.max(0.4, (L - r.dist) / Math.min(v, 28)) })); }

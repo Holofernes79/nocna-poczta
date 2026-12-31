@@ -3,6 +3,7 @@ import { Car } from '../vehicles/car.js';
 import { addLod } from '../vehicles/lod.js';
 import { CARS, axles } from '../vehicles/specs.js';
 import { CarPhysics, SURFACES } from '../vehicles/physics.js';
+import { settle } from '../vehicles/contact.js';
 import { DS } from '../core/track.js';
 import { clamp, wrap } from '../util/math.js';
 
@@ -40,23 +41,14 @@ export class Rival {
   drive(dt, others, go) {
     const p = this.phys, t = this.world.track, I = p.in, v = Math.max(p.speed, 0), pr = t.project(p.p.x, p.p.z, this.hint, 8), hw = this.world.map.width / 2; if (this.hint >= 0 && pr.d > 25) this.hint = -1; else this.hint = pr.i; this.s = pr.s; this.lat = pr.lat;
     if (!go) { I.throttle = 0; I.brake = 0; I.hand = 1; I.steer = 0; return; }
+    if (p.upset > 0) { I.throttle = 0; I.hand = 0; I.brake = Math.abs(p.slipA) > 0.6 ? 0.7 : 0.15; I.steer = clamp(p.slipA * 1.6, -1, 1); this.off = clamp(pr.lat - this.line.lat[pr.i], -3, 3); return; } // knocked sideways: catch it, brake, then carry on
     let cap = 1e9, want = 0, near = 1e9; for (const o of others) { let d = o.s - pr.s; if (d < -t.length / 2) d += t.length; else if (d > t.length / 2) d -= t.length; const dl = o.lat - pr.lat, reach = 9 + v * 0.9, cl = v - o.v; if (d > 0.5 && d < reach && d < near && Math.abs(dl) < 2.3 && cl > -1.5) { near = d; const L = this.line.lat[(pr.i + 6) % t.n], left = hw - 0.9 - o.lat, right = hw - 0.9 + o.lat, side = Math.abs(left - right) < 0.8 ? (dl > 0 ? -1 : 1) : left > right ? 1 : -1; want = o.lat + side * 2.35 - L; if (d < 5.5 + Math.max(cl, 0) * 0.45 && Math.abs(dl) < 1.75) cap = Math.max(2, o.v - 0.6); } else if (Math.abs(d) < 4.6 && Math.abs(dl) < 2.5) want = this.off - Math.sign(dl) * 0.5; }
     this.off += clamp(want - this.off, -2.6 * dt, 2.6 * dt); const la = 5.5 + v * 0.42, a = t.at(pr.s + la), lat = clamp(this.line.lat[a.i] + this.off, 1.05 - hw, hw - 1.05), tx = a.x + a.tz * lat, tz = a.z - a.tx * lat, e = angle(Math.atan2(tx - p.p.x, tz - p.p.z) - Math.atan2(p.fw.x, p.fw.z));
     const vt = Math.min(this.plan[(pr.i + Math.round((2 + v * 0.12) / DS)) % t.n] * this.pace, cap, Math.abs(pr.lat) > hw + 0.6 ? 14 : 1e9); I.steer = clamp(e * 3, -1, 1); I.throttle = v < vt ? clamp((vt - v) * 0.7 + 0.12, 0, 1) : 0; I.brake = v > vt + 0.4 ? clamp((v - vt) * 0.32, 0, 1) : 0; I.hand = 0;
     // stuck against something: back out first, then the marshals help
     if (v < 1 && !(near < 7)) this.stuck += dt; else if (v > 3) this.stuck = 0; if (this.stuck > 1.6 && this.stuck < 3.2) { I.throttle = 0; I.brake = 1; I.steer = -I.steer; } if (this.stuck > 5 || p.flip > 1.2 || pr.d > 22) { this.stuck = 0; this.place(pr.s + 2, clamp(this.line.lat[pr.i], -1.5, 1.5)); this.resets = (this.resets || 0) + 1; }
   }
-  step(dt) { this.phys.step(dt); if (!Number.isFinite(this.phys.p.x + this.phys.q.w)) this.place(this.s || 0, 0); }
+  step(dt) { settle(this.phys, dt); this.phys.step(dt); if (!Number.isFinite(this.phys.p.x + this.phys.q.w)) this.place(this.s || 0, 0); }
   show(cam, night, lights) { const p = this.phys, d = cam.position.distanceTo(this.car.group.position); p.apply(this.car); if (!this.ok) return d; this.car.lod(d * cam.fov / 50); this.car.driver && (this.car.driver.steer.rotation.z = -p.steer * 3.2); const f = this._v || (this._v = new THREE.Vector3()); f.subVectors(cam.position, this.car.group.position).normalize(); this.car.setLamps({ lights, brake: p.brk > 0.05, reverse: p.gear < 0, night, facing: f.dot(p.fw) }); return d; }
   dispose() { this.car.ready.then(() => this.car.dispose(), () => {}); }
-}
-
-/** Two cars touching: three circles along each body, one push shared by both. Returns the closing speed. */
-export function bump(A, B) {
-  if (Math.abs(A.p.y - B.p.y) > 1.8 || Math.hypot(A.p.x - B.p.x, A.p.z - B.p.z) > 5.6) return 0; const C = (P) => { const s = P.spec, r = s.W / 2, e = s.L / 2 - r; return [e, 0, -e].map((z) => ({ x: P.p.x + P.fw.x * (z - P.cgz), z: P.p.z + P.fw.z * (z - P.cgz), r })); }; let best = null;
-  for (const a of C(A)) for (const b of C(B)) { const dx = a.x - b.x, dz = a.z - b.z, d = Math.hypot(dx, dz) || 1e-3, pen = a.r + b.r - d; if (pen > 0 && (!best || pen > best.pen)) best = { pen, nx: dx / d, nz: dz / d, x: b.x + (dx / d) * b.r, z: b.z + (dz / d) * b.r }; } if (!best) return 0;
-  const { nx, nz, pen, x, z } = best, k = B.m / (A.m + B.m), q = Math.min(pen, 0.3); A.p.x += nx * q * k; A.p.z += nz * q * k; B.p.x -= nx * q * (1 - k); B.p.z -= nz * q * (1 - k);
-  const ra = [x - A.p.x, z - A.p.z], rb = [x - B.p.x, z - B.p.z], vx = A.v.x + A.w.y * ra[1] - B.v.x - B.w.y * rb[1], vz = A.v.z - A.w.y * ra[0] - B.v.z + B.w.y * rb[0], vn = vx * nx + vz * nz; if (vn >= 0) return 0;
-  const na = ra[1] * nx - ra[0] * nz, nb = rb[1] * nx - rb[0] * nz, im = 1 / (1 / A.m + 1 / B.m + (na * na) / (A.I.y * 2.5) + (nb * nb) / (B.I.y * 2.5)), j = -vn * 1.15 * im, tx = -nz, tz = nx, jt = clamp(-(vx * tx + vz * tz) * im * 0.4, -j * 0.15, j * 0.15), ix = nx * j + tx * jt, iz = nz * j + tz * jt;
-  A.v.x += ix / A.m; A.v.z += iz / A.m; A.w.y += (ra[1] * ix - ra[0] * iz) / (A.I.y * 2.5); B.v.x -= ix / B.m; B.v.z -= iz / B.m; B.w.y -= (rb[1] * ix - rb[0] * iz) / (B.I.y * 2.5); return -vn;
 }
