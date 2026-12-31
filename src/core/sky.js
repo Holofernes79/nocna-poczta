@@ -69,7 +69,7 @@ export class Sky {
     const dusk = this.map.city && time === 'zlota' ? 0.55 : 1; // the harbour sheet shows dusk: the street is lit by its lamps and windows
     if (dusk < 1) { this.sun.intensity *= dusk; this.hemi.intensity *= dusk; for (const k of ['top', 'mid', 'fogc']) u[k].value.multiplyScalar(0.6); u.hor.value.multiplyScalar(0.8); this.scene.fog.color.multiplyScalar(0.6); }
     this.renderer.toneMappingExposure = T.exp;
-    shared.uNight.value = Math.max(T.night, fogW ? 0.7 : fall ? 0.6 : 0); shared.uWet.value = fall && !this.map.winter ? 1 : this.map.road === 'brukMokry' ? 0.45 : 0;
+    shared.uNight.value = Math.max(T.night, fogW ? 0.7 : fall ? 0.6 : 0); shared.uWet.value = fall && !this.map.winter ? 1 : this.map.road === 'brukMokry' ? 0.45 : this.map.wet || 0;
     shared.uCloud.value = T.stars > 0.5 || over ? 0 : time === 'dzien' ? 0.34 : 0.2; shared.uWind.value = fall ? 1.7 : fogW ? 0.5 : 1;
     this.clouds.visible = T.stars === 0 && !over; this.cloudMat.color.set(time === 'dzien' ? 0xffffff : 0xffe2c4); this.cloudMat.emissive = new THREE.Color(T.hor).multiplyScalar(0.25);
     // reflections come from the sky itself

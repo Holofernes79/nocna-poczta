@@ -27,7 +27,7 @@ export function buildWater(terrain, sky) {
         vec3 V = cameraPosition - vW; float dist = length(V); V /= dist; float e = .22, a = amp / (1. + dist * .012);
         float h = wv(vW.xz), hx = wv(vW.xz + vec2(e, 0.)), hz = wv(vW.xz + vec2(0., e));
         vec3 N = normalize(vec3((h - hx) * a * 1.5, 1., (h - hz) * a * 1.5));
-        float F = .03 + .97 * pow(1. - max(dot(N, V), 0.), 5.);
+        float F = .03 + .97 * pow(clamp(1. - dot(N, V), 0., 1.), 5.);
         vec3 R = reflect(-V, N); R.y = abs(R.y); vec3 sk = mix(hor, mid, smoothstep(0., .25, R.y)); sk = mix(sk, top, smoothstep(.2, .8, R.y));
         float lum = dot(mid, vec3(.33)) + .12; vec3 body = mix(shal, deep, smoothstep(0., 2.6, dp)) * (lum * 1.15 + .06);
         vec3 c = mix(body, sk, F); float sp = pow(max(dot(R, dir), 0.), 340.); c += sunc * sp * 6.;

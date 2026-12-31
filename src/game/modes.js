@@ -4,7 +4,7 @@ import { GB } from '../props/builder.js';
 import { shared } from '../core/materials.js';
 import { wrap } from '../util/math.js';
 
-const beamMat = (col) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Color(col) }, uTime: shared.uTime }, vertexShader: 'varying vec2 vu; void main(){ vu = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 vu; uniform vec3 c; uniform float uTime; void main(){ float s = .75 + .25 * sin(vu.y * 26. - uTime * 3.); gl_FragColor = vec4(c * pow(1. - vu.y, 2.2) * s, 1.); }' });
+const beamMat = (col) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Color(col) }, uTime: shared.uTime }, vertexShader: 'varying vec2 vu; void main(){ vu = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 vu; uniform vec3 c; uniform float uTime; void main(){ float s = .75 + .25 * sin(vu.y * 26. - uTime * 3.); gl_FragColor = vec4(c * pow(max(1. - vu.y, 0.), 2.2) * s, 1.); }' });
 
 export class DeliveryMode {
   constructor(g) { this.g = g; this.stops = g.world.stops; this.i = 0; this.hold = 0; this.score = 0; this.lost = 0; this.careSum = 0; this.done = 0; this.count = this.stops.length; this.id = 'deliver';

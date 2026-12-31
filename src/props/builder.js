@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mulberry32 } from '../util/math.js';
+import { TILE } from '../core/materials.js';
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _v = new THREE.Vector3(), _c = new THREE.Color();
 
@@ -20,7 +21,14 @@ export class GB {
   /** card with a spray of leaves cut from the leaf texture; `n` = shading normal of the crown */
   leaves(c, dir, size, spin, col, n, sway) {
     const N = new THREE.Vector3(...dir).normalize(), X = new THREE.Vector3(0.3, 1, 0.2).cross(N).normalize().applyAxisAngle(N, spin), Y = new THREE.Vector3().crossVectors(N, X), h = size / 2, p = (a, b) => [c[0] + (X.x * a + Y.x * b) * h, c[1] + (X.y * a + Y.y * b) * h, c[2] + (X.z * a + Y.z * b) * h], k = this.P.length; this.Q ||= [];
-    this.quad(p(-1, -1), p(1, -1), p(1, 1), p(-1, 1), col, 0, sway); const uv = [0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1]; for (let i = 0; i < 6; i++) { this.N[k + i * 3] = n[0]; this.N[k + i * 3 + 1] = n[1]; this.N[k + i * 3 + 2] = n[2]; this.Q.push(k / 3 + i, uv[i * 2], uv[i * 2 + 1]); } return this;
+    this.quad(p(-1, -1), p(1, -1), p(1, 1), p(-1, 1), col, 0, sway); const uv = [0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1].map((v) => 0.004 + v * 0.492); for (let i = 0; i < 6; i++) { this.N[k + i * 3] = n[0]; this.N[k + i * 3 + 1] = n[1]; this.N[k + i * 3 + 2] = n[2]; this.Q.push(k / 3 + i, uv[i * 2], uv[i * 2 + 1]); } return this;
+  }
+  /** upright card: the tile's bottom edge stands on `base` */
+  cardUp(tile, base, up, side, c0, c1, n, sway) { this.Q ||= []; const [tx, ty] = TILE[tile], a = new THREE.Color(c0), b = new THREE.Color(c1), f = (v) => 0.004 + v * 0.492; for (const [t, s] of [[0, -1], [0, 1], [1, 1], [0, -1], [1, 1], [1, -1]]) { const k = this.P.length / 3, q = t ? b : a; for (let i = 0; i < 3; i++) this.P.push(base[i] + up[i] * t + side[i] * s); this.N.push(...n); this.C.push(q.r, q.g, q.b); this.F.push(0, t * sway + 0.0002); this.Q.push(k, tx * 0.5 + f(s * 0.5 + 0.5), ty * 0.5 + f(1 - t)); } return this; }
+  /** bent card from `base` along `out`, `side` wide, drooping by `droop`; colour runs from c0 to c1, n = shading normal */
+  card(tile, base, out, side, droop, c0, c1, n, sway, seg = 2) {
+    this.Q ||= []; const [tx, ty] = TILE[tile], at = (t, s) => [base[0] + out[0] * t + side[0] * s, base[1] + out[1] * t + side[1] * s - droop * t * t, base[2] + out[2] * t + side[2] * s], a = new THREE.Color(c0), b = new THREE.Color(c1), q = new THREE.Color();
+    for (let i = 0; i < seg; i++) { const t0 = i / seg, t1 = (i + 1) / seg; for (const [t, s] of [[t0, -1], [t1, -1], [t1, 1], [t0, -1], [t1, 1], [t0, 1]]) { const p = at(t, s), k = this.P.length / 3; this.P.push(...p); this.N.push(...n); q.copy(a).lerp(b, t); this.C.push(q.r, q.g, q.b); this.F.push(0, sway * (0.4 + t)); const f = (v) => 0.004 + v * 0.492; this.Q.push(k, tx * 0.5 + f(t), ty * 0.5 + f(s * 0.5 + 0.5)); } } return this;
   }
   quad(a, b, c, d, col, glow, sway) { return this.tri(a, b, c, col, glow, sway).tri(a, c, d, col, glow, sway); }
 

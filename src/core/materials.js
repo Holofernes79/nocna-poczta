@@ -33,6 +33,18 @@ export function detailTexture() {
   const t = tex(c, false); t.generateMipmaps = true; return t;
 }
 
+/** Close-up ground: R = grass blades, G = soil with pebbles, both around 0.5 so that they only modulate the painted colours. */
+let _soil;
+export function soilTexture() {
+  if (_soil) return _soil; const S = 1024, r = mulberry32(41), mk = (base) => { const c = canvas(S), x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = base; x.fillRect(0, 0, S, S); return x; }, wrap = (px, py, m, f) => { for (const ox of [0, px < m ? S : px > S - m ? -S : 0]) for (const oy of [0, py < m ? S : py > S - m ? -S : 0]) { f(px + ox, py + oy); if (!oy) continue; } };
+  const g = mk('#565656'), p = mk('#6c6c6c'); g.lineCap = 'round';
+  for (let i = 0; i < 15000; i++) { const k = i / 15000, X = r() * S, Y = r() * S, a = r() * 6.28, l = 12 + r() * 26, v = (48 + k * 95 + r() * 75) | 0, b = (r() - 0.5) * 14; g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = 1.6 + r() * 2.2; wrap(X, Y, 42, (x, y) => { g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l * 0.5 - Math.sin(a) * b, y + Math.sin(a) * l * 0.5 + Math.cos(a) * b, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }); }
+  for (let i = 0; i < 9000; i++) { const big = r() ** 5, q = 1.5 + big * 17 + r() * 2.5, X = r() * S, Y = r() * S, v = (80 + r() * 110) | 0, a = r() * 3.1; wrap(X, Y, 30, (x, y) => { p.fillStyle = 'rgba(28,28,28,.55)'; p.beginPath(); p.ellipse(x + q * 0.18, y + q * 0.28, q * 1.08, q * 0.8, a, 0, 7); p.fill(); p.fillStyle = `rgb(${v},${v},${v})`; p.beginPath(); p.ellipse(x, y, q, q * 0.72, a, 0, 7); p.fill(); if (q > 5) { p.fillStyle = 'rgba(255,255,255,.16)'; p.beginPath(); p.ellipse(x - q * 0.2, y - q * 0.22, q * 0.6, q * 0.36, a, 0, 7); p.fill(); } }); }
+  const A = g.getImageData(0, 0, S, S).data, B = p.getImageData(0, 0, S, S).data, n = tileNoise(S, 14, 42), d = new Uint8Array(S * S * 4); let ma = 0, mb = 0; for (let i = 0; i < S * S; i++) { ma += A[i * 4]; mb += B[i * 4]; } ma /= S * S; mb /= S * S;
+  for (let i = 0; i < S * S; i++) { d[i * 4] = Math.min(255, (A[i * 4] / ma) * 118 * (0.86 + n[i] * 0.28)); d[i * 4 + 1] = Math.min(255, (B[i * 4] / mb) * 118 * (0.8 + n[i] * 0.4)); d[i * 4 + 2] = 128; d[i * 4 + 3] = 255; }
+  _soil = new THREE.DataTexture(d, S, S); _soil.wrapS = _soil.wrapT = THREE.RepeatWrapping; _soil.generateMipmaps = true; _soil.minFilter = THREE.LinearMipmapLinearFilter; _soil.magFilter = THREE.LinearFilter; _soil.anisotropy = 8; _soil.needsUpdate = true; return _soil;
+}
+
 /* ------------------------------------------------------------ road surface */
 // u across the ribbon (skirt 0..0.02), v along (8 m per tile)
 export function roadTextures(kind, width) {
@@ -113,19 +125,21 @@ export function makeMaterials(map) {
   const ground = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, envMapIntensity: 0.5 });
   const snow = !!map.winter;
   ground.onBeforeCompile = (s) => {
-    s.uniforms.uDetail = shared.uDetail; s.uniforms.uTime = shared.uTime; s.uniforms.uCloud = shared.uCloud;
+    s.uniforms.uDetail = shared.uDetail; s.uniforms.uTime = shared.uTime; s.uniforms.uCloud = shared.uCloud; s.uniforms.uSoil = { value: soilTexture() };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform sampler2D uDetail; uniform float uTime, uCloud;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform sampler2D uDetail, uSoil; uniform float uTime, uCloud; float soilAt(vec2 p, float b){ vec2 t = mix(texture2D(uSoil, p * .29).rg, texture2D(uSoil, mat2(.8, -.6, .6, .8) * p * .083).rg, .38); return mix(t.r, t.g, b) * 2.16; } float vBare;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec3 dA = texture2D(uDetail, vWP.xz * 0.055).rgb, dB = texture2D(uDetail, vWP.xz * 0.31).rgb;
         float dn = dA.r * 0.55 + dB.r * 0.45;
-        diffuseColor.rgb *= ${snow ? '0.90 + dn * 0.19' : '0.68 + dn * 0.62'};
+        diffuseColor.rgb *= ${snow ? '0.90 + dn * 0.19' : '0.74 + dn * 0.5'};
+        vBare = clamp(vColor.a + (dB.g - .5) * .5 * step(.02, vColor.a), 0., 1.); ${snow ? '' : 'diffuseColor.rgb *= mix(1., soilAt(vWP.xz, vBare), .86);'}
         { vec2 cq = vWP.xz * 0.0011 + vec2(uTime * 0.0011, uTime * 0.0006); float cl = texture2D(uDetail, cq).r * 0.7 + texture2D(uDetail, cq * 2.7 + 0.3).r * 0.3; diffuseColor.rgb *= 1.0 - uCloud * smoothstep(0.48, 0.62, cl); }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { float e = 0.02; vec2 q = vWP.xz * 0.23;
           float h0 = texture2D(uDetail, q).r, hx = texture2D(uDetail, q + vec2(e, 0.)).r, hz = texture2D(uDetail, q + vec2(0., e)).r;
           float fade = 1.0 - smoothstep(20.0, 90.0, length(vViewPosition));
-          normal = normalize(normal + (viewMatrix * vec4(h0 - hx, 0., h0 - hz, 0.)).xyz * ${snow ? '0.9' : '1.5'} * fade); }`)
+          normal = normalize(normal + (viewMatrix * vec4(h0 - hx, 0., h0 - hz, 0.)).xyz * ${snow ? '0.9' : '1.2'} * fade);
+          ${snow ? '' : `if (length(vViewPosition) < 46.) { vec2 w = vWP.xz; float b = vBare, s0 = soilAt(w, b), sx = soilAt(w + vec2(.02, 0.), b), sz = soilAt(w + vec2(0., .02), b); normal = normalize(normal + (viewMatrix * vec4(s0 - sx, 0., s0 - sz, 0.)).xyz * .62 * (1. - smoothstep(18., 46., length(vViewPosition)))); }`} }`)
       .replace('#include <emissivemap_fragment>', snow ? `#include <emissivemap_fragment>
         { vec2 g = floor(vWP.xz * 26.0); float r = fract(sin(dot(g, vec2(12.9898, 78.233))) * 43758.5453);
           float v = fract(r * 7.0 + dot(normalize(vViewPosition), vec3(3.1, 5.3, 2.7)) * 3.0);
@@ -135,34 +149,47 @@ export function makeMaterials(map) {
   const rt = roadTextures(map.road, map.width);
   const road = new THREE.MeshStandardMaterial({ ...rt, roughness: 1, metalness: 0, normalScale: new THREE.Vector2(1, 1).multiplyScalar(map.road === 'brukMokry' ? 0.5 : 0.9), envMapIntensity: map.road === 'brukMokry' ? 1.1 : 0.5 });
   road.onBeforeCompile = (s) => {
-    s.uniforms.uWet = shared.uWet; s.uniforms.uDetail = shared.uDetail; s.uniforms.uTime = shared.uTime; s.uniforms.uCloud = shared.uCloud;
+    s.uniforms.uSoil = { value: soilTexture() }; s.uniforms.uWet = shared.uWet; s.uniforms.uDetail = shared.uDetail; s.uniforms.uTime = shared.uTime; s.uniforms.uCloud = shared.uCloud;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform float uWet, uTime, uCloud; uniform sampler2D uDetail; float vPud;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform float uWet, uTime, uCloud; uniform sampler2D uDetail, uSoil; float vPud;')
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        vPud = uWet * smoothstep(0.52, 0.66, texture2D(uDetail, vWP.xz * 0.021).r * 0.75 + texture2D(uDetail, vWP.xz * 0.09).g * 0.25);
+        { float ag = texture2D(uSoil, vWP.xz * .62).g * 1.3 + texture2D(uSoil, vWP.zx * .17).g * .86; diffuseColor.rgb *= mix(1., ag, STONY); roughnessFactor *= mix(1., 1.25 - ag * .25, STONY); }
+        { float pn = texture2D(uDetail, vWP.xz * 0.021).r * .62 + texture2D(uDetail, vWP.xz * 0.09).g * .26 + texture2D(uDetail, vWP.xz * .4).r * .12; vPud = step(.05, uWet) * smoothstep(.7 - .16 * uWet, .8 - .16 * uWet, pn) * .9; }
         roughnessFactor = mix(mix(roughnessFactor, roughnessFactor * 0.45, uWet), 0.03, vPud);
         diffuseColor.rgb *= mix(1.0, 0.62, max(uWet * 0.7, vPud));
         { vec2 cq = vWP.xz * 0.0011 + vec2(uTime * 0.0011, uTime * 0.0006); float cl = texture2D(uDetail, cq).r * 0.7 + texture2D(uDetail, cq * 2.7 + 0.3).r * 0.3; diffuseColor.rgb *= 1.0 - uCloud * smoothstep(0.48, 0.62, cl); }`)
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, nonPerturbedNormal, vPud * 0.92));');
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, nonPerturbedNormal, vPud * 0.92));').replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )\nradiance *= 1. - vPud * .25;\n#endif').replaceAll('STONY', /asphalt|piasek/.test(map.road) ? '.6' : map.winter ? '.0' : '.3');
   };
   return { ground, far, road, prop: propMaterial() };
 }
 
-// A spray of leaves, white on transparent: the vertex colour does the rest.
+// Foliage atlas, 2 x 2 tiles: broad leaves, spruce branch, snowed-in spruce branch, fern. Mostly grey: the vertex colour does the rest.
+export const TILE = { leaf: [0, 0], spruce: [1, 0], spruceSnow: [0, 1], fern: [1, 1] };
 let _leafTex;
 function leafTexture() {
-  if (_leafTex) return _leafTex; const S = 256, c = canvas(S), x = c.getContext('2d', { willReadFrequently: true }), r = mulberry32(17);
-  for (let i = 0; i < 46; i++) { const a = r() * 6.28, q = Math.sqrt(r()) * S * 0.4, l = 17 + r() * 15, w = l * (0.42 + r() * 0.16), g = 150 + ((i / 46) * 0.6 + r() * 0.4) * 105; x.save(); x.translate(S / 2 + Math.cos(a) * q, S / 2 + Math.sin(a) * q); x.rotate(a + (r() - 0.5) * 2); x.fillStyle = `rgb(${g | 0},${g | 0},${g | 0})`; x.beginPath(); x.moveTo(-l, 0); x.quadraticCurveTo(-l * 0.2, -w * 1.25, l, 0); x.quadraticCurveTo(-l * 0.2, w * 1.25, -l, 0); x.fill(); x.strokeStyle = `rgba(90,90,90,.5)`; x.lineWidth = 1.4; x.beginPath(); x.moveTo(-l, 0); x.lineTo(l * 0.8, 0); x.stroke(); x.restore(); }
-  const d = new Uint8Array(x.getImageData(0, 0, S, S).data); for (let i = 0; i < d.length; i += 4) if (d[i + 3] < 20) d[i] = d[i + 1] = d[i + 2] = 200; // no dark fringe once mipmapped
+  if (_leafTex) return _leafTex; const T = 512, S = T * 2, c = canvas(S), x = c.getContext('2d', { willReadFrequently: true }), r = mulberry32(17), grey = (g, a = 1) => `rgba(${g | 0},${g | 0},${g | 0},${a})`;
+  const tile = ([a, b], f) => { x.save(); x.beginPath(); x.rect(a * T, b * T, T, T); x.clip(); x.translate(a * T, b * T); f(); x.restore(); };
+  tile(TILE.leaf, () => { for (let i = 0; i < 62; i++) { const a = r() * 6.28, q = Math.sqrt(r()) * T * 0.405, l = 28 + r() * 27, w = l * (0.42 + r() * 0.16), g = 135 + ((i / 62) * 0.65 + r() * 0.35) * 120; x.save(); x.translate(T / 2 + Math.cos(a) * q, T / 2 + Math.sin(a) * q); x.rotate(a + (r() - 0.5) * 2); const gr = x.createLinearGradient(0, -w, 0, w); gr.addColorStop(0, grey(g)); gr.addColorStop(0.5, grey(g * 0.86)); gr.addColorStop(0.52, grey(g * 0.98)); gr.addColorStop(1, grey(g * 0.8)); x.fillStyle = gr; x.beginPath(); x.moveTo(-l, 0); x.quadraticCurveTo(-l * 0.2, -w * 1.25, l, 0); x.quadraticCurveTo(-l * 0.2, w * 1.25, -l, 0); x.fill(); x.strokeStyle = grey(95, 0.6); x.lineWidth = 2; x.beginPath(); x.moveTo(-l, 0); x.lineTo(l * 0.8, 0); for (const k of [-0.4, -0.05, 0.3]) for (const sg of [-1, 1]) { x.moveTo(l * k, 0); x.lineTo(l * (k + 0.28), sg * w * 0.42); } x.stroke(); x.restore(); } });
+  const branch = (snow) => { // axis along +x: twigs swept forward, needles all round them
+    const needles = (x0, y0, a, L, w) => { const n = Math.ceil(L / 3.1); for (let i = 0; i < n; i++) { const t = i / n, px = x0 + Math.cos(a) * L * t, py = y0 + Math.sin(a) * L * t; for (const s of [-1, 1]) { const b = a + s * (0.62 + r() * 0.3), l = w * (1 - t * 0.45) * (0.75 + r() * 0.5), g = 96 + t * 75 + r() * 70; x.strokeStyle = snow ? `rgb(${(g * 0.2) | 0},${(g * 0.36) | 0},${(g * 0.33) | 0})` : grey(g); x.lineWidth = 2.6; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(b) * l, py + Math.sin(b) * l); x.stroke(); } } };
+    const tw = []; for (let i = 0; i < 17; i++) { const t = i / 17, X = 18 + t * 420, L = (1 - t) ** 0.75 * 205 * (0.8 + r() * 0.35) + 26; for (const s of [-1, 1]) tw.push([X, T / 2, s * (0.72 - t * 0.2 + r() * 0.16), L]); } tw.push([30, T / 2, 0, 455]);
+    for (const [X, Y, a, L] of tw) { x.strokeStyle = snow ? '#2b2a26' : grey(80); x.lineWidth = 4; x.beginPath(); x.moveTo(X, Y); x.lineTo(X + Math.cos(a) * L * 0.9, Y + Math.sin(a) * L * 0.9); x.stroke(); needles(X, Y, a, L, 21); }
+    if (snow) for (const [X, Y, a, L] of tw) for (let i = 0; i < L / 9; i++) { const t = (i * 9) / L; if (r() < 0.42 + t * 0.12) continue; const q = 7 + r() * 8 * (1 - t * 0.4), g = 214 + r() * 33; x.fillStyle = `rgb(${(g * 0.95) | 0},${(g * 0.98) | 0},${g | 0})`; x.beginPath(); x.ellipse(X + Math.cos(a) * L * t, Y + Math.sin(a) * L * t, q * 1.2, q * 0.8, a, 0, 7); x.fill(); } };
+  tile(TILE.spruce, () => branch(false)); tile(TILE.spruceSnow, () => branch(true));
+  tile(TILE.fern, () => { for (let f = 0; f < 9; f++) { const a0 = -Math.PI / 2 + (f - 4) * 0.27 + (r() - 0.5) * 0.12, L = 330 + r() * 130; let px = T / 2 + (f - 4) * 5, py = T - 6, a = a0; const n = 34; for (let i = 0; i < n; i++) { const t = i / n; a += (f - 4) * 0.0065 + (a0 > -1.57 ? 0.004 : -0.004); px += (Math.cos(a) * L) / n; py += (Math.sin(a) * L) / n; const l = Math.sin(Math.min(1, t * 1.5 + 0.12) * 2.6) * 52 * (1 - t * 0.55) + 4; for (const s of [-1, 1]) { const b = a + s * 1.15, g = 110 + t * 60 + r() * 75; x.fillStyle = grey(g); x.save(); x.translate(px, py); x.rotate(b); x.beginPath(); x.ellipse(l / 2, 0, l / 2, 5.2, 0, 0, 7); x.fill(); x.restore(); } } } });
+  const im = x.getImageData(0, 0, S, S), src = im.data; let d = new Uint8Array(src); const mean = (tx, ty) => { let q = [0, 0, 0], n = 0; for (let yy = 0; yy < T; yy += 3) for (let xx = 0; xx < T; xx += 3) { const i = ((ty * T + yy) * S + tx * T + xx) * 4; if (src[i + 3] > 128) { q = q.map((v, k) => v + src[i + k]); n++; } } return q.map((v) => v / n); };
+  for (const k in TILE) { const [a, b] = TILE[k], m = mean(a, b); for (let yy = 0; yy < T; yy++) for (let xx = 0; xx < T; xx++) { const i = ((b * T + yy) * S + a * T + xx) * 4; if (d[i + 3] < 40) { d[i] = m[0]; d[i + 1] = m[1]; d[i + 2] = m[2]; } } } // no dark fringe once mipmapped
   const t = (_leafTex = new THREE.DataTexture(d, S, S)); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
-const LEAF_CUT = 'vec4 lt = texture2D(uLeaf, vLUv); if (vLUv.x > -.5) { if (lt.a < .45) discard; diffuseColor.rgb *= lt.rgb * lt.rgb * 1.25; }';
+// alpha is lifted with distance so that thin needles do not dissolve; edges go through MSAA coverage
+const LEAF_CUT = 'if (vLUv.x > -.5) { vec4 lt = texture2D(uLeaf, vLUv); vec2 lw = fwidth(vLUv) * 1024.; float la = lt.a * (1. + .3 * max(0., log2(max(max(lw.x, lw.y), 1.)))); la = clamp((la - .42) / max(fwidth(la), .02) + .5, 0., 1.); if (la < .06) discard; diffuseColor.a = la; diffuseColor.rgb *= lt.rgb * lt.rgb * 1.3; }';
+const LEAF_CUT_D = 'if (vLUv.x > -.5 && texture2D(uLeaf, vLUv).a < .4) discard;';
 
 // Shadows of leafy props need the same cut-out.
 let _leafDepth;
 export function leafDepthMaterial() {
   if (_leafDepth) return _leafDepth; _leafDepth = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide });
-  _leafDepth.onBeforeCompile = (s) => { s.uniforms.uLeaf = { value: leafTexture() }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vLUv;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLUv = uv;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vLUv; uniform sampler2D uLeaf;').replace('#include <map_fragment>', LEAF_CUT); };
+  _leafDepth.onBeforeCompile = (s) => { s.uniforms.uLeaf = { value: leafTexture() }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vLUv;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLUv = uv;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vLUv; uniform sampler2D uLeaf;').replace('#include <map_fragment>', LEAF_CUT_D); };
   return _leafDepth;
 }
 
@@ -170,7 +197,7 @@ export function leafDepthMaterial() {
 const _prop = {};
 export function propMaterial(leafy = false) {
   if (_prop[leafy]) return _prop[leafy];
-  const m = (_prop[leafy] = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  const m = (_prop[leafy] = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaToCoverage: leafy }));
   m.customProgramCacheKey = () => 'prop' + leafy;
   m.onBeforeCompile = (s) => {
     s.uniforms.uTime = shared.uTime; s.uniforms.uWind = shared.uWind; s.uniforms.uNight = shared.uNight; s.uniforms.uDetail = shared.uDetail; if (leafy) s.uniforms.uLeaf = { value: leafTexture() };

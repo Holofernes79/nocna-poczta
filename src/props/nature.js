@@ -10,16 +10,15 @@ function starCone(r, h, seg, jag, seed) { // conifer layer with ragged skirt
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(g, 3)); return geo;
 }
 
-function spruce(snow, gold) {
-  const near = new GB(), far = new GB(), H = 9.6, L = 9, dark = gold ? 0x8f5a1e : snow ? 0x1c322f : 0x1c3524, lite = gold ? 0xd08f34 : snow ? 0x456358 : 0x587437;
-  near.cyl(0.1, 0.2, 1.7, 6, 0, 0.85, 0, 0x4a3524);
-  for (let i = 0; i < L; i++) {
-    const t = i / (L - 1), r = 1.95 * (1 - t * 0.86) * (i % 2 ? 0.94 : 1), h = 1.9 - t * 0.6, y = 0.85 + t * (H - 2.5);
-    const sway = (yy) => Math.max(0, yy - 1) * 0.012;
-    near.add(starCone(r, h, 8, 0.36, i + 3), 0, y, 0, (x, yy, z, ny) => mix(dark, lite, Math.min(1, Math.max(0, Math.hypot(x, z) / 1.9 * 0.75 + t * 0.2 - (ny > 0 ? 0 : 0.25)))), { ry: i * 0.83, sway });
-    if (snow) near.add(starCone(r * 0.93, h * 0.86, 8, 0.46, i + 40), 0, y + h * 0.18, 0, (x, yy, z) => (Math.sin(x * 9 + z * 7 + i) > -0.6 ? 0xeef4fd : 0xc9d8ec), { ry: i * 0.83 + 0.05, sway });
-  }
-  for (let i = 0; i < 4; i++) { const t = i / 3, r = 1.95 * (1 - t * 0.76), h = 3.3 - t * 0.7, y = 0.9 + t * 5.5, sway = 0.001; far.add(starCone(r, h, 5, 0.32, i + 3), 0, y, 0, mix(dark, lite, 0.25 + t * 0.3), { ry: i * 0.83, sway }); if (snow) far.add(starCone(r * 0.92, h * 0.86, 5, 0.48, i + 3), 0, y + h * 0.18, 0, 0xe2ebf8, { ry: i * 0.83, sway }); }
+function spruce(snow, gold) { // whorls of drooping branch cards around a dark core
+  const near = new GB(), far = new GB(), H = 9.8, r = rng(gold ? 5 : 11), dark = gold ? 0x9a6420 : snow ? 0x1c322f : 0x22402a, lite = gold ? 0xe6a840 : snow ? 0x456358 : 0x6f8f4a, tile = snow ? 'spruceSnow' : 'spruce', sway = (yy) => Math.max(0.002, yy - 1) * 0.011;
+  near.cyl(0.05, 0.2, H * 0.92, 6, 0, H * 0.46, 0, 0x4a3626);
+  const whorls = (g, L, n, wide, seg) => { for (let i = 0; i < L; i++) { const t = i / (L - 1), y = 1.15 + t * (H - 2.0), R = 2.25 * (1 - t) ** 0.85 + 0.42; for (let k = 0; k < n; k++) { const a = i * 2.4 + (k / n) * 6.283 + (r() - 0.5) * 0.35, l = R * (0.84 + r() * 0.3), c = Math.cos(a), s = Math.sin(a), up = 0.12 + t * 0.55, roll = (k % 2 ? 1 : -1) * (0.35 + r() * 0.4), w = l * wide * 0.5 + 0.1, cr = Math.cos(roll), sr = Math.sin(roll), nl = Math.hypot(1, 0.75);
+    const b = 0.55 + r() * 0.45; g.card(tile, [c * 0.05, y + (r() - 0.5) * 0.25, s * 0.05], [c * l, up * l, s * l], [-s * w * cr, w * sr, c * w * cr], l * (0.62 - t * 0.15), snow ? 0x8fa0ae : mix(dark, 0x0a120c, 0.45), snow ? 0xffffff : mix(dark, lite, b), [(c * 0.8) / nl, 0.75 / nl, (s * 0.8) / nl], sway(y), seg); } } };
+  for (let i = 0; i < 4; i++) near.cone(1.15 * (1 - i * 0.23), 2.9, 6, 0, 2.5 + i * 1.95, 0, snow ? 0x1a2b2c : mix(dark, 0x0a120c, 0.35), { sway: 0.001 });
+  whorls(near, 14, 7, 0.95, 2); near.card(tile, [0, H - 1.3, 0], [0, 1.6, 0], [0.32, 0, 0], 0, snow ? 0xc8d4e0 : dark, snow ? 0xffffff : lite, [0, 1, 0], 0.09).card(tile, [0, H - 1.3, 0], [0, 1.6, 0], [0, 0, 0.32], 0, snow ? 0xc8d4e0 : dark, snow ? 0xffffff : lite, [0, 1, 0], 0.09);
+  for (let i = 0; i < 3; i++) far.cone(1.5 * (1 - i * 0.28), 3.6, 5, 0, 2.7 + i * 2.5, 0, snow ? 0x4c6066 : mix(dark, lite, 0.12), { sway: 0.001 });
+  whorls(far, 7, 5, 1.35, 1);
   const tiny = new GB(); for (let i = 0; i < 3; i++) tiny.add(new THREE.ConeGeometry(1.75 * (1 - i * 0.27), 3.9 - i * 0.3, 5, 1, true), 0, 2.7 + i * 2.35, 0, snow ? mix(0x2c4a4a, 0xe4edf9, 0.36 + i * 0.12) : mix(dark, lite, 0.28 + i * 0.13), { ry: i, sway: 0.001 });
   const cast = new GB(); cast.cyl(0.1, 0.2, 1.7, 5, 0, 0.85, 0, 0); for (let i = 0; i < 5; i++) { const t = i / 4; cast.add(starCone(1.8 * (1 - t * 0.8), 2.4 - t * 0.6, 6, 0.32, i + 3), 0, 0.85 + t * 6.2, 0, 0, { ry: i * 0.83, sway: (y) => Math.max(0, y - 1) * 0.012 }); }
   return { near: near.build(), far: far.build(), tiny: tiny.build(), cast: cast.build(), r: 0.45, shadow: true, tint: snow ? 0.06 : 0.16 };
@@ -90,6 +89,7 @@ function bush(cols, seed) {
   return { near: g.build(), shadow: true, tint: 0.18, max: 170 };
 }
 
+function fern(c0, c1, seed) { const g = new GB(), r = rng(seed); for (let k = 0; k < 7; k++) { const a = k * 0.9 + r(), h = 0.75 + r() * 0.45, l = 0.25 + r() * 0.35, x = Math.cos(a) * (0.1 + r() * 0.5), z = Math.sin(a) * (0.1 + r() * 0.5), w = h * 0.62; g.cardUp('fern', [x, -0.08, z], [Math.cos(a) * l, h, Math.sin(a) * l], [-Math.sin(a) * w, 0, Math.cos(a) * w], c0, mix(c1, c0, r() * 0.4), [Math.cos(a) * 0.35, 0.94, Math.sin(a) * 0.35], 0.05); } return { near: g.build(), max: 95, tint: 0.2 }; }
 function reeds() {
   const g = new GB(), r = rng(4);
   for (let i = 0; i < 26; i++) { const a = r() * 6.28, q = r() * 0.9, x = Math.cos(a) * q, z = Math.sin(a) * q, h = 1.2 + r() * 1.0, b = r() * 6.28, w = 0.035; g.tri([x - Math.cos(b) * w, -0.4, z - Math.sin(b) * w], [x + Math.cos(b) * w, -0.4, z + Math.sin(b) * w], [x + (r() - 0.5) * 0.4, h, z + (r() - 0.5) * 0.4], i % 3 ? 0x93a04a : 0x6f8238, 0, 0.06); if (i % 4 === 0) g.cyl(0.035, 0.035, 0.24, 5, x, h * 0.95, z, 0x5a3820, { sway: 0.05 }); }
@@ -101,10 +101,11 @@ function twig() { const g = new GB(), r = rng(8); for (let i = 0; i < 9; i++) { 
 function bale() { const g = new GB(); g.cyl(0.75, 0.75, 1.25, 16, 0, 0.72, 0, (x, y, z, ny) => (Math.sin(x * 30) > 0.4 ? 0xb58f3c : 0xd9b75a), { rz: Math.PI / 2 }); return { near: g.build(), r: 0.9, solid: true, shadow: true, tint: 0.06, max: 320 }; }
 function flowers(cols) { const g = new GB(), r = rng(12); for (let i = 0; i < 16; i++) { const x = (r() - 0.5) * 1.8, z = (r() - 0.5) * 1.8, h = 0.2 + r() * 0.2; g.tri([x - 0.012, 0, z], [x + 0.012, 0, z], [x, h, z], 0x6b8f3a, 0, 0.03); for (let k = 0; k < 3; k++) { const a = (k / 3) * 6.28; g.tri([x, h, z], [x + Math.cos(a) * 0.06, h + 0.03, z + Math.sin(a) * 0.06], [x + Math.cos(a + 1.7) * 0.06, h + 0.03, z + Math.sin(a + 1.7) * 0.06], cols[i % cols.length], 0, 0.03); } } return { near: g.build(), max: 75 }; }
 
-function litter(cols, n, s0) { const g = new GB(), r = rng(21); for (let i = 0; i < n; i++) { const x = (r() - 0.5) * 3.2, z = (r() - 0.5) * 3.2, a = r() * 6.28, s = s0 * (0.7 + r() * 0.7), p = (t, k) => [x + Math.cos(a + t) * s * k, 0.012 + r() * 0.03, z + Math.sin(a + t) * s * k], c = cols[(r() * cols.length) | 0], A = p(0, 1), B = p(1.6, 0.6), C = p(3.14, 1), D = p(4.7, 0.6); g.quad(A, D, C, B, c); } return { near: g.build(), max: 90, tint: 0.1 }; }
+function litter(cols, n, s0) { const g = new GB(), r = rng(21); for (let i = 0; i < n; i++) { const x = (r() - 0.5) * 3.2, z = (r() - 0.5) * 3.2, a = r() * 6.28, s = s0 * (0.7 + r() * 0.7), p = (t, k) => [x + Math.cos(a + t) * s * k, 0.012 + r() * 0.03, z + Math.sin(a + t) * s * k], c = cols[(r() * cols.length) | 0], A = p(0, 1), B = p(1.6, 0.6), C = p(3.14, 1), D = p(4.7, 0.6); g.quad(A, D, C, B, c); } for (let i = 0; i < 9; i++) g.leaves([(r() - 0.5) * 3, 0.014 + i * 0.002, (r() - 0.5) * 3], [(r() - 0.5) * 0.04, 1, (r() - 0.5) * 0.04], s0 * (5 + r() * 3.5), r() * 6.28, cols[(r() * cols.length) | 0], [0, 1, 0], 0); return { near: g.build(), max: 110, tint: 0.1 }; }
 function tallGrass(cols) { const g = new GB(), r = rng(31); for (let i = 0; i < 34; i++) { const a = r() * 6.28, q = Math.sqrt(r()) * 0.75, x = Math.cos(a) * q, z = Math.sin(a) * q, h = 0.55 + r() * 0.6, b = r() * 6.28, w = 0.028, lx = Math.cos(a) * 0.22 * r(), lz = Math.sin(a) * 0.22 * r(); g.tri([x - Math.cos(b) * w, -0.05, z - Math.sin(b) * w], [x + Math.cos(b) * w, -0.05, z + Math.sin(b) * w], [x + lx, h, z + lz], cols[i % cols.length], 0, 0.07); if (i % 5 === 0) g.box(0.03, 0.14, 0.03, x + lx, h, z + lz, cols[2], { sway: 0.07 }); } return { near: g.build(), max: 85, tint: 0.14 }; }
 export const NATURE = {
-  liscie: () => litter([0xd8742a, 0xe9a23a, 0xb8481f, 0xc98a34], 34, 0.11), platki: () => litter([0xffd3e2, 0xfbe9ee, 0xf4b6cb], 40, 0.06), piasek: () => { const g = new GB(); g.blob(1.6, 2, 0, -0.1, 0, 0xc4a76c, { sy: 0.16, jitter: 0.03, seed: 4 }); return { near: g.build(), max: 120, tint: 0.03 }; },
+  paproc: () => fern(0x2f4a22, 0x86a84a, 3), paprocSucha: () => fern(0x6a4a20, 0xcf9a48, 4), paprocWydma: () => fern(0x6f7a45, 0xb8b878, 6),
+  liscie: () => litter([0xb8622a, 0xc98a34, 0x9c4420, 0xa8742e], 12, 0.085), platki: () => litter([0xffd3e2, 0xfbe9ee, 0xf4b6cb], 34, 0.05), piasek: () => { const g = new GB(); g.blob(1.6, 2, 0, -0.1, 0, 0xc4a76c, { sy: 0.16, jitter: 0.03, seed: 4 }); return { near: g.build(), max: 120, tint: 0.03 }; },
   trawa: () => tallGrass([0x6f8c36, 0x8ba044, 0xb0b45c]), trawaSucha: () => tallGrass([0xb98c3e, 0xcfa452, 0xe0bd74]), trawaWydma: () => tallGrass([0x9aa05a, 0xb5b06a, 0xcfc48a]),
   spruceSnow: () => spruce(true), spruce: () => spruce(false), larchGold: () => spruce(false, true),
   maple: () => leafy({ cols: [0xa84c18, 0xe0862a, 0xf4ae4c], seed: 2, R: 2.9, H: 8 }), oakRed: () => leafy({ cols: [0x9c3c1a, 0xd8602a, 0xf28c40], seed: 3, R: 2.7, H: 7 }),

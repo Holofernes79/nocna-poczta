@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GB, rng } from '../props/builder.js';
 
 const G = 9.81;
-let _mg, _mm; const markGeo = () => (_mg ||= new THREE.CylinderGeometry(0.42, 0.62, 5.5, 14, 1, true).translate(0, 2.75, 0)), markMat = () => (_mm ||= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, vertexShader: 'varying float v; void main(){ v = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying float v; void main(){ gl_FragColor = vec4(vec3(1., .5, .22) * pow(1. - v, 1.6) * .75, 1.); }' }));
+let _mg, _mm; const markGeo = () => (_mg ||= new THREE.CylinderGeometry(0.42, 0.62, 5.5, 14, 1, true).translate(0, 2.75, 0)), markMat = () => (_mm ||= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, vertexShader: 'varying float v; void main(){ v = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying float v; void main(){ gl_FragColor = vec4(vec3(1., .5, .22) * pow(max(1. - v, 0.), 1.6) * .75, 1.); }' }));
 /** Parcels on the rack or in the bed: they slide on their straps, shift for good and finally fall off. */
 export class Cargo {
   constructor(scene, car, count, terrain, colliders = null) {

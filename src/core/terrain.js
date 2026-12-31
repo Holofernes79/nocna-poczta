@@ -247,14 +247,14 @@ export class Terrain {
     this.chunks = [];
     const total = V * V + 4 * V;
     for (let cz = 0; cz < this.nz / CHUNK; cz++) for (let cx = 0; cx < this.nx / CHUNK; cx++) {
-      const P = new Float32Array(total * 3), N = new Float32Array(total * 3), C = new Float32Array(total * 3);
+      const P = new Float32Array(total * 3), N = new Float32Array(total * 3), C = new Float32Array(total * 4);
       let ymin = 1e9, ymax = -1e9;
       const put = (o, gx, gz, drop) => {
         const k = gz * W + gx, x = this.x0 + gx * CELL, z = this.z0 + gz * CELL, y = h[k];
         const xl = h[gz * W + Math.max(gx - 1, 0)], xr = h[gz * W + Math.min(gx + 1, this.nx)], zl = h[Math.max(gz - 1, 0) * W + gx], zr = h[Math.min(gz + 1, this.nz) * W + gx];
         let ax = (xl - xr) / (2 * CELL), az = (zl - zr) / (2 * CELL); const l = 1 / Math.hypot(ax, 1, az);
         P[o * 3] = x; P[o * 3 + 1] = y - drop; P[o * 3 + 2] = z; N[o * 3] = ax * l; N[o * 3 + 1] = l; N[o * 3 + 2] = az * l;
-        this.color(x, z, y, l, this.roadDist[k], this.waterDist[k], c, this.dirt[k], this.shade[k]); C[o * 3] = c.r; C[o * 3 + 1] = c.g; C[o * 3 + 2] = c.b;
+        this.color(x, z, y, l, this.roadDist[k], this.waterDist[k], c, this.dirt[k], this.shade[k]); C[o * 4] = c.r; C[o * 4 + 1] = c.g; C[o * 4 + 2] = c.b; C[o * 4 + 3] = Math.min(1, Math.max(this.dirt[k] * 1.3, (1 - smoothstep(this.hw + 0.8, this.hw + 2.7, this.roadDist[k])), this.map.dune || this.map.city ? 1 : 0, this.hasWater ? 1 - smoothstep(2, 7, this.waterDist[k]) : 0, 1 - smoothstep(0.62, 0.8, l)));
         ymin = Math.min(ymin, y - drop); ymax = Math.max(ymax, y);
       };
       const ox = cx * CHUNK, oz = cz * CHUNK;
@@ -264,7 +264,7 @@ export class Terrain {
         put(V * V + 2 * V + i, ox, oz + i, 4); put(V * V + 3 * V + i, ox + CHUNK, oz + i, 4);
       }
       const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(N, 3)); geo.setAttribute('color', new THREE.BufferAttribute(C, 3));
+      geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(N, 3)); geo.setAttribute('color', new THREE.BufferAttribute(C, 4));
       geo.setIndex(LODS[2]);
       const S = CHUNK * CELL, mx = this.x0 + (ox + CHUNK / 2) * CELL, mz = this.z0 + (oz + CHUNK / 2) * CELL;
       geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(mx, (ymin + ymax) / 2, mz), Math.hypot(S * 0.71, (ymax - ymin) / 2));
