@@ -36,7 +36,7 @@ const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelect
 export class Game {
   constructor() {
     const c = $('#scene'), r = (this.r = new THREE.WebGLRenderer({ canvas: c, antialias: false, powerPreference: 'high-performance', stencil: false })); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = true; r.toneMapping = THREE.NoToneMapping; this.post = new PostFX(r); this.cam = new THREE.PerspectiveCamera(56, 1, 0.3, 4200);
-    this.lang = store('lang') || 'pl'; this.keys = {}; this.audio = new Audio(); this.perf = { fps: 60, scale: 1, auto: true, t: 0, good: 0, hold: 0 }; this.state = 'load'; this.sel = { map: store('map') || 'beskid', car: store('car') || 'honker', color: +(store('color') || 0), mode: store('mode3') || 'race', laps: +(store('laps') || 1), level: +(store('level') ?? 1), time: null, weather: null }; if (!MAPS.some((m) => m.id === this.sel.map)) this.sel.map = 'tatry';
+    this.lang = store('lang') || 'pl'; this.keys = {}; this.audio = new Audio(); this.perf = { fps: 60, scale: 1, auto: true, t: 0, good: 0, bad: 0, hold: 0 }; this.state = 'load'; this.sel = { map: store('map') || 'beskid', car: store('car') || 'honker', color: +(store('color') || 0), mode: store('mode3') || 'race', laps: +(store('laps') || 1), level: +(store('level') ?? 1), time: null, weather: null }; if (!MAPS.some((m) => m.id === this.sel.map)) this.sel.map = 'tatry';
     this.hud = new Hud(this); this.pad = new Pad(this); this.touch = new Touch(this); this.settings = new Settings(this); this.garageUi = new Garage(this); this.ui(); addEventListener('resize', () => this.resize()); this.resize(); this.input(); this.boot(); let last = performance.now(); const loop = (n) => { requestAnimationFrame(loop); const dt = Math.min((n - last) / 1000, 0.1); last = n; if (dt > 0) this.frame(dt); }; requestAnimationFrame(loop);
   }
   get t() { return T[this.lang]; }
@@ -108,7 +108,18 @@ export class Game {
   /** The heaviest route: a little less of what the eye does not miss, so that the frame rate holds. */
   setLean(v) { this.lean = v; this.post.lean(v); this.world.scatter.trim = v ? 0.8 : 1; this.resize(); }
   resize() { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 2, Math.sqrt((this.lean ? 3.4e6 : 4.2e6) / (w * h))) * this.perf.scale; /* past 4.2 million pixels the eye gains nothing, the card pays */ this.r.setPixelRatio(1); this.w = Math.round(w * d); this.h = Math.round(h * d); this.r.setSize(this.w, this.h, false); this.post.size(this.w, this.h); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); if (this.rig) this.rig.near = -1; if (this.world) this.world.scatter.last.x = 1e9; }
-  governor(dt) { const p = this.perf; p.t += dt; p.n = (p.n || 0) + 1; if (p.t < 1) return; p.fps = p.n / p.t; if (this.settings.v.fps) $('#fps').textContent = `${Math.round(p.fps)} FPS`; p.t = p.n = 0; if (!p.auto || document.hidden || this.busy) return; p.warm = (p.warm || 0) + 1; if (p.warm < 3) return; const q = p.scale; if (p.cap > 0) p.cap--; else if (p.fps < (this.lean ? 56 : 52)) { p.bad = (p.bad || 0) + 1; p.good = 0; if (p.bad > 1 && p.was && p.fps < p.was.fps * 1.07 && ++p.vain > 1) { p.scale = p.was.top; p.was = null; p.vain = p.bad = 0; p.cap = 45; /* fewer pixels did not help: the browser itself holds the frame rate, so keep the picture sharp */ } else if (p.bad > 1) { if (!p.was || p.fps >= p.was.fps * 1.07) { p.was = { fps: p.fps, top: p.scale }; p.vain = 0; } p.scale = Math.max(this.touch.on ? 0.42 : 0.55, p.scale - (p.fps < 38 ? 0.15 : p.fps < 52 ? 0.08 : 0.05)); p.bad = 0; p.hold = 14; } } else { p.bad = 0; p.was = null; p.good++; if (p.hold > 0) p.hold--; else if (p.fps > 58 && p.good > 8 && p.scale < 1) { p.scale = Math.min(1, p.scale + 0.05); p.good = 0; p.hold = 12; } } if (q !== p.scale) { if (this.world) this.world.scatter.quality = p.scale < 0.75 ? 0.55 : 1; this.resize(); } }
+  governor(dt) {
+    const p = this.perf; p.t += dt; p.n = (p.n || 0) + 1; if (p.t < 1) return; p.fps = p.n / p.t; if (this.settings.v.fps) $('#fps').textContent = `${Math.round(p.fps)} FPS`; p.t = p.n = 0; if (!p.auto || document.hidden || this.busy) return; p.warm = (p.warm || 0) + 1; if (p.warm < 3) return; const q = p.scale, f = p.fps; p.since = (p.since ?? 99) + 1;
+    if (p.cap > 0) p.cap--;
+    else if (f < 56) {
+      p.good = 0; if (++p.bad > 1 || f < 50) {
+        if (p.was && f < p.was.fps * 1.03) p.vain = (p.vain || 0) + 1; else { p.vain = 0; p.top = p.scale; }
+        if (p.vain > 2) { p.scale = p.top; p.was = null; p.vain = 0; p.cap = 45; } // fewer pixels did not help three times: the browser itself holds the frame rate, so keep the picture sharp
+        else { if (p.up) { p.wait = Math.min(240, (p.wait || 12) * 3); p.up = false; } /* it was sharpened too soon: wait longer next time */ p.was = { fps: f }; p.scale = Math.max(this.touch.on ? 0.42 : 0.55, p.scale - (f < 38 ? 0.15 : f < 50 ? 0.1 : 0.06)); p.hold = p.wait || 12; }
+        p.bad = 0; }
+    } else { p.bad = 0; p.good++; if (p.good > 3) p.was = null; if (p.hold > 0) p.hold--; else if (f > 58 && p.good > 8 && p.scale < 1) { p.scale = Math.min(1, p.scale + 0.05); p.up = true; p.good = 0; p.hold = 12; } else if (p.up && p.good > 30) { p.up = false; p.wait = 12; } }
+    if (q !== p.scale) { if (this.world) this.world.scatter.quality = p.scale < 0.75 ? 0.55 : 1; this.resize(); }
+  }
 
   frame(dt) {
     this.governor(dt); if (this.busy || !this.car) { this.pad.update(dt); return; } this.pad.update(dt); this.touch.update(); if (this.busy || !this.car) return; const w = this.world, ph = this.phys, car = this.car, st = this.state, live = st === 'drive' || st === 'end', sim = live; const night = shared.uNight.value;
