@@ -39,13 +39,15 @@
 </div>
 
 <div id="hud" class="scr">
-  <div id="stat" class="glass"><div><span id="stl1"></span><b id="st1"></b></div><div id="stb"><span id="stl2"></span><b id="st2"></b></div></div>
+  <div id="stat" class="glass"><div><span id="stl1"></span><b id="st1"></b></div><div id="stb"><span id="stl2"></span><b id="st2"></b></div><div id="sty" hidden><span data-t="styleN"></span><p><b id="stS">0</b><em id="stM" hidden></em></p></div></div>
+  <div id="pace" role="status" aria-live="off"><div id="pcT"><svg id="pcA" viewBox="0 0 64 64" aria-hidden="true"></svg><b id="pcG"></b></div><div id="pcB"><b id="pcD"></b><span id="pcN"></span><i></i></div><div id="pcX" hidden><svg viewBox="0 0 64 64" aria-hidden="true"></svg><b></b></div></div>
+  <div id="style"><b id="syP"></b><span id="syL"></span><em id="syM"></em></div>
   <div id="tg" class="glass"><svg id="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l7 19-7-4.5L5 21z"/></svg><span id="tgl"></span><b id="dist"></b></div>
   <div id="map" class="glass"><canvas id="mm"></canvas><canvas id="ep"></canvas><span id="alt"></span></div>
   <canvas id="sp" role="img" aria-label="Zegary: prędkościomierz i bieg"></canvas>
   <div id="hbtn"><button type="button" class="glass pill" data-a="pause" aria-label="Pauza">II</button></div>
   <div id="toast" class="glass" role="status"></div><div id="hold" class="glass"><i></i><span data-t="stop"></span></div><div id="big"></div><div id="keys"></div>
-  <section id="end" class="glass mid" hidden><h2 id="endt"></h2><div id="endr"></div><button type="button" class="go" data-a="again" data-t="again"></button><button type="button" class="btn" data-a="menu" data-t="menu"></button></section>
+  <section id="end" class="glass mid" hidden><h2 id="endt"></h2><div id="endk"></div><p id="ends"></p><div id="endr"></div><div id="endb"><button type="button" class="go" data-a="again" data-t="again"></button><button type="button" class="btn" id="endn" data-a="nstage"></button><button type="button" class="btn" data-a="menu" data-t="menu"></button></div></section>
 </div>
 
 <div id="pause" class="scr"><section class="glass mid"><h2 data-t="pause"></h2><button type="button" class="go" data-a="resume" data-t="resume"></button><button type="button" class="btn" data-a="restart" data-t="restart"></button><button type="button" class="btn" data-a="photo" data-t="photo"></button><button type="button" class="btn" data-a="set" data-t="settings"></button><button type="button" class="btn" data-a="sound"></button><button type="button" class="btn" data-a="music"></button><button type="button" class="btn padb" data-a="pad" hidden></button><button type="button" class="btn" data-a="menu" data-t="menu"></button></section></div>

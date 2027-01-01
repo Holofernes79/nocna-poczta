@@ -56,7 +56,7 @@ export class Pad {
   show(v) { this.used = v; document.body.classList.toggle('pad', v); this.g.syncUi(); if (v && this.g.state === 'drive') { this.g.hint = 9; $('#keys').classList.add('on'); } if (v && this.g.state !== 'drive' && this.g.state !== 'photo') this.focus(this.g.state); }
 
   // ---- menus: the stick or the cross moves the focus to the nearest button in that direction
-  box(s) { return this.g.settings.on ? $('#set') : $({ menu: '#menu', pause: '#pause', end: '#end', garage: '#garp' }[s] || '#none'); }
+  box(s) { return this.g.settings.on ? $('#set') : $({ menu: '#menu', pause: '#pause', end: this.g.endOn > 0.45 ? '#end' : '#none', garage: '#garp' }[s] || '#none'); }
   items(s) { return [...(this.box(s)?.querySelectorAll('button,input') || [])].filter((b) => b.offsetWidth && !b.disabled); }
   focus(s, fresh) { const L = this.items(s), f = document.activeElement; if (!fresh && L.includes(f)) return f; const b = L.find((q) => q.dataset.a === { menu: 'start', pause: 'resume', end: 'again' }[s]) || L[0]; b?.focus({ preventScroll: s === 'menu' }); return b; }
   menu(dt, s, n) {

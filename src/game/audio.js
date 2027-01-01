@@ -68,6 +68,7 @@ export class Audio {
   }
   _blip(f, t, l, v, type = 'sine', f2) { if (!this.ac) return; const ac = this.ac, o = ac.createOscillator(), g = ac.createGain(), T = ac.currentTime + t; o.type = type; o.frequency.setValueAtTime(f, T); if (f2) o.frequency.exponentialRampToValueAtTime(f2, T + l); g.gain.setValueAtTime(0, T); g.gain.linearRampToValueAtTime(v, T + 0.008); g.gain.exponentialRampToValueAtTime(0.001, T + l); o.connect(g); g.connect(this.sfx); o.start(T); o.stop(T + l + 0.02); }
   deliver() { [659, 784, 988, 1319].forEach((f, i) => { this._blip(f, i * 0.09, 0.7, 0.13); this._blip(f * 2, i * 0.09, 0.35, 0.04); }); this._blip(180, 0, 0.12, 0.3, 'triangle', 90); }
+  style(k) { this._blip(740 * 1.122 ** (k - 1), 0, 0.13, 0.1, 'triangle'); this._blip(1108 * 1.122 ** (k - 1), 0.07, 0.24, 0.1, 'triangle'); }
   lost() { this._blip(300, 0, 0.35, 0.2, 'triangle', 140); this._blip(220, 0.18, 0.45, 0.2, 'triangle', 90); } check() { this._blip(880, 0, 0.16, 0.14); this._blip(1318, 0.09, 0.3, 0.12); } count(l) { this._blip(l ? 1046 : 523, 0, l ? 0.6 : 0.2, 0.16); } win() { [523, 659, 784, 1046, 1318].forEach((f, i) => this._blip(f, i * 0.12, 1.1, 0.13)); } ui() { this._blip(620, 0, 0.06, 0.05); }
   horn() { const f = { r2: [430, 0], dwusuw: [392, 0], dolny: [311, 392], diesel: [277, 349], r4: [370, 466] }[this.eid] || [370, 466]; for (const q of f) if (q) { this._blip(q, 0, 0.5, 0.07, 'sawtooth'); this._blip(q * 1.01, 0, 0.5, 0.05, 'square'); } }
   /** One more engine for another car. Every one gets its own core, so six cars on the grid are six engines. */

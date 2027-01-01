@@ -11,10 +11,11 @@ export class CameraRig {
     if (state === 'photo') { const f = this.free, k = (f.fov * Math.PI) / 180; f.yaw += dx * k * 1.15; f.pitch = clamp(f.pitch + dy * k * 1.15, -1.5, 1.5); } else if (state === 'menu') { this.mx -= dx * 3.2; this.my = clamp(this.my + dy * 1.6, -0.25, document.body.dataset.state === 'garage' ? 1.7 : 0.9); } else { const cab = this.mode === 1 || this.mode === 3; this.idle = 0; this.ox += (cab ? dx * 1.5 : -dx * 3.2); this.oy = clamp(this.oy + dy * (cab ? 1.2 : 1.8), cab ? -0.9 : -0.35, cab ? 0.9 : 1.15); if (cab) this.ox = clamp(this.ox, -2.7, 2.7); }
   }
   cycle() { this.mode = (this.mode + 1) % CAMS.length; this.snap = true; this.ox = this.oy = 0; return CAMS[this.mode]; }
-  get name() { return CAMS[this.mode]; }
+  get name() { return this.cine ? 'chase' : CAMS[this.mode]; }
   /** Reversing with intent (not a roll back on a hill or a spin) turns the view round; it returns as soon as the car drives on. */
   reversing(dt, ph, pedal) { this.rt = ph.gear < 0 && ph.speed < -0.7 && Math.hypot(ph.v.x, ph.v.z) < -ph.speed * 1.6 ? Math.min(0.4, (this.rt || 0) + dt) : ph.gear > 0 ? 0 : Math.max(0, (this.rt || 0) - (pedal ? 0 : dt * 0.35)); this.rv = ph.gear > 0 ? false : this.rv ? this.rt > 0 : this.rt > 0.3; return this.rv; }
   update(dt, ph, car, back, quick) {
+    if (this.cine) return this.cine(dt); // the film after the finish
     if (this.snap) this.bk = back ? 1 : 0; else { if (this.bk === 0 && back) this.side = ph.steer < 0 ? -1 : 1; this.bk = clamp(this.bk + (back ? dt : -dt) / (quick ? 0.22 : 0.6), 0, 1); } const bk = this.bk * this.bk * (3 - 2 * this.bk), turn = Math.PI * bk * this.side;
     const c = this.cam, s = ph.spec, v = ph.speed, av = Math.abs(v), pos = car.group.position, T = this.world.terrain; let fov = 50, yawC = Math.atan2(ph.fw.x, ph.fw.z);
     if (!this.held) { this.idle += dt; if (this.idle > 2.2 && av > 2) { this.ox = Math.atan2(Math.sin(this.ox), Math.cos(this.ox)); this.ox = damp(this.ox, 0, 2.6, dt); this.oy = damp(this.oy, 0, 2.6, dt); } } // back behind the car once the mouse rests
