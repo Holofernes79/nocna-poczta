@@ -3,11 +3,11 @@
 // Characters were tuned by comparing spectra with recordings of real cars (Fiat 126p, FSO, Trabant, UAZ-469, Mercedes 180D).
 const VOICES = {
   // cyl, turns per cycle, header lengths (m), pipe (m), reflection, silencer cut-off (Hz), pulse width (part of a cycle), roughness
-  r4: { cyl: 4, turns: 2, amp: [1, 0.9, 0.96, 1.05], hdr: [0.34, 0.5, 0.52, 0.38], pipe: 3.1, refl: 0.58, cut: 2600, w: 0.05, rough: 0.12, form: [[118, 1.6, 0.8], [305, 3.2, 1.5], [720, 2.5, 0.7]], drive: 1.7, hiss: 0.9, intake: [215, 2.2, 0.8], tick: 0.3, tickF: 3100, fan: 0.12, knock: 0, whine: 0.05, gain: 1, bay: 1 },
-  r2: { cyl: 2, turns: 2, amp: [1, 0.78], hdr: [0.28, 0.4], pipe: 1.5, refl: 0.66, cut: 2900, w: 0.045, rough: 0.2, form: [[104, 2, 1.1], [195, 2, 2.6], [760, 2, 2.6]], drive: 2.1, hiss: 0.9, intake: [330, 2.4, 0.7], tick: 0.6, tickF: 2700, fan: 0.5, knock: 0.1, whine: 0.07, gain: 1, bay: 1.15 },
-  dwusuw: { cyl: 3, turns: 1, amp: [1, 0.84, 0.93], hdr: [0.3, 0.42, 0.55], pipe: 2.3, refl: 0.7, cut: 5200, w: 0.09, rough: 0.3, form: [[240, 2, 0.9], [560, 3.4, 1.8], [1180, 2, 3]], drive: 2.4, hiss: 1.5, hp: 90, intake: [420, 2, 0.9], tick: 0.12, tickF: 3600, fan: 0.1, knock: 0.05, whine: 0.06, four: 0.3, wheel: 1, gain: 0.95, bay: 0.9 },
-  dolny: { cyl: 4, turns: 2, amp: [1, 0.86, 0.92, 1.04], hdr: [0.45, 0.62, 0.66, 0.5], pipe: 3.6, refl: 0.6, cut: 1300, w: 0.075, rough: 0.16, form: [[66, 1.8, 1.5], [150, 2.2, 1.0], [410, 2.4, 0.7]], drive: 1.6, hiss: 0.6, intake: [165, 2, 0.9], tick: 0.34, tickF: 2100, fan: 0.4, knock: 0, whine: 0.2, gain: 1.05, bay: 1 },
-  diesel: { cyl: 4, turns: 2, amp: [1, 0.93, 0.97, 1.03], hdr: [0.4, 0.55, 0.58, 0.44], pipe: 3.4, refl: 0.55, cut: 1200, w: 0.06, rough: 0.1, form: [[62, 1.8, 1.4], [130, 2, 0.8], [520, 2, 0.6]], drive: 1.6, hiss: 0.4, intake: [190, 2, 0.6], tick: 0.3, tickF: 2300, fan: 0.35, knock: 1.5, whine: 0.16, gain: 1, bay: 1.2 },
+  r4: { cyl: 4, turns: 2, amp: [1, 0.9, 0.96, 1.05], hdr: [0.34, 0.5, 0.52, 0.38], pipe: 3.1, refl: 0.58, cut: 2600, w: 0.05, rough: 0.12, form: [[118, 1.6, 0.8], [305, 3.2, 1.5], [720, 2.5, 0.7]], drive: 1.7, hiss: 0.9, intake: [215, 2.2, 0.8], tick: 0.3, tickF: 3100, fan: 0.036, knock: 0, gain: 1, bay: 1 },
+  r2: { cyl: 2, turns: 2, amp: [1, 0.78], hdr: [0.28, 0.4], pipe: 1.5, refl: 0.66, cut: 2900, w: 0.045, rough: 0.2, form: [[104, 2, 1.1], [195, 2, 2.6], [760, 2, 2.6]], drive: 2.1, hiss: 0.9, intake: [330, 2.4, 0.7], tick: 0.6, tickF: 2700, fan: 0.15, knock: 0.1, gain: 1, bay: 1.15 },
+  dwusuw: { cyl: 3, turns: 1, amp: [1, 0.84, 0.93], hdr: [0.3, 0.42, 0.55], pipe: 2.3, refl: 0.7, cut: 5200, w: 0.09, rough: 0.3, form: [[240, 2, 0.9], [560, 3.4, 1.8], [1180, 2, 3]], drive: 2.4, hiss: 1.5, hp: 90, intake: [420, 2, 0.9], tick: 0.12, tickF: 3600, fan: 0.03, knock: 0.05, four: 0.3, wheel: 1, gain: 0.95, bay: 0.9 },
+  dolny: { cyl: 4, turns: 2, amp: [1, 0.86, 0.92, 1.04], hdr: [0.45, 0.62, 0.66, 0.5], pipe: 3.6, refl: 0.6, cut: 1300, w: 0.075, rough: 0.16, form: [[66, 1.8, 1.5], [150, 2.2, 1.0], [410, 2.4, 0.7]], drive: 1.6, hiss: 0.6, intake: [165, 2, 0.9], tick: 0.34, tickF: 2100, fan: 0.12, knock: 0, gain: 1.05, bay: 1 },
+  diesel: { cyl: 4, turns: 2, amp: [1, 0.93, 0.97, 1.03], hdr: [0.4, 0.55, 0.58, 0.44], pipe: 3.4, refl: 0.55, cut: 1200, w: 0.06, rough: 0.1, form: [[62, 1.8, 1.4], [130, 2, 0.8], [520, 2, 0.6]], drive: 1.6, hiss: 0.4, intake: [190, 2, 0.6], tick: 0.3, tickF: 2300, fan: 0.105, knock: 1.5, gain: 1, bay: 1.2 },
 };
 
 class EngineCore {
@@ -18,7 +18,7 @@ class EngineCore {
   tune(b, f, q) { const w = (2 * Math.PI * Math.min(f, this.sr * 0.45)) / this.sr, a = Math.sin(w) / (2 * q), n = 1 + a; b.b = a / n; b.a1 = (-2 * Math.cos(w)) / n; b.a2 = (1 - a) / n; }
   line(m, c = 480) { const n = Math.max(2, Math.round((m / c) * this.sr)); return { d: new Float32Array(n), i: 0, n }; }
   voice(id) {
-    const V = (this.V = VOICES[id] || VOICES.r4), n = V.cyl; this.id = id; this.c = Array.from({ length: n }, (_, i) => ({ off: i / n, last: 1, a: 1, line: this.line(V.hdr[i]), pop: 0, miss: 0 })); this.pipe = this.line(V.pipe * 2); this.box = this.line(0.42 * 2, 420); this.rl = 0; this.bl = 0; this.lp = [0, 0, 0]; this.dc = 0; this.dcx = 0; this.form = V.form.map(([f, q, g]) => ({ b: this.bp(f, q), g })); this.in1 = this.bp(V.intake[0], V.intake[1]); this.in2 = this.bp(V.intake[0] * 3.4, 1.6); this.t1 = this.bp(V.tickF, 7); this.t2 = this.bp(V.tickF * 1.63, 9); this.k = [this.bp(1050, 5), this.bp(1900, 6), this.bp(3300, 7)]; this.fanB = this.bp(520, 0.7); this.g1 = 0; this.g2 = 0; this.tick = 0; this.burst = 0; this.hl = 0; this.hx = 0; this.kn = 0;
+    const V = (this.V = VOICES[id] || VOICES.r4), n = V.cyl; this.id = id; this.c = Array.from({ length: n }, (_, i) => ({ off: i / n, last: 1, a: 1, line: this.line(V.hdr[i]), pop: 0, miss: 0 })); this.pipe = this.line(V.pipe * 2); this.box = this.line(0.42 * 2, 420); this.rl = 0; this.bl = 0; this.lp = [0, 0, 0]; this.dc = 0; this.dcx = 0; this.form = V.form.map(([f, q, g]) => ({ b: this.bp(f, q), g })); this.in1 = this.bp(V.intake[0], V.intake[1]); this.in2 = this.bp(V.intake[0] * 3.4, 1.6); this.t1 = this.bp(V.tickF, 7); this.t2 = this.bp(V.tickF * 1.63, 9); this.k = [this.bp(1050, 5), this.bp(1900, 6), this.bp(3300, 7)]; this.fanB = this.bp(520, 0.7); this.tick = 0; this.burst = 0; this.hl = 0; this.hx = 0; this.kn = 0;
   }
   /** A recording of the real engine at steady revs: every firing is cut out and played again at the pace of the game's engine, so the pitch follows the revs while the tone of the car stays. hz: firings per second in the recording */
   sample(d, hz, id) {
@@ -37,7 +37,7 @@ class EngineCore {
   render(exh, bay, road, n) {
     const { V, p, sr } = this, dt = 1 / sr, exp = Math.exp, cyc = V.turns, kr = 1 - exp(-dt / 0.022), kt = 1 - exp(-dt / 0.035), kv = 1 - exp(-dt / 0.06), idle = 1 - Math.min(1, Math.max(0, (p.rpm - 900) / 1300));
     const cut = V.cut * (0.55 + 0.9 * this.thr + this.rpm / 9000), kc = 1 - exp((-2 * Math.PI * cut) / sr), refl = V.refl, hk = V.hp ? 1 - exp((-2 * Math.PI * V.hp) / sr) : 0, over = this.thr < 0.06 && this.rpm > 1700 ? 1 : 0, w1 = V.w, w0 = V.w * 0.05;
-    const gearN = p.gear < 0 ? 0 : p.gear, whine = V.whine * (p.gear < 0 ? 3.2 : [0, 1.8, 0.9, 0.5, 0.12][gearN]) * Math.min(1, this.v / 3), wf = p.gear < 0 ? 17 : [17, 17, 23, 29, 31][gearN]; this.tune(this.fanB, 240 + this.rpm * 0.16, 0.8);
+    this.tune(this.fanB, 240 + this.rpm * 0.16, 0.8);
     for (let i = 0; i < n; i++) {
       let R = p.rpm, T = p.thr, fire = 1;
       // starting: no starter motor, the engine just catches and settles at idle
@@ -53,10 +53,9 @@ class EngineCore {
       // tail pipe: a wave runs to the open end, comes back upside down and duller
       const P = this.pipe, back = P.d[P.i]; this.rl += (back - this.rl) * 0.32; const w = col - this.rl * refl; P.d[P.i] = w; P.i = P.i + 1 === P.n ? 0 : P.i + 1; const B = this.box, bk = B.d[B.i]; this.bl += (bk - this.bl) * 0.4; const m = back + this.bl * 0.35; B.d[B.i] = m; B.i = B.i + 1 === B.n ? 0 : B.i + 1;
       this.dc = m - this.dcx + this.dc * 0.9965; this.dcx = m; let x = this.dc, s = 0; for (const F of this.form) s += F.b.run(x) * F.g; x = x * 0.5 + s; const lp = this.lp; lp[0] += (x - lp[0]) * kc; lp[1] += (lp[0] - lp[1]) * kc; const bright = (x - lp[0]) * (0.22 + 0.4 * thr); this.hl += (Math.abs(lp[1]) - this.hl) * 0.01; let y = lp[1] + bright + nz * this.hl * V.hiss * 0.012; if (hk) { this.hx += (y - this.hx) * hk; y -= this.hx; } const g = V.drive * (1.25 + 0.2 * thr) ; y = Math.tanh(y * g * 0.42) * 1.75 / Math.sqrt(g); /* only the loudest peaks are rounded, so it does not sound overdriven */ y *= V.gain * 0.62; const S = this.S; if (S && S.id === this.id) { const q = this.grains(dt, rpm, thr); S.es += (y * y - S.es) * dt * 5; S.em += (q * q - S.em) * dt * 5; y = y * 0.22 + q * Math.min(9, Math.sqrt(S.es / (S.em + 1e-7))) * 0.92; const k = Math.abs(y); if (k > 0.75) y = Math.sign(y) * (0.75 + 0.3 * Math.tanh((k - 0.75) / 0.3)); } exh[i] = y;
-      // engine bay: induction, valve gear, injection knock, fan
+      // engine bay: induction, valve gear, injection knock, a touch of fan. No gearbox tone: a pure note that follows the speed stands out of the engine as a whistle
       const ir = inl * (0.12 + 0.88 * thr); let b = (this.in1.run(ir) * V.intake[2] * 1.1 + this.in2.run(ir * (1 + nz * 0.08)) * 0.35) * (0.4 + 0.8 * thr); this.tick += dp * V.cyl * (cyc === 2 ? 2 : 1); let tk = 0; if (this.tick >= 1) { this.tick -= 1; tk = 1 + this.rnd() * 0.15; } tk *= 9 * V.tick; b += (this.t1.run(tk) + this.t2.run(tk) * 0.6) * (0.5 + rpm / 7000);
       if (V.knock) { this.kn = (this.kn || 0) * (1 - dt * 1500); const e = this.kn * (1 + nz * 0.15) * 1.1; b += this.k[0].run(e) + this.k[1].run(e) * 0.9 + this.k[2].run(e) * 0.6; } const rv = rpm / 5000; b += this.fanB.run(nz) * V.fan * rv * rv * 0.3;
-      if (whine > 0.001) { this.g1 += (this.v * wf * 2.6 * dt * (p.gear < 0 ? 1.5 : 1)); if (this.g1 > 1) this.g1 -= 1; const a = this.g1 * 2 * Math.PI; b += (Math.sin(a) + 0.4 * Math.sin(2 * a + 0.7)) * whine * (0.35 + 0.65 * Math.abs(thr - 0.12)) * (1 + this.wob * 3); }
       bay[i] = Math.tanh(b * 0.62 * V.bay);
       road[i] = this.tyre(dt);
     }

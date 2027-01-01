@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { buildGates, best } from './modes.js';
-import { Rival, pickRivals } from './rivals.js';
+import { Rival, pickRivals, sameRivals } from './rivals.js';
 import { bump, settle } from '../vehicles/contact.js';
 import { shared } from '../core/materials.js';
 import { clamp } from '../util/math.js';
@@ -13,7 +13,7 @@ export class RaceMode {
   constructor(g) {
     this.g = g; this.id = 'race'; const w = g.world, t = w.track; this.laps = g.sel.laps; this.n = N; this.cps = Array.from({ length: N }, (_, k) => t.at((LINE + ((k + 1) / N) * t.length) % t.length)); this.t = 0; this.state = 'count'; this.cd = 4.2; this.order = []; buildGates(this, g);
     this.best = best.get(`race:${g.map.id}:${this.laps}`, g.spec.id + g.rules); const wet = shared.uWet.value > 0.6;
-    this.rivals = pickRivals(g.spec, g.touch.on ? 3 : 5).map((s, i) => new Rival(w, s, i, g.spec, LEVELS[g.sel.level], g.car.season, wet)); this.runners = [...this.rivals.map((r) => ({ r, name: r.name, spec: r.spec, phys: r.phys })), (this.me = { me: true, name: g.lang === 'pl' ? 'Ty' : 'You', spec: g.spec, phys: g.phys })];
+    this.field = g.sel.field; const many = g.touch.on ? 3 : 5; this.rivals = (this.field === 'same' ? sameRivals(g.spec, many, g.car.livery?.u.uC1.value.getHex() ?? g.car.color) : pickRivals(g.spec, many)).map((s, i) => new Rival(w, s, i, g.spec, LEVELS[g.sel.level], g.car.season, wet)); this.runners = [...this.rivals.map((r) => ({ r, name: r.name, spec: r.spec, phys: r.phys })), (this.me = { me: true, name: g.lang === 'pl' ? 'Ty' : 'You', spec: g.spec, phys: g.phys })];
     const slot = (k) => [LINE - 7 - k * GRID / 1.4, k % 2 ? 1.75 : -1.75], last = this.rivals.length; this.rivals.forEach((r, i) => { r.place(...slot(i)); r.s0 = 0; }); { const [s, l] = slot(last), a = t.at(s); g.phys.place(a.x + a.tz * l, a.z - a.tx * l, a.yaw); g.phys.apply(g.car); g.car.fwd = g.phys.fw; g.rig.snap = true; }
     for (const r of this.runners) Object.assign(r, { gate: -1, done: 0, s: 0, lat: 0, hint: -1 }); this._where(true); this._mark(); this.pos = this.runners.length;
   }

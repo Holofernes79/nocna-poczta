@@ -5,6 +5,7 @@ import { CARS, axles } from '../vehicles/specs.js';
 import { CarPhysics, SURFACES } from '../vehicles/physics.js';
 import { settle } from '../vehicles/contact.js';
 import { DS } from '../core/track.js';
+import { PALETTE } from '../vehicles/livery.js';
 import { clamp, wrap } from '../util/math.js';
 
 const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -27,13 +28,20 @@ export function gripOf(world, spec, wet) { const a = world.track.at(20), s = wor
 /** Cars with close enough numbers, so that a Maluch does not have to chase a Polonez. */
 export function pickRivals(spec, n) { const f = (s) => s.phys.P / s.phys.mass * 1000 + s.phys.vmax * 0.35; const me = f(spec); return CARS.filter((c) => c.id !== spec.id).sort((a, b) => Math.abs(f(a) - me) - Math.abs(f(b) - me)).slice(0, n); }
 
+/** One-make series: the player's own model for everyone, each in a colour and on plates of its own. */
+export function sameRivals(spec, n, mine) {
+  const rgb = (c) => [c >> 16, (c >> 8) & 255, c & 255], gap = (a, b) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i])), used = [mine], out = [], pool = [...spec.colors, ...PALETTE.map((c) => parseInt(c.slice(1), 16))];
+  for (const c of pool) if (out.length < n && used.every((u) => gap(u, c) > 62)) { used.push(c); out.push(c); }
+  return out.map((c, i) => ({ ...spec, colors: [c], plate: `NP ${2014 + i * 1137}`, same: true }));
+}
+
 const NAMES = ['Wilk', 'Baran', 'Halicka', 'Wrona', 'Mazurek', 'Sikora', 'Lis', 'Kania'];
 /** A car driven by the game: the same physics as the player's, at half the step rate. */
 export class Rival {
   constructor(world, spec, i, me, skill, season, wet) {
     this.world = world; this.spec = spec; this.name = NAMES[i % NAMES.length]; this.i = i; this.car = new Car(spec, (i + 1) % spec.colors.length, season, i + 1); this.car.lodded = false; this.car.ready.then(() => { addLod(this.car); this.ok = true; });
     const p = me.phys, q = spec.phys, mix = (a, b) => a + (b - a) * 0.8; // the rally office balances the entry: most of the way to the player's own figures
-    this.phys = new CarPhysics(spec, axles(spec), world); this.phys.h = 1 / 120; this.phys.T = { ...q, P: q.mass * mix(q.P / q.mass, p.P / p.mass) * 1.02, vmax: mix(q.vmax, p.vmax), mu: mix(q.mu, p.mu) }; this.phys.setup(); this.phys.aid = { grip: 1.04, slide: 1, yaw: 1.15, tc: true }; this.phys.analog = true; this.phys.wet = wet;
+    this.phys = new CarPhysics(spec, axles(spec), world); this.phys.h = 1 / 120; this.phys.T = { ...q, P: q.mass * mix(q.P / q.mass, p.P / p.mass) * (spec.same ? 1 : 1.02), vmax: mix(q.vmax, p.vmax), mu: mix(q.mu, p.mu) }; this.phys.setup(); this.phys.aid = { grip: spec.same ? 1 : 1.04, slide: 1, yaw: 1.15, tc: true }; this.phys.analog = true; this.phys.wet = wet;
     this.skill = skill * (1 - i * 0.013); const sp = { ...spec, phys: this.phys.T }; this.line = racingLine(world.track, world.map.width / 2); this.plan = speedPlan(world.track, this.line, gripOf(world, sp, wet), this.phys.T.vmax / 3.6, this.skill); this.off = 0; this.hint = -1; this.stuck = 0; this.pace = 1; world.scene.add(this.car.group);
   }
   place(s, lat) { const a = this.world.track.at(s); this.phys.place(a.x + a.tz * lat, a.z - a.tx * lat, a.yaw); this.phys.apply(this.car); this.hint = -1; this.off = lat - this.line.lat[a.i]; }
