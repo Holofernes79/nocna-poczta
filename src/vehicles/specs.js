@@ -77,6 +77,8 @@ export const CARS = [
   },
 ];
 export const RIMS = wheelStyle;
+/** idle and red line of the game's drivetrain for every class of engine; the sound has the real ones (src/engine-sim/vehicles.js) */
+export const revRange = (snd) => ({ idle: snd === 'diesel' ? 720 : 850, redline: { dwusuw: 5200, r2: 5600, r4: 6200 }[snd] || 4600 });
 export const carById = (id) => CARS.find((c) => c.id === id) || CARS[0];
 
 // side view -> metres (z forward, y up)

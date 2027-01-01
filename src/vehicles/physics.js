@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { clamp, lerp } from '../util/math.js';
+import { revRange } from './specs.js';
 
 const G = 9.81, H = 1 / 240;
 // mu = grip, rr = rolling resistance, slide = how much grip survives a full
@@ -40,7 +41,7 @@ export class CarPhysics {
     this.wheels.forEach((w, i) => { const mc = (m * F[i]) / 2, f = (1.15 + t.freq * 0.72) * this.tune.susp * (i < 2 ? 1 : 1.08), k = mc * (2 * Math.PI * f) ** 2; w.mc = mc; w.k = k; w.cd = 2 * (0.3 + t.zeta * 0.7) * Math.sqrt(k * mc); w.stat = (mc * G) / k; w.bumpT = w.stat + 0.05; w.droop = 0.075; }); // stat = static compression
     this.rc = this.cgy - Math.min(this.cgy * 0.5, (0.5 * s.tr * 0.5) / (1.28 * t.mu)); // lever of the side force: tall vans lean but stay on their wheels
     this.arbK = [this.wheels[0].k * t.arb * 0.9, this.wheels[2].k * t.arb * 0.45];
-    const vmax = t.vmax / 3.6, r = s.wr; this.redline = s.snd === 'dwusuw' ? 5200 : s.snd === 'r2' ? 5600 : s.snd === 'r4' ? 6200 : 4600; this.idle = s.snd === 'diesel' ? 720 : 850;
+    const vmax = t.vmax / 3.6, r = s.wr; Object.assign(this, revRange(s.snd));
     this.ratios = [3.7, 2.15, 1.42, 1.0].map((g) => g * ((this.redline * 0.97 * Math.PI) / 30 / (vmax / r)));
     this.vRev = clamp(t.vmax * 0.36, 42, 56) / 3.6; this.rRev = ((this.redline * 0.94 * Math.PI) / 30 / this.vRev) * r; // one reverse gear, good for 42 to 56 km/h
     this.tMax = ((t.P * 1000) / ((this.redline * 0.88 * Math.PI) / 30)) * 1.7; // peak torque that gives P near the red line

@@ -31,10 +31,8 @@ własnym krojem i układem. Nie są kopiami znaków graficznych firm; nazwy nale
 
 ## Dźwięk
 
-Silniki, opony, pociąg i otoczenie są liczone na żywo w kodzie. Wyjątek: `public/audio/maluch.mp3`,
-nagranie silnika Fiata 126p dostarczone przez właściciela projektu i przerobione do pętli.
-**Autor i źródło nagrania: jeszcze niepodane, do uzupełnienia.** Ten plik nie jest objęty licencją CC BY 4.0
-ani MIT z tego repozytorium. Bez niego gra używa silnika liczonego w kodzie.
+Cały dźwięk jest liczony na żywo w kodzie, bez nagrań. Silniki: `src/engine-sim/`, na podstawie modułu
+`prl-rally-engine-sim` autorstwa właściciela projektu.
 
 ## Czcionki / Fonts — SIL Open Font License 1.1
 

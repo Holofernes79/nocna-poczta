@@ -70,6 +70,7 @@ Fiat 125p, Fiat 125p Kombi, Fiat 126p, Polonez MR'78, Syrena 105, Syrena Bosto, 
 | `P` | tryb foto |
 | `M` / `N` | dźwięk / muzyka |
 | `H` | dane techniczne, w tym liczba klatek |
+| `H`, potem `K` | strojenie dźwięku silnika (dla developera) |
 | `Esc` | pauza |
 
 Działa też pad, przewodowy i Bluetooth (Xbox, PlayStation, Switch Pro i inne). Przeglądarka zgłasza go dopiero po wciśnięciu
@@ -104,7 +105,8 @@ src/
   props/             budynki, drzewa, latarnie, ogrodzenia
   vehicles/          auta, fizyka i dane aut (specs.js)
   vehicles/models/   modele aut budowane w kodzie
-  game/              pętla gry, tryby, ładunek, kamery, HUD, dźwięk
+  engine-sim/        dźwięk silników: synteza, presety (vehicles.js), panel strojenia
+  game/              pętla gry, tryby, ładunek, kamery, HUD, reszta dźwięku
 models/auta/         te same auta wyeksportowane do GLB
 models/fiat125p/     wcześniejszy model proceduralny (Blender, skrypty)
 public/models/       fiat125p_kombi.glb (wcześniejszy model z Blendera)
