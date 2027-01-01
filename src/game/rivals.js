@@ -31,7 +31,7 @@ const NAMES = ['Wilk', 'Baran', 'Halicka', 'Wrona', 'Mazurek', 'Sikora', 'Lis', 
 /** A car driven by the game: the same physics as the player's, at half the step rate. */
 export class Rival {
   constructor(world, spec, i, me, skill, season, wet) {
-    this.world = world; this.spec = spec; this.name = NAMES[i % NAMES.length]; this.i = i; this.car = new Car(spec, (i + 1) % spec.colors.length, season); this.car.lodded = false; this.car.ready.then(() => { addLod(this.car); this.ok = true; });
+    this.world = world; this.spec = spec; this.name = NAMES[i % NAMES.length]; this.i = i; this.car = new Car(spec, (i + 1) % spec.colors.length, season, i + 1); this.car.lodded = false; this.car.ready.then(() => { addLod(this.car); this.ok = true; });
     const p = me.phys, q = spec.phys, mix = (a, b) => a + (b - a) * 0.8; // the rally office balances the entry: most of the way to the player's own figures
     this.phys = new CarPhysics(spec, axles(spec), world); this.phys.h = 1 / 120; this.phys.T = { ...q, P: q.mass * mix(q.P / q.mass, p.P / p.mass) * 1.02, vmax: mix(q.vmax, p.vmax), mu: mix(q.mu, p.mu) }; this.phys.setup(); this.phys.aid = { grip: 1.04, slide: 1, yaw: 1.15, tc: true }; this.phys.analog = true; this.phys.wet = wet;
     this.skill = skill * (1 - i * 0.013); const sp = { ...spec, phys: this.phys.T }; this.line = racingLine(world.track, world.map.width / 2); this.plan = speedPlan(world.track, this.line, gripOf(world, sp, wet), this.phys.T.vmax / 3.6, this.skill); this.off = 0; this.hint = -1; this.stuck = 0; this.pace = 1; world.scene.add(this.car.group);
@@ -49,6 +49,6 @@ export class Rival {
     if (hold && v < 1) this.stuck = 0; if (v < 1 && !hold && !(near < 7)) this.stuck += dt; else if (v > 3) this.stuck = 0; if (this.stuck > 1.6 && this.stuck < 3.2) { I.throttle = 0; I.brake = 1; I.steer = -I.steer; } if (this.stuck > 5 || p.flip > 1.2 || pr.d > 22) { this.stuck = 0; this.place(pr.s + 2, clamp(this.line.lat[pr.i], -1.5, 1.5)); this.resets = (this.resets || 0) + 1; }
   }
   step(dt) { settle(this.phys, dt); this.phys.step(dt); if (!Number.isFinite(this.phys.p.x + this.phys.q.w)) this.place(this.s || 0, 0); }
-  show(cam, night, lights) { const p = this.phys, d = cam.position.distanceTo(this.car.group.position); p.apply(this.car); if (!this.ok) return d; this.car.lod(d * cam.fov / 50); this.car.driver && (this.car.driver.steer.rotation.z = -p.steer * 3.2); const f = this._v || (this._v = new THREE.Vector3()); f.subVectors(cam.position, this.car.group.position).normalize(); this.car.setLamps({ lights, brake: p.brk > 0.05, reverse: p.gear < 0, night, facing: f.dot(p.fw) }); return d; }
+  show(cam, night, lights) { const p = this.phys, d = cam.position.distanceTo(this.car.group.position); p.apply(this.car); if (!this.ok) return d; this.car.lod(d * cam.fov / 50); if (this.car.driver) { const q = this.car.driver; q.steer.rotation.z = -p.steer * 3.2; if (d < 30) { q.head.rotation.y = p.steer * 0.5; q.move(); } } const f = this._v || (this._v = new THREE.Vector3()); f.subVectors(cam.position, this.car.group.position).normalize(); this.car.setLamps({ lights, brake: p.brk > 0.05, reverse: p.gear < 0, night, facing: f.dot(p.fw) }); return d; }
   dispose() { this.car.ready.then(() => this.car.dispose(), () => {}); }
 }

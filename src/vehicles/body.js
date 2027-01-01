@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { toCreasedNormals, mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { buildSeated } from './models/driver.js';
+import { Driver } from '../game/people.js';
 import { GB } from '../props/builder.js';
 import { frame, axles, RIMS } from './specs.js';
 import { PB, rect, dense } from './panel.js';
@@ -193,10 +193,10 @@ export function wheelGeometry(s) { // axle along x, outer face +x
   g.cyl(tr * 0.36, tr * 0.42, 0.045, 14, w * 0.36, 0, 0, s.rim === 'steel' ? 0x2a2c30 : 0xdfe3e7, { rz: -Math.PI / 2 }); return g.build();
 }
 
-/** The postman (models/driver.js) on the seat, hands on a left-hand steering wheel. */
-export function buildDriver(seat, dash, roof = 1.4, season = 'zima') {
-  const grp = new THREE.Group(), [x, y, z] = seat, foot = Math.max(y - 0.25, (seat[3] ?? y - 0.3) + 0.06), wz = dash[0] - 0.36, wy = Math.min(dash[1] + 0.02, y + 0.46), wh = [x, wy, Math.min(wz, z + 0.62)], tiltA = 0.42;
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.85, envMapIntensity: 0.4 }), d = buildSeated(seat, wh, tiltA, 0.185, foot, roof - 0.05 - y, mat, season);
+/** A person from game/people.js on the seat, hands on a left-hand steering wheel. Only the wheel is there at once; the person follows when `seated` is done. */
+export function buildDriver(seat, dash, roof = 1.4, season = 'zima', who = 0) {
+  const grp = new THREE.Group(), [x, y, z] = seat, foot = Math.max(y - 0.25, (seat[3] ?? y - 0.3) + 0.06), wz = dash[0] - 0.36, wy = Math.min(dash[1] + 0.02, y + 0.46), wh = [x, wy, Math.min(wz, z + 0.62)], tiltA = 0.42, mat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.85, envMapIntensity: 0.4 }), man = new Driver(who, season);
   const w = new GB(); w.add(new THREE.TorusGeometry(0.185, 0.014, 8, 28), 0, 0, 0, 0x17181a, { smooth: 1 }); for (const a of [0.4, 2.74, 4.71]) w.beam([0, 0, 0], [Math.cos(a) * 0.18, Math.sin(a) * 0.18, 0], 0.018, 0x24262a); w.cyl(0.035, 0.035, 0.03, 12, 0, 0, 0, 0x24262a, { rx: Math.PI / 2 });
-  const steer = new THREE.Mesh(w.build(), mat), tilt = new THREE.Group(); tilt.position.set(...wh); tilt.rotation.x = tiltA; tilt.add(steer); grp.add(d.group, tilt); return { group: grp, head: d.head, body: d.body, steer, mat };
+  const steer = new THREE.Mesh(w.build(), mat), tilt = new THREE.Group(); tilt.position.set(...wh); tilt.rotation.x = tiltA; tilt.add(steer); grp.add(man.group, tilt); const seated = man.sit(seat, wh, tiltA, 0.185, foot, roof).catch((e) => console.warn('Kierowca', e));
+  return { group: grp, head: man.head, steer, mat, man, seated, /** hands and head follow */ move() { man.set(steer.rotation.z, man.head.rotation.y, man.head.rotation.z); man.show(); }, dispose() { man.dispose(); grp.removeFromParent(); steer.geometry.dispose(); mat.dispose(); } };
 }

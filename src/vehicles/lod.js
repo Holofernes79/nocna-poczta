@@ -12,9 +12,9 @@ export function cluster(geo, cell) {
 
 /** Two lighter copies of a finished car for the cars of others: `lod(d)` picks one by the distance to the camera. */
 export function addLod(car) {
-  const near = [], mid = [], far = []; car.group.traverse((o) => { if (o.isMesh && o.geometry.attributes.normal) near.push(o); });
+  const near = [], mid = [], far = []; car.group.traverse((o) => { if (o.isMesh && o.name !== 'driver' && o.geometry.attributes.normal) near.push(o); });
   for (const o of near) { if (o.name === 'inner' || o.name === 'doors' || !o.visible) { o.visible = false; o.dead = true; continue; } const n = (o.geometry.index?.count || o.geometry.attributes.position.count) / 3; if (n < 150) continue; const wheel = o.parent.parent?.spin === o; for (const [L, cell] of [[mid, wheel ? 0.011 : 0.028], [far, wheel ? 0.036 : 0.075]]) { const g = cluster(o.geometry, cell); if (g.index.count / 3 > n * 0.85) { g.dispose(); continue; } const m = new THREE.Mesh(g, o.material); m.name = o.name; m.castShadow = o.castShadow; m.receiveShadow = o.receiveShadow; m.renderOrder = o.renderOrder; m.visible = false; m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale); o.parent.add(m); m.src = o; L.push(m); } }
   let cur = -1; const has = [new Set(), new Set(mid.map((m) => m.src)), new Set(far.map((m) => m.src))];
-  car.lod = (d) => { const k = d < 20 ? 0 : d < 60 ? 1 : 2; for (const m of [mid, far][k - 1] || []) if (m.src.rotation.x) m.quaternion.copy(m.src.quaternion); if (k === cur) return; cur = k; for (const o of near) o.visible = !o.dead && !has[k].has(o); for (const m of mid) m.visible = k === 1; for (const m of far) m.visible = k === 2; };
+  car.lod = (d) => { const k = d < 20 ? 0 : d < 60 ? 1 : 2; for (const m of [mid, far][k - 1] || []) if (m.src.rotation.x) m.quaternion.copy(m.src.quaternion); if (k === cur) return; cur = k; car.driver?.man.lod(k); car.driver?.man.show(); for (const o of near) o.visible = !o.dead && !has[k].has(o); for (const m of mid) m.visible = k === 1; for (const m of far) m.visible = k === 2; };
   car.lod(0); return car;
 }

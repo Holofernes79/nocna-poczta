@@ -31,13 +31,14 @@ if (/^\s*(import|export)\s/m.test(js) || js.includes('import.meta')) {
 
 // The bundle sits in a function: in a classic script its short names would otherwise be globals that a browser extension could overwrite.
 const snd = Object.fromEntries(fs.existsSync(path.join(dist, 'audio')) ? fs.readdirSync(path.join(dist, 'audio')).map((f) => [path.parse(f).name, fs.readFileSync(path.join(dist, 'audio', f)).toString('base64')]) : []);
+const ppl = fs.existsSync(path.join(dist, 'people')) ? Object.fromEntries(fs.readdirSync(path.join(dist, 'people')).filter((f) => !f.endsWith('.txt')).map((f) => [f, fs.readFileSync(path.join(dist, 'people', f)).toString('base64')])) : {};
 
 html = html
   .replace(/<link rel="preload"[^>]*>/g, '')
   .replace(/<link rel="stylesheet"[^>]*>/g, () => `<style>\n${css}\n</style>`)
   .replace(/<script type="module"[^>]*src="[^"]+\.js"[^>]*><\/script>/g, '')
   .replace(/<link rel="modulepreload"[^>]*>/g, '')
-  .replace('</body>', () => `<script>window.__PREV=${JSON.stringify(prev)};window.__SND=${JSON.stringify(snd)}</script>\n<script>\n(() => {${js.replace(/<\/script/g, '<\\/script')}\n})();\n</script>\n</body>`);
+  .replace('</body>', () => `<!-- People: Microsoft Rocketbox\n${fs.readFileSync(path.join(dist, 'people', 'LICENSE.txt'), 'utf8')}-->\n<script>window.__PREV=${JSON.stringify(prev)};window.__SND=${JSON.stringify(snd)};window.__PPL=${JSON.stringify(ppl)}</script>\n<script>\n(() => {${js.replace(/<\/script/g, '<\\/script')}\n})();\n</script>\n</body>`);
 
 const out = path.join(outDir, 'PRL-Rally.html');
 fs.writeFileSync(out, html);

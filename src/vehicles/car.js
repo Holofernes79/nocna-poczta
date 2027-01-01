@@ -9,12 +9,12 @@ import { GB } from '../props/builder.js';
 const REV = { maluch: [0.36, 0.292, 0.36], syrena: [0.3, 0.255, 0.33], bosto: [0.43, 0.322, 0.39], warszawa: [0.27, 0.325, 0.4], nysa: [0.48, 0.448, 0.52], zuk: [0.6, 0.436, 0.51], tarpan: [0.45, 0.6, 0.6, 0.12, 0.05] };
 /** Visual car. Origin = ground level under the middle of the body, +Z ahead, +X left. */
 export class Car {
-  constructor(spec, colorIndex = 0, season = 'zima') {
+  constructor(spec, colorIndex = 0, season = 'zima', who = 0) { this.who = who;
     this.season = season;
     this.spec = spec; this.group = new THREE.Group(); this.body = new THREE.Group(); this.group.add(this.body); this.wheels = []; this.lights = true; this.axles = axles(spec);
     const lamp = (hex, e) => new THREE.MeshStandardMaterial({ color: hex, emissive: e, emissiveIntensity: 0, roughness: 0.25, vertexColors: false });
     this.m = { head: lamp(0xf2efe6, 0xffe6bc), tail: lamp(0x9a100a, 0xff1a08), amber: lamp(0xe87a1a, 0xff8010), rev: lamp(0xe8e6de, 0xfff2dc), fog: lamp(0xf2ecd4, 0xffdf9a) };
-    this.color = spec.colors[colorIndex % spec.colors.length]; this.ready = Promise.resolve(this._procedural(colorIndex)); this._flares();
+    this.color = spec.colors[colorIndex % spec.colors.length]; this.ready = Promise.resolve(this._procedural(colorIndex)).then(async () => { await this.driver?.seated; return this; }); this._flares();
   }
 
   _procedural(ci) {
@@ -67,8 +67,8 @@ export class Car {
 
   /** Clothes for the season of the route: zima, wiosna, lato, jesien. */
   dress(season = 'zima') {
-    this.season = season; if (!this._seat) return; if (this.driver) { this.driver.group.removeFromParent(); this.driver.group.traverse((o) => o.geometry?.dispose()); this.driver.mat.dispose(); }
-    this.driver = buildDriver(...this._seat, season); this.body.add(this.driver.group);
+    this.season = season; if (!this._seat) return; this.driver?.dispose();
+    this.driver = buildDriver(...this._seat, season, this.who); this.body.add(this.driver.group);
   }
   _flares() { // glow sprites at the lamps
     const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.2, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); this.flares = {};
@@ -82,5 +82,5 @@ export class Car {
     const on = st.lights ? 1 : 0, n = 0.45 + 0.55 * st.night, m = this.m; m.head.emissiveIntensity = on * 2.6 * n; m.fog.emissiveIntensity = on * (st.night > 0.3 ? 2.2 : 0.8); m.tail.emissiveIntensity = st.brake ? 4.2 : on * 1.1; m.rev.emissiveIntensity = st.reverse ? 3.4 : 0; if (this.plateMat) this.plateMat.emissiveIntensity = on * 0.12 * st.night;
     const f = this.flares, v = (k, o) => { if (f[k]) { f[k].m.opacity = o; f[k].S.forEach((s) => (s.visible = o > 0.01)); } }, d = st.facing; v('head', on * n * Math.max(0, d) * 0.9); v('fog', on * n * Math.max(0, d) * 0.6); v('tail', (st.brake ? 0.75 : on * 0.3 * n) * Math.max(0, -d + 0.2)); v('rev', st.reverse ? (0.3 + 0.2 * st.night) * Math.max(0, -d) : 0);
   }
-  dispose() { this.group.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); this.group.removeFromParent(); }
+  dispose() { this.driver?.dispose(); this.group.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); this.group.removeFromParent(); }
 }

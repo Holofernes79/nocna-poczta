@@ -70,3 +70,8 @@ Wszystkie zestawy pochodzą z Google Fonts i są używane na warunkach SIL OFL 1
 PRL Rally jest niezależnym projektem fanowskim. Wszystkie znaki towarowe
 należą do ich właścicieli. Nazwa **Dread Thorn Studio** i projekt PRL Rally
 nie są powiązane z Fiat/Stellantis ani z żadnym producentem samochodów.
+
+## Ludzie (kibice, piesi, kierowcy)
+- Microsoft Rocketbox Avatar Library, © 2020 Microsoft, licencja MIT: https://github.com/microsoft/Microsoft-Rocketbox
+- Pliki glTF: rocketbox-threejs, © 2026 bassem chagra, licencja MIT: https://github.com/ch-bas/rocketbox-threejs
+- Pełny tekst licencji: `public/people/LICENSE.txt`. Przeróbka na lekkie modele: `tools/people/build_people.mjs`.
