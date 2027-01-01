@@ -76,12 +76,14 @@ export class Loose {
   update(dt, bodies, cam) {
     if (!this.ready || !this.on) return; const t0 = performance.now(); this.acc = Math.min(this.acc + dt, 0.1); this.quiet -= dt;
     while (this.acc >= H) {
-      this.acc -= H; this._cars(bodies); for (const o of this.act) { const v = o.b.linvel(); o.v.set(v.x, v.y, v.z); } const was = this.act, act = (this.act = []); this.W.step();
+      this.acc -= H; if (!this.act.length && !this._near(bodies)) continue; // nothing moves and nobody is close: Rapier may rest
+      this._cars(bodies); for (const o of this.act) { const v = o.b.linvel(); o.v.set(v.x, v.y, v.z); } const was = this.act, act = (this.act = []); this.W.step();
       this.W.forEachActiveRigidBody((b) => { const o = this.by.get(b.handle); if (!o) return; if (!o.live) { o.live = true; o.v.set(0, 0, 0); } o.p0.copy(o.p1); o.q0.copy(o.q1); this._read(o); o.n = this.tick; act.push(o); if (o.p1.y < o.y - 60) { b.setTranslation(o, false); b.setLinvel({ x: 0, y: 0, z: 0 }, false); } });
       for (const o of was) if (o.n !== this.tick) { o.live = false; this._read(o); o.p0.copy(o.p1); o.q0.copy(o.q1); } this.tick++; this.awake = act.length; if (act.length) this._react(bodies);
     }
     this._draw(cam, this.acc / H); this.ms += (performance.now() - t0 - this.ms) * 0.05;
   }
+  _near(bodies) { for (const P of bodies) { const d = 9 + Math.hypot(P.v.x, P.v.z) * 0.1; for (const o of this.items) if (Math.abs(o.p1.x - P.p.x) < d && Math.abs(o.p1.z - P.p.z) < d) return true; } return false; }
   _read(o) { const p = o.b.translation(), q = o.b.rotation(); o.p1.set(p.x, p.y, p.z); o.q1.set(q.x, q.y, q.z, q.w); }
   /** Momentum gained by a thing that touches a car is lost by the car. */
   _react(bodies) {
