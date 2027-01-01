@@ -1,0 +1,10 @@
+<!doctype html><meta charset=utf-8><title>PRL Rally: auta</title><style>body{margin:0;background:#dfe2e0}canvas{display:block}</style><body>
+<script type=module>
+import * as THREE from 'three'; import { Car } from '/src/vehicles/car.js'; import { CARS } from '/src/vehicles/specs.js'; import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+const c = document.createElement('canvas'); document.body.replaceChildren(c); const r = new THREE.WebGLRenderer({ canvas: c, antialias: true, preserveDrawingBuffer: true }); r.setPixelRatio(1.5); r.setSize(1600, 560); r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true;
+const s = new THREE.Scene(); s.background = new THREE.Color(0xdfe2e0); s.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; s.environmentIntensity = 0.55; const d = new THREE.DirectionalLight(0xffffff, 2); d.position.set(6, 14, 9); d.castShadow = true; d.shadow.mapSize.set(4096, 4096); d.shadow.normalBias = 0.05; d.shadow.radius = 5; Object.assign(d.shadow.camera, { left: -14, right: 14, top: 12, bottom: -12 }); s.add(d);
+const g = new THREE.Mesh(new THREE.PlaneGeometry(200, 200).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.25 })); g.receiveShadow = true; s.add(g);
+const rows = [['warszawa', 'nysa', 'zuk', 'tarpan', 'honker'], ['fiat125p', 'kombi', 'maluch', 'polonez', 'syrena', 'bosto']].reverse(), col = { fiat125p: 0, kombi: 0, maluch: 0, polonez: 1, syrena: 0, bosto: 0, warszawa: 0, nysa: 0, zuk: 0, tarpan: 0, honker: 0 };
+for (const [k, row] of rows.entries()) for (const [i, id] of row.entries()) { const q = new Car(CARS.find((x) => x.id === id), col[id]); await q.ready; if (q.driver) q.driver.group.visible = false; q.group.position.set((i - (row.length - 1) / 2) * 3.05, 0, k ? -3.4 : 3.1); q.group.rotation.y = 0.5; s.add(q.group); }
+const cam = new THREE.PerspectiveCamera(15.3, 1600 / 560, 0.1, 200); cam.position.set(0, 10.5, 27); cam.lookAt(0, 0.55, 0.1); await new Promise((f) => setTimeout(f, 800)); r.render(s, cam); window.done = true;
+</script>

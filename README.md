@@ -5,12 +5,13 @@
 <h1 align="center">PRL Rally</h1>
 
 <p align="center">
-  <em>PRL Rally — a 3D rally game with classic Polish cars for the browser.</em><br>
+  <em>Rajdy klasycznych polskich aut w przeglądarce. Rally racing with classic Polish cars, in your browser.</em><br>
   Zbudowana w Three.js. Dwujęzyczna: polski / English.
 </p>
 
 <p align="center">
-  <a href="https://github.com/Holofernes79/nocna-poczta/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Holofernes79/nocna-poczta?label=release"></a>
+  <a href="https://holofernes79.github.io/nocna-poczta/"><img alt="Zagraj online" src="https://img.shields.io/badge/zagraj-online-e0a040"></a>
+  <img alt="Wersja" src="https://img.shields.io/github/package-json/v/Holofernes79/nocna-poczta?label=wersja">
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2f6f4e">
   <img alt="Three.js" src="https://img.shields.io/badge/three.js-0.188-000000">
   <img alt="WebGL 2" src="https://img.shields.io/badge/WebGL-2-5588aa">
@@ -20,40 +21,59 @@
 
 ▶ **https://holofernes79.github.io/nocna-poczta/** — wersja przeglądarkowa, bez instalacji (GitHub Pages).
 
-Gra rajdowa klasycznymi polskimi autami. Dziewięć tras, jedenaście aut, cztery pory roku, dzień i noc. Ścigasz się z pięcioma rywalami, jeździsz na czas, swobodnie albo rozwozisz paczki.
+Gra rajdowa klasycznymi polskimi autami. Startujesz z końca stawki i gonisz pięciu rywali po dziewięciu trasach w Polsce, od ośnieżonych Tatr po plaże Helu i mokry bruk Gdańska. Do wyboru jest jedenaście aut, od Malucha po Honkera. Możesz też pojechać na czas, pojeździć swobodnie albo rozwieźć paczki.
 
-**PRL Rally** is a 3D rally game: pick one of nine Polish routes and one of eleven classic cars, then race five rivals, beat your own ghost, roam freely or deliver parcels. Polish and English interface.
+**PRL Rally** is a 3D rally game with classic Polish cars. You start at the back of the grid and chase five rivals along nine routes across Poland, from the snowy Tatras to the beaches of Hel and the wet cobbles of Gdańsk. There are eleven cars, four modes (race, time trial, free ride, parcel delivery), four seasons, and a Polish and English interface. No install: [play in the browser](https://holofernes79.github.io/nocna-poczta/).
 
 ## Trasy
 
+Wszystkie zrzuty pochodzą z wyścigu w aktualnej wersji gry.
+
 | | | |
 |---|---|---|
-| ![Tatry](docs/trasa-tatry.jpg) | ![Bieszczady](docs/trasa-bieszczady.jpg) | ![Mazury](docs/trasa-mazury.jpg) |
-| **Tatry i Zakopane** | **Bieszczady** | **Mazury** |
-| ![Kazimierz Dolny](docs/trasa-kazimierz.jpg) | ![Hel](docs/trasa-hel.jpg) | ![Jura](docs/trasa-jura.jpg) |
-| **Kazimierz Dolny** | **Półwysep Helski** | **Jura Krakowsko-Częstochowska** |
-| ![Karpacz](docs/trasa-karpacz.jpg) | ![Beskid](docs/trasa-beskid.jpg) | ![Gdańsk](docs/trasa-gdansk.jpg) |
-| **Karpacz i Karkonosze** | **Beskid Śląski** | **Gdańsk nad Motławą** |
+| ![Tatry i Zakopane](docs/trasa-tatry.jpg) | ![Bieszczady](docs/trasa-bieszczady.jpg) | ![Mazury](docs/trasa-mazury.jpg) |
+| **Tatry i Zakopane**<br>zima, 4,8 km, śnieg | **Bieszczady**<br>jesień, 5,2 km, asfalt | **Mazury**<br>lato, 6,1 km, bruk |
+| ![Kazimierz Dolny](docs/trasa-kazimierz.jpg) | ![Półwysep Helski](docs/trasa-hel.jpg) | ![Jura Krakowsko-Częstochowska](docs/trasa-jura.jpg) |
+| **Kazimierz Dolny**<br>wiosna, 4,5 km, bruk | **Półwysep Helski**<br>lato, 5,8 km, asfalt i piasek | **Jura Krakowsko-Częstochowska**<br>wiosna, 5,0 km, asfalt |
+| ![Karpacz i Karkonosze](docs/trasa-karpacz.jpg) | ![Beskid Śląski](docs/trasa-beskid.jpg) | ![Gdańsk nad Motławą](docs/trasa-gdansk.jpg) |
+| **Karpacz i Karkonosze**<br>zima, 5,6 km, śnieg | **Beskid Śląski**<br>jesień, 5,4 km, asfalt | **Gdańsk nad Motławą**<br>jesień, 4,2 km, mokry bruk |
 
 ## Auta
 
 ![Auta zbudowane w kodzie gry](docs/auta.jpg)
 
-Fiat 125p, Fiat 125p Kombi, Fiat 126p, Polonez MR'78, Syrena 105, Syrena Bosto, Warszawa M20, Nysa 522, Żuk A-06, Tarpan 233 i Tarpan Honker 4x4. Każde ma własną masę, moc, napęd, zawieszenie i przyczepność.
+Fiat 125p, Fiat 125p Kombi, Fiat 126p, Polonez MR'78, Syrena 105, Syrena Bosto, Warszawa M20, Nysa 522, Żuk A-06, Tarpan 233 i Tarpan Honker 4x4. Każde ma własną masę, moc, napęd, zawieszenie i przyczepność, a także zegary i dźwięk silnika.
 
 ## Co jest w grze
 
-- **Wyścig**: pięciu rywali, od jednego do trzech okrążeń, trzy poziomy trudności, tabela wyników.
-- **Swobodna jazda**: ruch innych aut i piesi na poboczu.
-- **Zderzenia aut**: odbicie zależy od masy i prędkości, a uderzenie w tylny bok obraca auto (manewr PIT).
-- **Życie na trasie**: przejazd kolejowy ze szlabanami i pociągiem, kałuże z wodą na szybie i wycieraczki, sarny, krowy, traktor Ursus na poboczu i kibice na zakrętach.
-- **Malowanie**: kolor i wykończenie lakieru, gotowe malowania i naklejki kładzione wprost na modelu, osobno dla każdego auta. Zapis zostaje w przeglądarce.
-- **Rozwóz paczek**: osiem adresów na trasie. Ładunek przesuwa się na zakrętach i może spaść, a zgubioną paczkę da się podnieść.
-- **Próba czasowa**: punkty kontrolne i duch najlepszego przejazdu.
+**Cztery tryby**
+
+- **Wyścig**: pięciu rywali, od jednego do trzech okrążeń, trzy poziomy trudności. Klasa mieszana albo wszyscy w takim samym aucie jak Twoje.
+- **Na czas**: punkty kontrolne i duch najlepszego przejazdu.
+- **Swobodna jazda**: bez zegara, na drodze inne auta i piesi.
+- **Rozwóz paczek**: osiem adresów. Ładunek przesuwa się na zakrętach i może spaść, a zgubioną paczkę da się podnieść.
+
+**Jazda**
+
+- **Wskaźnik zakrętów** jak u pilota: kierunek, stopień od 1 do 6, nawroty i odległość.
+- **Punkty za styl** za czyste zakręty i mijanie „na żyletki”.
+- **Zderzenia**: auta odbijają się zależnie od masy i prędkości. Drewniane płoty pękają, a pachołki, opony i skrzynki się rozsypują (silnik fizyki Rapier).
+- **Trzy tryby prowadzenia**: zręcznościowy, rajdowy i symulacja.
+- **Kamery**: zza auta, z kabiny, z góry i z maski.
+
+**Świat**
+
+- **Ludzie i zwierzęta**: kibice za taśmą na zakrętach, piesi, sarny i krowy. Uciekają spod kół, ale nie zawsze zdążą, a potrącenie zwierzęcia zostawia ślady krwi.
+- **Przy drodze**: przejazd kolejowy ze szlabanami i pociągiem, traktor Ursus, kałuże i wycieraczki.
 - **Pora dnia i pogoda** do wyboru przed jazdą.
-- **Minimapa** z trasą i profilem wysokości.
-- **Tryb foto** i obrót kamery myszą.
-- **PL/EN**: cały interfejs w dwóch językach.
+
+**Reszta**
+
+- **Malowanie i naklejki**: kolor i wykończenie lakieru, gotowe malowania i naklejki kładzione wprost na modelu, osobno dla każdego auta. Zapis zostaje w przeglądarce.
+- **Dźwięk silników** liczony na żywo, osobno dla każdego auta.
+- **Film za metą** i tabela wyników.
+- **Tryb foto**, minimapa z profilem wysokości.
+- **Klawiatura, pad i dotyk**, cały interfejs po polsku i po angielsku.
 
 ## Sterowanie
 
@@ -90,7 +110,9 @@ kamerę. Na Androidzie gra przechodzi na pełny ekran w poziomie. Test: `node to
 npm install
 npm run dev            # serwer deweloperski, http://127.0.0.1:5173
 npm run build          # dist/
-node tools/previews.mjs  # zdjęcia tras do menu (public/previews), po zmianie trasy, przy włączonym npm run dev
+node tools/previews.mjs http://127.0.0.1:5173/      # zdjęcia tras do menu (public/previews), po zmianie trasy, przy włączonym npm run dev
+node tools/readme_shots.mjs http://127.0.0.1:5173/  # zrzuty tras z wyścigu do README (docs/trasa-*.jpg, docs/title.jpg)
+node tools/cars_shot.mjs http://127.0.0.1:5173/     # zdjęcie wszystkich aut do README (docs/auta.jpg)
 npm run paczka         # build i jeden plik do otwarcia dwuklikiem: eksport/PRL-Rally.html
 ```
 
@@ -140,6 +162,7 @@ node tools/crash_test.mjs
 
 - [Three.js](https://threejs.org/) 0.188 (MIT)
 - [Vite](https://vite.dev/) 8 (MIT)
+- [Rapier](https://rapier.rs/) 0.21 (Apache-2.0): płoty, pachołki i kolizje
 - Własne shadery: niebo, teren, woda, światła, ślady
 - WebGL 2 / Canvas 2D (minimapa) / WebAudio
 - Puppeteer + Chrome CDP tylko w narzędziach deweloperskich

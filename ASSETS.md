@@ -53,6 +53,7 @@ Wszystkie zestawy pochodzą z Google Fonts i są używane na warunkach SIL OFL 1
 
 - [Three.js](https://threejs.org/) — MIT.
 - [Vite](https://vite.dev/) — MIT.
+- [Rapier](https://rapier.rs/) (`@dimforge/rapier3d-compat`) — Apache License 2.0.
 - [Puppeteer](https://pptr.dev/) — Apache License 2.0 (wyłącznie narzędzia
   deweloperskie, nie jest częścią builda gry).
 

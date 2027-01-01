@@ -18,11 +18,11 @@
     "threejs",
     "webgl",
     "game",
-    "winter",
+    "rally",
+    "racing",
     "driving",
     "browser-game",
-    "cozy",
-    "polish"
+    "polish-cars"
   ],
   "engines": {
     "node": ">=20"
