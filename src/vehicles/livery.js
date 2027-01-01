@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { DecalGeometry } from 'three/examples/jsm/geometries/DecalGeometry.js';
 import { draw, aspect, INK, SIZE } from './stickers.js';
 import { clamp, lerp } from '../util/math.js';
+import { Beacon } from './beacon.js';
 
 export const LIMIT = 24, FINISH = ['gloss', 'mat', 'metal'], THEMES = ['none', 'fso', 'milicja', 'poczta', 'pogotowie', 'taxi'];
 export const PALETTE = ['#f3efe2', '#d9cfae', '#e6b32c', '#e07a1c', '#c23a22', '#8e1f1c', '#5c1720', '#7fb0c9', '#2f6ea8', '#1f3560', '#2f7d74', '#3d7a4e', '#5b6b3a', '#8a7a55', '#8d9298', '#3a3f45', '#16181b'];
@@ -40,6 +41,7 @@ export class Livery {
   set(s, keep = true) { this.S = s; this._paint(); this._all(); this.sign(); if (keep) this.save(); }
   color(c) { this.S.c = c; this._paint(); this.save(); } finish(f) { this.S.fin = f; this._paint(); this._all(); this.save(); }
 
+  get police() { return this.S.th === 'milicja'; }
   /** Is the paint dark, so that lettering has to be light? */
   get dark() { const c = this.u.uC1.value; return c.r * 0.3 + c.g * 0.59 + c.b * 0.11 < 0.22; }
 
@@ -62,9 +64,9 @@ export class Livery {
   }
   /** Blue beacon or the TAXI sign on the roof. */
   sign() {
-    if (this.lamp) { this.lamp.removeFromParent(); this.lamp.traverse((o) => { o.geometry?.dispose(); for (const m of [o.material].flat()) { m?.map?.dispose(); m?.dispose(); } }); this.lamp = null; } const th = this.S.th; if (!['milicja', 'pogotowie', 'taxi'].includes(th)) return; const h = this._ray([0, 4, this.car.info.seat[2] + 0.12], [0, -1, 0], true); if (!h) return; const G = (this.lamp = new THREE.Group()), M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.35, ...o }); G.position.fromArray(h.p); G.quaternion.setFromUnitVectors(UP, new THREE.Vector3(...h.n));
+    if (this.lamp) { this.lamp.removeFromParent(); this.lamp.traverse((o) => { if (!o.isSprite) o.geometry?.dispose(); for (const m of [o.material].flat()) { if (!o.isSprite) m?.map?.dispose(); m?.dispose(); } }); this.lamp = this.beacon = null; } const th = this.S.th; if (!['milicja', 'pogotowie', 'taxi'].includes(th)) return; const h = this._ray([0, 4, this.car.info.seat[2] + 0.12], [0, -1, 0], true); if (!h) return; const G = (this.lamp = new THREE.Group()), M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.35, ...o }); G.position.fromArray(h.p); G.quaternion.setFromUnitVectors(UP, new THREE.Vector3(...h.n));
     if (th === 'taxi') { const c = document.createElement('canvas'); c.width = 256; c.height = 96; const x = c.getContext('2d'); x.fillStyle = '#ffd24a'; x.fillRect(0, 0, 256, 96); x.drawImage(draw({ k: 'txt', v: 'TAXI', f: 1, c: '#15171c' }, 72), 128 - (72 * aspect({ k: 'txt', v: 'TAXI', f: 1 })) / 2, 12); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = M('#ffd24a'), f = M('#ffffff', { map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.35 }), b = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.13, 0.11), [s, s, s, s, f, f]); b.position.y = 0.08; b.castShadow = true; G.add(b, new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.02, 0.15), M('#1a1b1d')).translateY(0.01)); }
-    else { const p = [[0.062, 0], [0.066, 0.03], [0.062, 0.095], [0.045, 0.13], [0.02, 0.143], [0.001, 0.145]].map(([r, y]) => new THREE.Vector2(r, y)), d = new THREE.Mesh(new THREE.LatheGeometry(p, 24), M('#1746c8', { emissive: 0x1236ff, emissiveIntensity: 0.45, roughness: 0.12 })), b = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.085, 0.045, 24), M('#c9cdd0', { metalness: 0.8, roughness: 0.25 })); b.position.y = 0.022; d.position.y = 0.045; d.castShadow = true; G.add(b, d); }
+    else { const p = [[0.062, 0], [0.066, 0.03], [0.062, 0.095], [0.045, 0.13], [0.02, 0.143], [0.001, 0.145]].map(([r, y]) => new THREE.Vector2(r, y)), d = new THREE.Mesh(new THREE.LatheGeometry(p, 24), M('#1746c8', { emissive: 0x1236ff, emissiveIntensity: 0.45, roughness: 0.12 })), b = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.085, 0.045, 24), M('#c9cdd0', { metalness: 0.8, roughness: 0.25 })); b.position.y = 0.022; d.position.y = 0.045; d.castShadow = true; G.add(b, d); if (th === 'milicja') this.beacon = new Beacon(G, d); }
     this.car.body.add(G);
   }
 

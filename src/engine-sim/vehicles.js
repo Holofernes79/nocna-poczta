@@ -3,7 +3,7 @@
 //   camDivider: ticks of the valve gear = rpm / camDivider (120 = one per turn of the camshaft, 30 = four; 0 = a two-stroke has no valves)
 //   layers: the sliders of the original program, 1 = 100 %
 // The Fiat 126p was tuned by Tomek by ear (sliders from his screenshot, 1 January 2027) against a recording. The others were fitted to octave levels of
-// recordings of real engines (see tools/engine_test.mjs); they wait for his ear. In the game: H, then K opens the tuning panel.
+// recordings of real engines (see tools/engine_test.mjs); they wait for his ear. In the game: T, then K opens the tuning panel.
 
 const r4 = { cylinders: 4, strokes: 4, firesPerRev: 2, camDivider: 30, amps: [1, 0.92, 0.97, 1.05], fan: false, jitter: 0.32 };
 const s21 = { ...r4, idle: 650, redline: 4200, valveFreq: [1500, 2900], amps: [1, 0.88, 0.94, 1.05] };

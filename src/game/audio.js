@@ -3,6 +3,7 @@ import { revRange } from '../vehicles/specs.js';
 import { EngineVoice, loadEngines, engineOf, realRevs } from '../engine-sim/engine.js';
 import { addWorklet } from '../engine-sim/worklet.js';
 import { TyreCore } from './tyreCore.js';
+import { Signals } from './signals.js';
 import tyreText from './tyreCore.js?raw';
 
 // All sound is synthesised, in one AudioContext and on three independent buses:
@@ -18,7 +19,7 @@ const noiseBuf = (ac, s, f) => { const b = ac.createBuffer(1, ac.sampleRate * s,
 // storage is blocked in some embedded previews
 const keep = { getItem: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, setItem: (k, v) => { try { localStorage.setItem(k, v); } catch { /* not saved */ } } };
 export class Audio {
-  constructor() { this.on = keep.getItem('np2:sound') !== '0'; this.music = keep.getItem('np2:music') !== '0'; this.ac = null; this.lv = [1, 1, 1, 1]; this.roll = 1; }
+  constructor() { this.on = keep.getItem('np2:sound') !== '0'; this.music = keep.getItem('np2:music') !== '0'; this.ac = null; this.lv = [1, 1, 1, 1]; this.roll = 1; this.sig = new Signals(this); }
   /** 0..1 each: everything, music, surroundings and effects, engines, rolling and wind */
   volumes(a, m, s, e = s, roll = 1) { this.lv = [a, m, s, e]; this.roll = roll; if (!this.ac) return; const t = this.ac.currentTime; this.masterGain.gain.setTargetAtTime(this.on ? MASTER * a : 0, t, 0.05); this.musicBus.gain.setTargetAtTime(this.music ? 0.3 * m : 0, t, 0.05); this._buses(0.05); }
   /** Effects fall silent in the pause; the engine too, unless the tuning panel is trying it out. */
@@ -84,7 +85,7 @@ export class Audio {
   deliver() { [659, 784, 988, 1319].forEach((f, i) => { this._blip(f, i * 0.09, 0.7, 0.13); this._blip(f * 2, i * 0.09, 0.35, 0.04); }); this._blip(180, 0, 0.12, 0.3, 'triangle', 90); }
   style(k) { this._blip(740 * 1.122 ** (k - 1), 0, 0.13, 0.1, 'triangle'); this._blip(1108 * 1.122 ** (k - 1), 0.07, 0.24, 0.1, 'triangle'); }
   lost() { this._blip(300, 0, 0.35, 0.2, 'triangle', 140); this._blip(220, 0.18, 0.45, 0.2, 'triangle', 90); } check() { this._blip(880, 0, 0.16, 0.14); this._blip(1318, 0.09, 0.3, 0.12); } count(l) { this._blip(l ? 1046 : 523, 0, l ? 0.6 : 0.2, 0.16); } win() { [523, 659, 784, 1046, 1318].forEach((f, i) => this._blip(f, i * 0.12, 1.1, 0.13)); } ui() { this._blip(620, 0, 0.06, 0.05); }
-  horn() { const f = { r2: [430, 0], dwusuw: [392, 0], dolny: [311, 392], diesel: [277, 349], r4: [370, 466] }[this.eid] || [370, 466]; for (const q of f) if (q) { this._blip(q, 0, 0.5, 0.07, 'sawtooth'); this._blip(q * 1.01, 0, 0.5, 0.05, 'square'); } }
+  horn() { this.sig.toot(this.spec?.id); }
   /** One more engine for another car. Every one gets its own core, so six cars on the grid are six engines. */
   _slot(i) {
     const ac = this.ac, G = () => { const g = ac.createGain(); g.gain.value = 0; return g; }, way = (bus, echo) => { const l = ac.createBiquadFilter(), g = G(), p = ac.createStereoPanner(); l.type = 'lowpass'; l.Q.value = 0.4; l.connect(g); g.connect(p); p.connect(bus); p.connect(echo); return { l, g, p }; };

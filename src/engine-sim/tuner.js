@@ -1,4 +1,4 @@
-// Developer's panel: the sound of every engine, tuned by ear while the game runs. H opens the developer's panel, K (or the button there) opens this one.
+// Developer's panel: the sound of every engine, tuned by ear while the game runs. T opens the developer's panel, K (or the button there) opens this one.
 // Changes are heard at once, also in the other cars with the same engine, and stay on this computer until they are reset or copied into vehicles.js.
 import { VEHICLES } from './vehicles.js';
 import { engineOf, preset, stock, changed, change } from './engine.js';

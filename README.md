@@ -89,19 +89,20 @@ Fiat 125p, Fiat 125p Kombi, Fiat 126p, Polonez MR'78, Syrena 105, Syrena Bosto, 
 | `V` | wycieraczki |
 | `P` | tryb foto |
 | `M` / `N` | dźwięk / muzyka |
-| `H` | dane techniczne, w tym liczba klatek |
-| `H`, potem `K` | strojenie dźwięku silnika (dla developera) |
+| `H` | klakson; w malowaniu „Milicja” włącza i wyłącza koguta z syreną |
+| `T` | dane techniczne, w tym liczba klatek |
+| `T`, potem `K` | strojenie dźwięku silnika (dla developera) |
 | `Esc` | pauza |
 
 Działa też pad, przewodowy i Bluetooth (Xbox, PlayStation, Switch Pro i inne). Przeglądarka zgłasza go dopiero po wciśnięciu
-dowolnego przycisku. Lewa gałka: skręt, RT: gaz, LT: hamulec i wsteczny, A: ręczny, B: powrót na drogę, X: klakson, Y: kamera,
+dowolnego przycisku. Lewa gałka: skręt, RT: gaz, LT: hamulec i wsteczny, A: ręczny, B: powrót na drogę, X: klakson lub syrena, Y: kamera,
 LB: światła, RB: spojrzenie w tył, prawa gałka: obrót kamery, Start: pauza, Select: foto. Po menu chodzi się krzyżakiem lub gałką, LB i RB zmieniają auto.
 
 W menu strzałki ← → zmieniają trasę, ↑ ↓ pojazd. Tryb jazdy, kamera, jakość obrazu i głośność są w „Ustawieniach”.
 Nietypowy pad ustawisz przyciskiem „Pad” w menu albo w pauzie. Test: `node tools/pad_test.mjs`.
 Gdy przycisk pada sam pulsuje (tryb turbo), gra go pomija i pisze w menu, który to; jeśli to gaz, przechodzi on na dolny przycisk.
 
-Na telefonie i tablecie sterowanie dotykowe włącza się samo: drążek po lewej, gaz, hamulec i ręczny po prawej, przeciąganie obraca
+Na telefonie i tablecie sterowanie dotykowe włącza się samo: drążek po lewej, gaz, hamulec, ręczny i klakson po prawej, przeciąganie obraca
 kamerę. Na Androidzie gra przechodzi na pełny ekran w poziomie. Test: `node tools/touch_test.mjs`.
 
 ## Uruchomienie

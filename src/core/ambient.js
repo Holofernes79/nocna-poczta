@@ -84,6 +84,6 @@ export class Ambient {
     const t = shared.uTime.value; this.beams.forEach((b) => (b.rotation.y = t * 0.55));
     const o = (this.o ||= new THREE.Object3D()); for (const [m, L] of this.boats) { L.forEach((f, i) => { o.position.set(f[1], 0.05 + Math.sin(t * 0.9 + f[3]) * 0.09, f[2]); o.rotation.set(Math.sin(t * 0.8 + f[3]) * 0.03, f[3], Math.sin(t * 0.7 + f[3] * 2) * 0.05); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.instanceMatrix.needsUpdate = true; }
     if (this.tick++ % 6 === 0) { this.near = this.world.lamps.map((l) => [(l.p[0] - focus.x) ** 2 + (l.p[2] - focus.z) ** 2, l]).sort((a, b) => a[0] - b[0]).slice(0, this.lights.length); }
-    this.lights.forEach((l, i) => { const n = this.near[i]; if (!n) { l.intensity = 0; return; } l.position.set(n[1].p[0], n[1].p[1] - 0.25, n[1].p[2]); const d = Math.hypot(n[1].p[0] - focus.x, n[1].p[2] - focus.z); l.intensity = 46 * shared.uNight.value ** 2 * (1 - Math.min(1, Math.max(0, (d - 18) / 22))) * (n[1].big ? 1.6 : 1); });
+    this.lights.forEach((l, i) => { const n = this.near[i]; l.color.setHex(0xffb868); if (!n) { l.intensity = 0; return; } l.position.set(n[1].p[0], n[1].p[1] - 0.25, n[1].p[2]); const d = Math.hypot(n[1].p[0] - focus.x, n[1].p[2] - focus.z); l.intensity = 46 * shared.uNight.value ** 2 * (1 - Math.min(1, Math.max(0, (d - 18) / 22))) * (n[1].big ? 1.6 : 1); });
   }
 }
