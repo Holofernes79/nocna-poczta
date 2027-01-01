@@ -5,7 +5,7 @@ import { STREET } from '../props/street.js';
 import { mulberry32, clamp, wrap } from '../util/math.js';
 import { DS } from '../core/track.js';
 
-const RATE = 120, FAR = 130, GROUND = 1, WALL = 2, ITEM = 4, CAR = 8, GHOST = 16, ALL = 31, g = (is, hits) => ((is << 16) | hits) >>> 0;
+const RATE = 60, FAR = 130, GROUND = 1, WALL = 2, ITEM = 4, CAR = 8, GHOST = 16, ALL = 31, g = (is, hits) => ((is << 16) | hits) >>> 0;
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3();
 
 /** Everything that may be knocked over. h = half height, m = kilograms. */
@@ -47,7 +47,7 @@ export class Loose {
   constructor(g, world) { this.g = g; this.w = world; this.on = true; this.ready = false; this.ms = 0; this.cars = new Map(); this.quiet = 0; this.tick = 1; this.act = []; this.hits = []; this.parts = Object.fromEntries(Object.keys(PARTS).map((k) => [k, []])); this.next = {}; this.broken = 0; this.dead = false; }
 
   async load() {
-    const R = (await import('@dimforge/rapier3d-compat')).default; await R.init(); if (this.dead) return; this.R = R; const t0 = performance.now(), W = (this.W = new R.World({ x: 0, y: -9.81, z: 0 })); W.timestep = 1 / RATE; this._ground(); this._walls(); this._plan(); this._meshes(); this._settle(); this.built = performance.now() - t0; this.ready = true; this.reset();
+    const R = (await import('@dimforge/rapier3d-compat')).default; await R.init(); if (this.dead) return; this.R = R; const t0 = performance.now(), W = (this.W = new R.World({ x: 0, y: -9.81, z: 0 })); W.timestep = 1 / RATE; W.integrationParameters.maxCcdSubsteps = 0; /* nothing here is both small and fast enough to slip through */ this._ground(); this._walls(); this._plan(); this._meshes(); this._settle(); this.built = performance.now() - t0; this.ready = true; this.reset();
   }
 
   _ground() {
@@ -119,7 +119,7 @@ export class Loose {
     const { W } = this;
     cars.forEach(([P, c], i) => { for (const b of near[i]) if (!b.broken) this._try(P, b, h, i === 0);
       c.p0.copy(P.p); c.q0.copy(P.q); const rolled = P.up.y < 0.72 || (P.rolled && P.up.y < 0.86); P.rolled = rolled; if (rolled !== !!c.rolled) { c.rolled = rolled; for (const q of c.c) q.setCollisionGroups(g(CAR, ITEM | WALL | CAR | (rolled ? GROUND : 0))); for (const q of c.wheels) q.setCollisionGroups(rolled ? g(CAR, GROUND) : 0); } // on its wheels a car feels the ground through the springs, on its side through the metal
-      const k = P.h < 1 / 200 ? 2 : 1, H = P.h; P.h = h / k; for (let j = 0; j < k; j++) P._sub(false); P.h = H;
+      const k = Math.max(1, Math.round(h / P.h)), H = P.h; P.h = h / k; for (let j = 0; j < k; j++) P._sub(false); P.h = H;
       c.u.copy(P.p).sub(c.p0).divideScalar(h); _q.copy(c.q0).invert().premultiply(P.q); if (_q.w < 0) _q.set(-_q.x, -_q.y, -_q.z, -_q.w); const s = Math.hypot(_q.x, _q.y, _q.z), a = s > 1e-9 ? (2 * Math.atan2(s, _q.w)) / s / h : 0; c.wu.set(_q.x * a, _q.y * a, _q.z * a); c.b.setTranslation(c.p0, false); c.b.setRotation(c.q0, false); c.b.setLinvel(c.u, true); c.b.setAngvel(c.wu, true); });
     if (first) for (const [P, c] of ghosts) { const o = c.b.translation(); _q.setFromAxisAngle(_v.set(0, 1, 0), Math.atan2(P.fw.x, P.fw.z)); if (Math.hypot(o.x - P.p.x, o.z - P.p.z) > 4) { c.b.setTranslation(P.p, false); c.b.setRotation(_q, false); } c.b.setNextKinematicTranslation(P.p); c.b.setNextKinematicRotation(_q); }
     if (!this.act.length && !this._near(cars)) { return; } // the way is clear and nothing moves: the cars are where their own physics put them
