@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://holofernes79.github.io/nocna-poczta/"><img alt="Zagraj online" src="https://img.shields.io/badge/zagraj-online-e0a040"></a>
-  <img alt="Wersja" src="https://img.shields.io/github/package-json/v/Holofernes79/nocna-poczta?label=wersja">
+  <a href="https://holofernes79.github.io/prl-rally/"><img alt="Zagraj online" src="https://img.shields.io/badge/zagraj-online-e0a040"></a>
+  <img alt="Wersja" src="https://img.shields.io/github/package-json/v/Holofernes79/prl-rally?label=wersja">
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2f6f4e">
   <img alt="Three.js" src="https://img.shields.io/badge/three.js-0.188-000000">
   <img alt="WebGL 2" src="https://img.shields.io/badge/WebGL-2-5588aa">
@@ -19,11 +19,11 @@
 
 ## Zagraj online
 
-▶ **https://holofernes79.github.io/nocna-poczta/** — wersja przeglądarkowa, bez instalacji (GitHub Pages).
+▶ **https://holofernes79.github.io/prl-rally/** — wersja przeglądarkowa, bez instalacji (GitHub Pages).
 
 Gra rajdowa klasycznymi polskimi autami. Startujesz z końca stawki i gonisz pięciu rywali po dziewięciu trasach w Polsce, od ośnieżonych Tatr po plaże Helu i mokry bruk Gdańska. Do wyboru jest jedenaście aut, od Malucha po Honkera. Możesz też pojechać na czas, pojeździć swobodnie albo rozwieźć paczki.
 
-**PRL Rally** is a 3D rally game with classic Polish cars. You start at the back of the grid and chase five rivals along nine routes across Poland, from the snowy Tatras to the beaches of Hel and the wet cobbles of Gdańsk. There are eleven cars, four modes (race, time trial, free ride, parcel delivery), four seasons, and a Polish and English interface. No install: [play in the browser](https://holofernes79.github.io/nocna-poczta/).
+**PRL Rally** is a 3D rally game with classic Polish cars. You start at the back of the grid and chase five rivals along nine routes across Poland, from the snowy Tatras to the beaches of Hel and the wet cobbles of Gdańsk. There are eleven cars, four modes (race, time trial, free ride, parcel delivery), four seasons, and a Polish and English interface. No install: [play in the browser](https://holofernes79.github.io/prl-rally/).
 
 ## Trasy
 

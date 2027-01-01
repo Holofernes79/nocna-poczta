@@ -1,5 +1,5 @@
 {
-  "name": "nocna-poczta",
+  "name": "prl-rally",
   "version": "3.6.1",
   "description": "PRL Rally — a 3D rally game with classic Polish cars built with Three.js. PL/EN.",
   "author": "Dread Thorn Studio",
@@ -8,11 +8,11 @@
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Holofernes79/nocna-poczta.git"
+    "url": "git+https://github.com/Holofernes79/prl-rally.git"
   },
-  "homepage": "https://holofernes79.github.io/nocna-poczta/",
+  "homepage": "https://holofernes79.github.io/prl-rally/",
   "bugs": {
-    "url": "https://github.com/Holofernes79/nocna-poczta/issues"
+    "url": "https://github.com/Holofernes79/prl-rally/issues"
   },
   "keywords": [
     "threejs",
