@@ -81,7 +81,7 @@ const VEHICLES = {
     bodyBase: 72, bodyRange: 45, pulse: 0.055, crack: 0.34, lowpass: [620, 900, 350],
     resonances: [[65, 1.5, 5], [132, 1.7, 3.5], [300, 1.3, 3], [520, 1.6, 2], [900, 1.4, 1]],
     metalFreqs: [420, 660, 1010, 1460, 2000], metalAmps: [1, 0.6, 0.45, 0.3, 0.2], metalTaus: [0.018, 0.015, 0.012, 0.009, 0.007],
-    layers: { exhaust: 0.6, metal: 0.24, fan: 0, valves: 0.4, rough: 0.3, knock: 0.55 },
+    layers: { exhaust: 0.6, metal: 0.24, fan: 0, valves: 0.4, rough: 0.3, knock: 0.06 }, // knock: set by Tomek, more of it sounded like a fault
     gain: 0.68,
   },
   // not on Tomek's list: the tractor on the route
