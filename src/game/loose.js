@@ -59,8 +59,8 @@ export class Loose {
     const P = new Float32Array(t.n * 12), I = new Uint32Array(t.n * 18), L = [[-T.hw - 1.3, -0.5], [-T.hw, 0], [T.hw, 0], [T.hw + 1.3, -0.5]]; for (let i = 0; i < t.n; i++) { L.forEach(([l, y], k) => P.set([t.x[i] + t.tz[i] * l, t.h[i] + y, t.z[i] - t.tx[i] * l], (i * 4 + k) * 3)); const j = (i + 1) % t.n; for (let k = 0; k < 3; k++) { const a = i * 4 + k, b = j * 4 + k; I.set([a, b, a + 1, a + 1, b, b + 1], (i * 3 + k) * 6); } }
     W.createCollider(R.ColliderDesc.trimesh(P, I, R.TriMeshFlags.FIX_INTERNAL_EDGES).setFriction(0.85).setCollisionGroups(g(GROUND, ITEM | CAR)));
   }
-  _walls() { // houses, trunks and railings near the road; wooden ones are kept apart, they can give way
-    const { R, W } = this, T = this.w.terrain; this.fixed = 0; this.solid = new Map(); for (const o of this.w.colliders.list) { if (T.field(T.roadDist, o.x, o.z) > 34) continue; this.solid.set(o, this._wall(o)); this.fixed++; }
+  _walls() { // houses, rocks, trunks and railings all over the map, as cars leave the road; wooden ones are kept apart, they can give way
+    this.fixed = 0; this.solid = new Map(); for (const o of this.w.colliders.list) { this.solid.set(o, this._wall(o)); this.fixed++; }
     const at = new Map(), key = (n, x, z) => `${n}:${x.toFixed(2)}:${z.toFixed(2)}`; for (const n of Object.keys(WOOD)) { const k = this.w.scatter.kinds.get(n); if (k) for (let i = 0; i < k.n; i++) at.set(key(n, k.M[i * 16 + 12], k.M[i * 16 + 14]), i); }
     this.breaks = []; for (const b of this.w.breaks || []) { const i = at.get(key(b.name, Math.fround(b.m[12]), Math.fround(b.m[14]))), k = this.w.scatter.kinds.get(b.name); if (i === undefined) continue; const q = WOOD[b.name], m = b.m, l = Math.hypot(m[8], m[10]), x = m[12], z = m[14], fx = m[8] / l, fz = m[10] / l, hw = q.hw, hl = q.hl * l; this.breaks.push({ ...b, k, i, q, x, y: m[13], z, broken: false, was: k.M.slice(i * 16, i * 16 + 16), mat: new THREE.Matrix4().fromArray(m), box: { fx, fz, hw, hl, cx: x, cz: z, c: [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, c]) => [x + fz * hw * a + fx * hl * c, z - fx * hw * a + fz * hl * c]) } }); }
   }

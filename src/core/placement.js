@@ -26,6 +26,18 @@ function farHouse(kind, v, snow) {
   return g.build();
 }
 
+// things that are longer than wide get a box around their drawn shape; the number cuts off thin parts sticking out (the shaft of a cart)
+const LONG = { woz: 1.6, ule: 9, lawka: 9, drewno: 9, beczki: 9, sieci: 9, lodz: 9, stragan: 9, bale: 9 };
+function boxOf(d, cut) { if (d.foot) return d.foot; const a = d.near.attributes.position, b = [1e9, -1e9, 1e9, -1e9, 0]; for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i); b[4] = Math.max(b[4], y); if (y > 1.6) continue; b[0] = Math.min(b[0], x); b[1] = Math.max(b[1], x); b[2] = Math.min(b[2], z); b[3] = Math.max(b[3], z); } b[2] = Math.max(b[2], -cut); b[3] = Math.min(b[3], cut); return (d.foot = b); }
+/** Width of a rock where a car would meet it: cuts at bumper to window height above the ground. P: triangles, m: where the rock stands. Null when nothing worth stopping for sticks out. */
+function rockAt(P, m, groundAt) {
+  const n = P.length / 3, V = new Float32Array(P.length), e = m.elements; let cx = 0, cz = 0, top = -1e9; for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], a = (V[i * 3] = e[0] * x + e[4] * y + e[8] * z + e[12]), b = (V[i * 3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]), c = (V[i * 3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]); cx += a / n; cz += c / n; top = Math.max(top, b); }
+  const gy = groundAt(cx, cz); if (top - gy < LOW) return null; let best = null;
+  for (const h of [0.25, 0.6, 1, 1.4]) { const y = gy + h, Q = []; for (let i = 0; i < n; i++) { const j = i % 3 === 2 ? i - 2 : i + 1, a = V[i * 3 + 1] - y, b = V[j * 3 + 1] - y; if (a * b >= 0) continue; const k = a / (a - b); Q.push([V[i * 3] + (V[j * 3] - V[i * 3]) * k, V[i * 3 + 2] + (V[j * 3 + 2] - V[i * 3 + 2]) * k]); } if (Q.length < 3) continue; let x = 0, z = 0, r = 0; for (const q of Q) { x += q[0] / Q.length; z += q[1] / Q.length; } for (const q of Q) r += Math.hypot(q[0] - x, q[1] - z) / Q.length; if (!best || r > best.r) best = { x, z, r, y: gy, h: top - gy }; }
+  return best && best.r > 0.15 ? best : null;
+}
+const LOW = 0.45; // a stone lower than this hides in the grass: cars roll over it
+
 const cache = new Map();
 const lib = (key, fn) => { if (!cache.has(key)) cache.set(key, fn()); return cache.get(key); };
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
@@ -46,7 +58,9 @@ export function placeAll(world) {
   const put = (name, x, z, ry, s = 1, o = {}) => {
     const d = sc.kinds.get(name), y = (o.y ?? T.groundAt(x, z)) + (o.dy || 0);
     M.compose(P.set(x, y, z), Q.setFromAxisAngle(UP, ry), S.set(s * (o.sx || 1), s * (o.sy || 1), s * (o.sx || 1))); sc.add(name, M, tint(o.tint ?? d.tint ?? 0.04));
-    if (d.r && o.collide !== false) col.circle(x, z, d.r * s, y, 4); if (SIGN[name]) note(name, M, d.r ? col.list.at(-1) : null); return y;
+    const cut = LONG[name.replace('Snow', '')]; if (!d.r || o.collide === false); else if (d.blobs) { const C = d.blobs.map((b) => rockAt(b, M, (a, b2) => T.groundAt(a, b2))).filter(Boolean).sort((a, b) => b.r - a.r); C.forEach((c, i) => { if (!C.some((q, k) => k < i && Math.hypot(q.x - c.x, q.z - c.z) + c.r < q.r + 0.05 && q.h >= Math.min(c.h, 2))) col.circle(c.x, c.z, c.r, c.y, c.h); }); }
+    else if (cut) { const [x0, x1, z0, z1, top] = boxOf(d, cut), a = ((x0 + x1) / 2) * s, b = ((z0 + z1) / 2) * s, c = Math.cos(ry), q = Math.sin(ry); col.box(x + c * a + q * b, z - q * a + c * b, ((x1 - x0) / 2) * s, ((z1 - z0) / 2) * s, ry, y, top * s); }
+    else col.circle(x, z, d.r * s, y, 4); if (SIGN[name]) note(name, M, d.r ? col.list.at(-1) : null); return y;
   };
   const seg = (name, x0, z0, y0, x1, z1, y1, L, h) => { // sheared so that posts stay upright on slopes
     const dx = (x1 - x0) / L, dz = (z1 - z0) / L, l = Math.hypot(dx, dz); M.set(dz / l, 0, dx, (x0 + x1) / 2, 0, 1, (y1 - y0) / L, (y0 + y1) / 2, -dx / l, 0, dz, (z0 + z1) / 2, 0, 0, 0, 1); sc.add(name, M, tint(0.08));

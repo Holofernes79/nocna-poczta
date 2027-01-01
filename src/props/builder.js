@@ -62,7 +62,7 @@ export class GB {
   blob(r, detail, x, y, z, col, o = {}) {
     const g = new THREE.IcosahedronGeometry(r, detail), p = g.attributes.position, seed = o.seed || 1, j = o.jitter ?? 0.18;
     for (let i = 0; i < p.count; i++) { const a = p.getX(i), b = p.getY(i), c = p.getZ(i), q = Math.sin(a * 91.7 / r + b * 47.3 / r + c * 63.1 / r + seed * 17.7) * 43758.5, f = 1 + (q - Math.floor(q) - 0.5) * 2 * j; p.setXYZ(i, a * f, b * f * (o.sy || 1), c * f); }
-    return this.add(g, x, y, z, col, { ...o, sy: 1 });
+    const k = this.P.length; this.add(g, x, y, z, col, { ...o, sy: 1 }); (this.blobs ||= []).push(this.P.slice(k)); return this; // kept apart as well: rocks take their colliders from these
   }
   // gable roof: ridge along x. Negative glow = surface kind for the shader: -1 roof tiles, -2 brick, -3 plaster
   roof(w, d, h, over, x, y, z, col, o = {}) {

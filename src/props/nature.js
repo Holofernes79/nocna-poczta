@@ -72,14 +72,14 @@ function pine() { // wind-bent Baltic pine: flat crowns built from tufts of need
 function rock(cols, sy, seed, snow) {
   const g = new GB(); g.blob(1, 1, 0, 0.35, 0, (x, y, z, ny) => (snow && ny > 0.55 ? 0xe6eefa : ny > 0.4 ? cols[1] : cols[0]), { sy, jitter: 0.26, seed, glow: -4 });
   if (seed % 2) g.blob(0.5, 1, 0.9, 0.1, 0.3, cols[0], { sy, jitter: 0.25, seed: seed + 5, glow: -4 });
-  return { near: g.build(), r: 0.9, solid: true, shadow: true, tint: 0.1, max: 260 };
+  return { near: g.build(), r: 0.9, blobs: g.blobs, solid: true, shadow: true, tint: 0.1, max: 260 };
 }
 
 function crag(seed) { // Jurassic limestone outcrop
   const g = new GB(), r = rng(seed), f = (x, y, z, ny) => (ny > 0.62 ? (Math.sin(x * 3 + z * 5) > 0.3 ? 0xa9b77a : 0xe6e2d4) : ny > 0.1 ? 0xdedacc : 0xb8b4a6);
   for (let i = 0; i < 9; i++) { const h = 2 + r() * 4.6, x = (i - 4) * 1.5 + r(), z = (r() - 0.5) * 3.4; g.blob(1.7 + r() * 0.8, 1, x, h * 0.42, z, f, { sy: h / 2.6, jitter: 0.17, seed: i * 3 + seed, glow: -4 }); }
   for (let i = 0; i < 6; i++) g.blob(0.5 + r() * 0.5, 0, (r() - 0.5) * 16, 0.2, 2.5 + r() * 2.5, f, { jitter: 0.2, seed: i, glow: -4 });
-  return { near: g.build(), r: 5.5, solid: true, shadow: true, tint: 0.04, max: 900 };
+  return { near: g.build(), r: 5.5, blobs: g.blobs, solid: true, shadow: true, tint: 0.04, max: 900 };
 }
 
 function bush(cols, seed) {
