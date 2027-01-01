@@ -64,7 +64,9 @@ export class Loose {
     const at = new Map(), key = (n, x, z) => `${n}:${x.toFixed(2)}:${z.toFixed(2)}`; for (const n of Object.keys(WOOD)) { const k = this.w.scatter.kinds.get(n); if (k) for (let i = 0; i < k.n; i++) at.set(key(n, k.M[i * 16 + 12], k.M[i * 16 + 14]), i); }
     this.breaks = []; for (const b of this.w.breaks || []) { const i = at.get(key(b.name, Math.fround(b.m[12]), Math.fround(b.m[14]))), k = this.w.scatter.kinds.get(b.name); if (i === undefined) continue; const q = WOOD[b.name], m = b.m, l = Math.hypot(m[8], m[10]), x = m[12], z = m[14], fx = m[8] / l, fz = m[10] / l, hw = q.hw, hl = q.hl * l; this.breaks.push({ ...b, k, i, q, x, y: m[13], z, broken: false, was: k.M.slice(i * 16, i * 16 + 16), mat: new THREE.Matrix4().fromArray(m), box: { fx, fz, hw, hl, cx: x, cz: z, c: [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, c]) => [x + fz * hw * a + fx * hl * c, z - fx * hw * a + fz * hl * c]) } }); }
   }
-  _wall(o) { const { R, W } = this, hh = (Math.max(o.h, 0.4) + 0.5) / 2, d = o.t === 0 ? R.ColliderDesc.cylinder(hh, o.r) : R.ColliderDesc.cuboid(o.hw, hh, o.hd).setRotation(_q.setFromAxisAngle(_v.set(0, 1, 0), Math.atan2(o.s, o.c))); return W.createCollider(d.setTranslation(o.x, o.y - 0.5 + hh, o.z).setFriction(0.3).setCollisionGroups(g(WALL, ITEM | CAR))); }
+  /** A length of railing, pointed at both ends: where the next length turns away with the bend, a square end would stick out and stop a car that only brushes along. */
+  _rail(o, hh) { const e = o.hd - Math.min(o.hd * 0.45, o.hw * 3.5), A = []; for (const y of [-hh, hh]) for (const k of [-1, 1]) A.push(-o.hw, y, e * k, o.hw, y, e * k, 0, y, o.hd * k); return this.R.ColliderDesc.convexHull(new Float32Array(A)); }
+  _wall(o) { const { R, W } = this, hh = (Math.max(o.h, 0.4) + 0.5) / 2, d = o.t === 0 ? R.ColliderDesc.cylinder(hh, o.r) : (o.hw < 0.35 && o.hd > o.hw * 5 ? this._rail(o, hh) : R.ColliderDesc.cuboid(o.hw, hh, o.hd)).setRotation(_q.setFromAxisAngle(_v.set(0, 1, 0), Math.atan2(o.s, o.c))); return W.createCollider(d.setTranslation(o.x, o.y - 0.5 + hh, o.z).setFriction(0.3).setCollisionGroups(g(WALL, ITEM | CAR))); }
 
   /** The same things in the same places every time: bales and tyres at the bends, crates and milk cans by the road, cones in rows. */
   _plan() {
@@ -131,7 +133,7 @@ export class Loose {
       P.p.set(p.x, p.y, p.z); P.q.set(q.x, q.y, q.z, q.w).normalize(); P.v.add(dv); P.w.add(dw); if (P.w.lengthSq() > 64) P.w.setLength(8); P._axes(); const b = dv.length(); P.blow = Math.max(P.blow, b); if (P === cars[0][0] && b * P.m > 12 && b < 0.6 && this.quiet <= 0) { this.quiet = 0.08; this.g.audio.thud?.(clamp((b * P.m) / 420, 0.06, 0.5)); }
     }
     for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) this._meet(cars[i], cars[j]);
-    const act = (this.act = []); W.forEachActiveRigidBody((b) => { const o = this.by.get(b.handle); if (!o) return; const p = b.translation(), q = b.rotation(); o.p1.set(p.x, p.y, p.z); o.q1.set(q.x, q.y, q.z, q.w); act.push(o); if (Math.abs(p.y) > 900) b.sleep(); }); this.awake = act.length;
+    const act = (this.act = []); W.forEachActiveRigidBody((b) => { const o = this.by.get(b.handle); if (!o) return; const p = b.translation(), q = b.rotation(); o.p1.set(p.x, p.y, p.z); o.q1.set(q.x, q.y, q.z, q.w); act.push(o); if (this.work % 10 === 0) { const y = this.w.terrain.groundAt(p.x, p.z); if (p.y < y - 0.6) { b.setTranslation({ x: p.x, y: y + 0.15, z: p.z }, true); b.setLinvel({ x: 0, y: 0, z: 0 }, true); } } /* a thin plank hit hard can slip through the ground */ }); this.awake = act.length;
   }
   /** World.step() without its second half, which looks through every body and collider for pieces of soft bodies. There are none here, and it cost twice as much as the step. */
   _go() { const W = this.W; W.physicsPipeline.step(W.gravity, W.integrationParameters, W.islands, W.broadPhase, W.narrowPhase, W.bodies, W.colliders, W.softBodies, W.impulseJoints, W.multibodyJoints, W.ccdSolver); }
@@ -139,7 +141,7 @@ export class Loose {
   /** Two cars that touch: how hard for the sound and the sparks, and whether the push has loosened a tail. */
   _meet([A, a], [B, b]) {
     if (Math.abs(A.p.x - B.p.x) > 7 || Math.abs(A.p.z - B.p.z) > 7 || (!a.dv.lengthSq() && !b.dv.lengthSq())) return; let n = 0, x = 0, y = 0, z = 0; for (const p of a.c) for (const q of b.c) this.W.contactPair(p, q, (m) => { for (let i = 0; i < m.numSolverContacts(); i++) { const c = m.solverContactPoint(i); x += c.x; y += c.y; z += c.z; n++; } }); if (!n) return; x /= n; y /= n; z /= n;
-    nudge(A, x, z, a.dv.x, a.dv.z); nudge(B, x, z, b.dv.x, b.dv.z); A.hitX = B.hitX = x; A.hitZ = B.hitZ = z; const v = a.dv.length() + b.dv.length(), h = this.hits.find((q) => q.A === A && q.B === B); if (h) h.v = Math.max(h.v, v); else this.hits.push({ A, B, v });
+    const k = A === this.g.phys || B === this.g.phys ? 1 : 0.35; /* rivals brush each other all the time in a tight field: only a real shove may turn one round */ nudge(A, x, z, a.dv.x * k, a.dv.z * k); nudge(B, x, z, b.dv.x * k, b.dv.z * k); A.hitX = B.hitX = x; A.hitZ = B.hitZ = z; const v = a.dv.length() + b.dv.length(), h = this.hits.find((q) => q.A === A && q.B === B); if (h) h.v = Math.max(h.v, v); else this.hits.push({ A, B, v });
   }
   /** Closing speed of the worst knock between two cars in this frame. */
   met(A, B) { for (const h of this.hits) if ((h.A === A && h.B === B) || (h.A === B && h.B === A)) return h.v; return 0; }
