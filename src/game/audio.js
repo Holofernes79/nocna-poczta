@@ -18,9 +18,9 @@ const noiseBuf = (ac, s, f) => { const b = ac.createBuffer(1, ac.sampleRate * s,
 // storage is blocked in some embedded previews
 const keep = { getItem: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, setItem: (k, v) => { try { localStorage.setItem(k, v); } catch { /* not saved */ } } };
 export class Audio {
-  constructor() { this.on = keep.getItem('np2:sound') !== '0'; this.music = keep.getItem('np2:music') !== '0'; this.ac = null; this.lv = [1, 1, 1, 1]; }
-  /** 0..1 each: everything, music, surroundings and effects, engines */
-  volumes(a, m, s, e = s) { this.lv = [a, m, s, e]; if (!this.ac) return; const t = this.ac.currentTime; this.masterGain.gain.setTargetAtTime(this.on ? MASTER * a : 0, t, 0.05); this.musicBus.gain.setTargetAtTime(this.music ? 0.3 * m : 0, t, 0.05); this._buses(0.05); }
+  constructor() { this.on = keep.getItem('np2:sound') !== '0'; this.music = keep.getItem('np2:music') !== '0'; this.ac = null; this.lv = [1, 1, 1, 1]; this.roll = 1; }
+  /** 0..1 each: everything, music, surroundings and effects, engines, rolling and wind */
+  volumes(a, m, s, e = s, roll = 1) { this.lv = [a, m, s, e]; this.roll = roll; if (!this.ac) return; const t = this.ac.currentTime; this.masterGain.gain.setTargetAtTime(this.on ? MASTER * a : 0, t, 0.05); this.musicBus.gain.setTargetAtTime(this.music ? 0.3 * m : 0, t, 0.05); this._buses(0.05); }
   /** Effects fall silent in the pause; the engine too, unless the tuning panel is trying it out. */
   _buses(k) { const t = this.ac.currentTime; this.sfxBus.gain.setTargetAtTime(this.quiet ? 0 : this.lv[2], t, k); this.engineBus.gain.setTargetAtTime(this.quiet && !this.probe ? 0 : this.lv[3], t, k); }
   start(spec) {
@@ -75,9 +75,9 @@ export class Audio {
     // the two-stroke has a free wheel: off the pedal the engine drops to idle while the car rolls on
     const free = two && thr < 0.05 && ph.gear > 0, to = free ? ph.idle : ph.rpm; this.arpm += (to - this.arpm) * Math.min(1, dt * (free ? 3.2 : 14)); const imp = ph.impact > 1.2 ? clamp(ph.impact / 8, 0.1, 1) : 0;
     if (this.probe) this.probeFrame(false); else if (this.own?.V) { const V = this.own.V, rpm = realRevs(V, this.arpm, ph.idle, ph.redline); this.own.drive(rpm, thr, W.air || ph.clutch ? 0.35 : 1); this.own.pedal(ph.thr, rpm); }
-    this.tyre?.send({ p: { v, ...W, rattle: RATTLE[st.car] ?? 0.4, ...(imp ? { imp } : {}) } }); if (this.pg !== undefined && this.pg !== ph.gear && v > 0.5) this._blip(150, 0, 0.07, st.cabin ? 0.12 : 0.05, 'triangle', 70); this.pg = ph.gear;
+    this.tyre?.send({ p: { v, roll: this.roll, ...W, rattle: RATTLE[st.car] ?? 0.4, ...(imp ? { imp } : {}) } }); if (this.pg !== undefined && this.pg !== ph.gear && v > 0.5) this._blip(150, 0, 0.07, st.cabin ? 0.12 : 0.05, 'triangle', 70); this.pg = ph.gear;
     const f = clamp(st.front || 0, 0, 1), cab = st.cabin, hood = st.bonnet; this._place(f, cab, hood); set(this.vr.g.gain, (cab ? 0.3 : 0.34) + 0.14 * W.bite); set(this.vr.l.frequency, cab ? 900 + 1900 * cry : 9000); /* a howl gets through the glass */ for (const q of [this.echo, this.echoE]) set(q.gain, cab ? 0.02 : st.echo ?? 0.07, 0.3);
-    set(this.wind.g.gain, clamp((v - 9) / 40, 0, 1) ** 1.5 * 0.09 * in1 + (st.storm ? 0.03 : 0.008)); set(this.wind.f.frequency, 300 + v * 8) /* a low rush: higher up it whistles */; set(this.rain.g.gain, st.rain ? 0.045 * (cab ? 1.6 : 1) : 0); set(this.amb.g.gain, st.water ? 0.12 : 0.03, 0.8);
+    set(this.wind.g.gain, clamp((v - 9) / 40, 0, 1) ** 1.5 * 0.05 * in1 * this.roll + (st.storm ? 0.03 : 0.008)); set(this.wind.f.frequency, 300 + v * 8) /* a low rush: higher up it whistles */; set(this.rain.g.gain, st.rain ? 0.045 * (cab ? 1.6 : 1) : 0); set(this.amb.g.gain, st.water ? 0.12 : 0.03, 0.8);
     if (imp) this.thud(clamp(ph.impact / 9, 0.1, 1)); if (st.birds && Math.random() < dt * 0.12) this.gull();
   }
   _blip(f, t, l, v, type = 'sine', f2) { if (!this.ac) return; const ac = this.ac, o = ac.createOscillator(), g = ac.createGain(), T = ac.currentTime + t; o.type = type; o.frequency.setValueAtTime(f, T); if (f2) o.frequency.exponentialRampToValueAtTime(f2, T + l); g.gain.setValueAtTime(0, T); g.gain.linearRampToValueAtTime(v, T + 0.008); g.gain.exponentialRampToValueAtTime(0.001, T + l); o.connect(g); g.connect(this.sfxBus); o.start(T); o.stop(T + l + 0.02); }
@@ -102,7 +102,7 @@ export class Audio {
     for (const { c, x, y, z, d } of L) {
       let o = S.find((q) => q.id === c.key) || S.find((q) => q.id === null); if (!o) { if (S.length >= max) continue; S.push((o = this._slot(S.length))); } const id = engineOf(c.spec.id); if (o.id !== c.key || o.eng.id !== id) { o.id = c.key; o.eng.set(id, true); } if (!o.on) { o.on = true; o.off = 0; o.wake(true); }
       const k = 1 / Math.max(d, 0.5), vr = clamp(((c.vel.x - me.x) * x + (c.vel.y - me.y) * y + (c.vel.z - me.z) * z) * k, -50, 50), f = clamp(0.5 - (c.fw.x * x + c.fw.z * z) * k * 0.5, 0, 1), side = (x * e[0] + y * e[1] + z * e[2]) / Math.max(d, 4), W = c.wheels ? tyres(c.wheels, c.wet) : QUIET, set = (p, v, q = 0.08) => p.setTargetAtTime(v, t, q);
-      const R = revRange(c.spec.snd); o.eng.drive(realRevs(o.eng.V, c.rpm, R.idle, R.redline), c.thr, W.air ? 0.35 : 1, 343 / (343 + vr)); o.tyre.send({ p: { v: Math.abs(c.speed), ...W, rattle: RATTLE[c.spec.id] ?? 0.4 } });
+      const R = revRange(c.spec.snd); o.eng.drive(realRevs(o.eng.V, c.rpm, R.idle, R.redline), c.thr, W.air ? 0.35 : 1, 343 / (343 + vr)); o.tyre.send({ p: { v: Math.abs(c.speed), roll: this.roll, ...W, rattle: RATTLE[c.spec.id] ?? 0.4 } });
       set(o.in[0].gain, 0.92 - f * 0.45); set(o.in[1].gain, 0.92); set(o.in[2].gain, 0.34 + 0.14 * W.bite); for (const w of o.ways) { set(w.l.frequency, Math.max(600, 11000 * Math.exp(-d / 55)) * (cab ? 0.35 : 1)); set(w.g.gain, (cab ? 0.6 : 1) * clamp((FAR - d) / 60, 0, 1) * 1.2 / (1 + Math.max(0, d - 5) / 12)); set(w.p.pan, clamp(side, -0.85, 0.85)); }
     }
   }
