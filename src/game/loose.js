@@ -61,7 +61,7 @@ export class Loose {
   toggle(v = !this.on) { this.on = v; if (!v) for (const k in this.I) this.I[k].visible = false; else this.reset(); return v; }
 
   /** Let everything come to rest once, behind the picture of the route: that pose is home. */
-  _settle() { for (const o of this.items) o.b.wakeUp(); for (let i = 0; i < 90; i++) this.W.step(); for (const o of this.items) { const p = o.b.translation(), q = o.b.rotation(); if (Math.hypot(p.x - o.x, p.z - o.z) < 0.5) { o.x = p.x; o.y = p.y; o.z = p.z; o.q.set(q.x, q.y, q.z, q.w); } else o.live = true; if (o.b.isSleeping()) continue; o.b.setLinvel({ x: 0, y: 0, z: 0 }, false); o.b.setAngvel({ x: 0, y: 0, z: 0 }, false); o.b.sleep(); } }
+  _settle() { for (const o of this.items) o.b.wakeUp(); for (let i = 0, n = 1; i < 400 && n; i++) { this.W.step(); n = 0; if (i % 20 === 19) this.W.forEachActiveRigidBody(() => n++); else n = 1; } for (let i = 0; i < 2; i++) this.W.step(); for (const o of this.items) { const p = o.b.translation(), q = o.b.rotation(); if (Math.hypot(p.x - o.x, p.z - o.z) < 0.5) { o.x = p.x; o.y = p.y; o.z = p.z; o.q.set(q.x, q.y, q.z, q.w); } else o.live = true; if (o.b.isSleeping()) continue; o.b.setLinvel({ x: 0, y: 0, z: 0 }, false); o.b.setAngvel({ x: 0, y: 0, z: 0 }, false); o.b.sleep(); } }
 
   /** A car as Rapier sees it: a lower box and a cabin, clear of the ground. */
   _car(P) {
