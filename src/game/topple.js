@@ -12,7 +12,7 @@ const ROD = { cone: ['y', 0.2, 0.14], crate: ['x', 0.12, 0.25], tyre: ['y', 0, 0
 export function topple(people, g, dt, movers) {
   const w = g.world, T = w.terrain, F = people.F, L = g.loose?.active ? g.loose.act.filter((o) => o.b && ROD[o.kind]) : [], cam = g.cam.position; let down = null; if (dt <= 0) return null;
   const fly = L.map((o) => { const v = o.b.linvel(); return { o, x: v.x, y: v.y, z: v.z, s: Math.hypot(v.x, v.y, v.z) }; }).filter((q) => q.s > 1.2), limp = people.P.filter((p) => p.S.on && p.S.rag && !p.S.rag.still).map((p) => ({ p, D: p.S.rag, v: p.S.rag.vel(V()) })).filter((q) => q.v.lengthSq() > 6), loud = (x, z, k, me) => { const d = Math.hypot(x - cam.x, z - cam.z); if (me) g.audio.hit?.(k); else if (d < 80) g.audio.hit?.(k * 0.7 * (1 - d / 90)); };
-  const fall = (p, by) => { const D = (p.S.rag = F.limp(p.i, people.hands)); p.by = by; (down ||= []).push([p.S.x, p.S.z]); return D; };
+  const fall = (p, by) => { const D = (p.S.rag = F.limp(p.i, people.hands)); p.by = by; if (by.me) by.P.struck = true; p.pan = null; p.S.scare = 0; (down ||= []).push([p.S.x, p.S.z]); return D; };
   for (const p of people.P) {
     const S = p.S; if (!S.on) continue;
     if (S.rag) { const D = S.rag, near = movers.filter(({ P }) => Math.abs(P.p.x - D.c.x) < P.spec.L / 2 + 1.5 && Math.abs(P.p.z - D.c.z) < P.spec.L / 2 + 1.5 && (!D.still || Math.hypot(P.v.x, P.v.z) > 0.4)); D.step(dt, T, w.colliders, near); if (!Number.isFinite(D.c.x + D.c.y + D.p[13].z)) { S.rag = null; S.on = p.on = false; continue; } S.x = D.c.x; S.y = D.c.y - 1; S.z = D.c.z; p.over = (p.over || 0) - dt;

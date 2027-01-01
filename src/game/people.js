@@ -69,7 +69,7 @@ export class Pose {
   write(a, D, row, tint) { let o = row * WIDE * 4; for (let i = 0; i < NB; i++) { const e = m1.compose(this.X[i], this.G[i], ONE).multiply(a.inv[i]).elements; for (let r = 0; r < 3; r++) { D[o++] = e[r]; D[o++] = e[4 + r]; D[o++] = e[8 + r]; D[o++] = e[12 + r]; } } if (tint) { D[o] = tint[0]; D[o + 1] = tint[1]; D[o + 2] = tint[2]; } }
 }
 
-const TINT = [[1, 1, 1], [0.72, 0.84, 1.12], [1.1, 0.78, 0.7], [0.78, 1, 0.76], [1.15, 1.02, 0.7], [0.95, 0.72, 0.82], [0.66, 0.66, 0.72]], FADE = 0.28;
+const TINT = [[1, 1, 1], [0.72, 0.84, 1.12], [1.1, 0.78, 0.7], [0.78, 1, 0.76], [1.15, 1.02, 0.7], [0.95, 0.72, 0.82], [0.66, 0.66, 0.72]], FADE = 0.28, fr = new THREE.Vector3(), WING = [new THREE.Vector3(1, -0.5, -0.3), new THREE.Vector3(-1, -0.5, -0.3)];
 /** A group of people that is drawn together. cast: who they are made of. */
 export class Figures {
   constructor(scene, cast, count) {
@@ -77,8 +77,10 @@ export class Figures {
     for (let i = 0; i < count; i++) this.S.push({ k: this.K[i % cast.length], a: cast[i % cast.length], x: 0, y: 0, z: 0, yaw: 0, h: 0.97 + ((i * 7) % 5) * 0.015, on: false, look: 0, now: 'idle', t: i * 1.37, was: null, tw: 0, mix: 1, rate: 1, tint: TINT[Math.floor(i / cast.length) ? (i * 5 + 3) % TINT.length : 0] });
   }
   play(i, c, rate = 1) { const s = this.S[i]; s.rate = rate; if (s.now === c) return; if (s.mix < 0.5) { s.now = c; } else { s.was = s.now; s.tw = s.t; s.now = c; s.mix = 0; } s.t = c === 'run' || c === 'walk' ? 0 : i * 0.83; }
+  /** Fright: hands thrown up while they run, held out in front while they stare (s.guard). */
+  _scared(pose, s) { const k = s.scare * s.scare * (3 - 2 * s.scare), g = s.guard || 0, t = s.t * 11 + s.x; for (const q of [0, 1]) { const n = q ? -1 : 1, A = pose.X[_.arm[q]], W = pose.X[_.hand[q]], f = Math.sin(t + q * 2.4); fr.set(A.x + n * (0.2 - 0.16 * g + 0.07 * f * (1 - g)), A.y + 0.36 - 0.24 * g + 0.1 * f * (1 - g), A.z + 0.16 + 0.2 * g).lerp(W, 1 - k); pose.reach(s.a, 0, q, fr, WING[q]); } }
   /** Turns a figure into a limp body, starting from how it stands in this moment. */
-  limp(i, extra) { const s = this.S[i], { o, pose } = this; pose.clip(s.a, s.now, s.t).fk(s.a, s.look); o.position.set(s.x, s.y, s.z); o.rotation.set(0, s.yaw, 0); o.scale.setScalar(s.h); o.updateMatrix(); extra?.(i, pose, s, o.matrix); s.row = -1; return new Doll(s.a, pose, o.matrix, s.h); }
+  limp(i, extra) { const s = this.S[i], { o, pose } = this; pose.clip(s.a, s.now, s.t).fk(s.a, s.look); if (s.scare > 0.02) this._scared(pose, s); o.position.set(s.x, s.y, s.z); o.rotation.set(0, s.yaw, 0); o.scale.setScalar(s.h); o.updateMatrix(); extra?.(i, pose, s, o.matrix); s.row = -1; return new Doll(s.a, pose, o.matrix, s.h); }
   /** extra(i, pose, s): called with the finished pose, for things held in the hands. */
   draw(dt, cam, extra) {
     for (const k of this.K) for (const m of k.L) m.count = 0; if (!this.visible) { for (const k of this.K) for (const m of k.L) m.visible = false; return; } cam.updateMatrixWorld(); this.fr.setFromProjectionMatrix(m1.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const D = this.pal.image.data, { o, pose } = this, zoom = cam.fov / 50; let any = false; this.drawn = 0;
@@ -86,7 +88,7 @@ export class Figures {
       const d = Math.hypot(s.x - cam.position.x, s.y + 1 - cam.position.y, s.z - cam.position.z) * zoom; if (d > 240) { extra?.(i, null, s); continue; } const l = d < 11 ? 0 : d < 32 ? 1 : 2, m = s.k.L[l], a = s.a; if (m.count >= m.instanceMatrix.count) continue;
       if (s.rag) { if (!s.rag.still || s.row !== i) { s.rag.pose(pose, o.position); pose.write(a, D, i, s.tint); s.row = i; s.at = (s.at || new THREE.Vector3()).copy(o.position); any = true; } o.position.copy(s.at); o.rotation.set(0, 0, 0); o.scale.setScalar(s.h); o.updateMatrix(); extra?.(i, null, s); m.setMatrixAt(m.count, o.matrix); m.slot.array[m.count] = i; m.count++; this.drawn++; continue; }
       // far away every other picture of the movement is enough
-      if (l < 2 || s.row !== i || (this.fi + i) % 3 === 0 || s.mix < 1) { if (s.mix < 1 && s.was) { const k = s.mix * s.mix * (3 - 2 * s.mix); pose.clip(a, s.was, s.tw).clip(a, s.now, s.t, k); } else pose.clip(a, s.now, s.t); pose.fk(a, s.look); o.position.set(s.x, s.y, s.z); o.rotation.set(0, s.yaw, 0); o.scale.setScalar(s.h); o.updateMatrix(); extra?.(i, pose, s, o.matrix); pose.write(a, D, i, s.tint); s.row = i; any = true; } else { o.position.set(s.x, s.y, s.z); o.rotation.set(0, s.yaw, 0); o.scale.setScalar(s.h); o.updateMatrix(); }
+      if (l < 2 || s.row !== i || (this.fi + i) % 3 === 0 || s.mix < 1) { if (s.mix < 1 && s.was) { const k = s.mix * s.mix * (3 - 2 * s.mix); pose.clip(a, s.was, s.tw).clip(a, s.now, s.t, k); } else pose.clip(a, s.now, s.t); pose.fk(a, s.look); if (s.scare > 0.02) this._scared(pose, s); o.position.set(s.x, s.y, s.z); o.rotation.set(0, s.yaw, 0); o.scale.setScalar(s.h); o.updateMatrix(); extra?.(i, pose, s, o.matrix); pose.write(a, D, i, s.tint); s.row = i; any = true; } else { o.position.set(s.x, s.y, s.z); o.rotation.set(0, s.yaw, 0); o.scale.setScalar(s.h); o.updateMatrix(); }
       m.setMatrixAt(m.count, o.matrix); m.slot.array[m.count] = i; m.count++; this.drawn++; }
     this.fi = (this.fi || 0) + 1; if (any) this.pal.needsUpdate = true; for (const k of this.K) for (const m of k.L) { m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.slot.needsUpdate = true; } }
   }

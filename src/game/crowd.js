@@ -4,6 +4,7 @@ import { People } from './free.js';
 import { Tape } from './tape.js';
 import { BONE } from './people.js';
 import { topple } from './topple.js';
+import { panic } from './panic.js';
 import { clamp, wrap } from '../util/math.js';
 
 const JOY = ['cheer1', 'clap', 'cheer2', 'wave', 'cheer3', 'clap'], BROLLY = [0xc8281e, 0x1d58a8, 0xf0b428, 0x2a8a50, 0x7a2a80];
@@ -29,9 +30,9 @@ export class Crowd extends People {
       const m = new THREE.Mesh(g.build(), mat); m.castShadow = m.receiveShadow = true; m.geometry.computeBoundingSphere(); this.props.add(m);
     }
   }
-  show(on) { this.on = on; for (const p of this.P) { p.S.rag = p.drop = null; p.S.row = -1; } this.hush = 0; if (on) for (const q of this.tapes) q.reset(); this.props.visible = on; this.F.visible = false; for (const k in this.I) this.I[k].visible = false; this.F.draw(0, this.g0.cam); this.at = null; for (const s of this.fl) s.visible = false; this.noise = 0; }
+  show(on) { this.on = on; for (const p of this.P) { p.S.rag = p.drop = p.pan = null; p.S.scare = 0; p.S.row = -1; } this.hush = 0; if (on) for (const q of this.tapes) q.reset(); this.props.visible = on; this.F.visible = false; for (const k in this.I) this.I[k].visible = false; this.F.draw(0, this.g0.cam); this.at = null; for (const s of this.fl) s.visible = false; this.noise = 0; }
   _seat(z, z2) { // hands the pool out: two thirds to the nearest stand when another one is close too
-    const n = this.n, k = z2 ? Math.round(n * 0.62) : n; this.P.forEach((p, i) => { if (p.S.rag && Math.hypot(p.S.x - this.g0.cam.position.x, p.S.z - this.g0.cam.position.z) < 110 && this.at0) return; /* who lies in sight stays there */ p.S.rag = p.drop = null; p.S.row = -1; const Z = i < k ? z : z2, q = i < k ? i : i - k, m = i < k ? k : n - k, row = q % 3, u = (q + 0.5) / m, S = Z.S, f = u * (S.length - 1), j = S[Math.round(f)]; p.z = Z; p.s = wrap(j * (this.w.track.length / this.w.track.n) + (((q * 29) % 17) / 17 - 0.5) * 1.6, this.w.track.length); p.base = p.lat = Z.side * (this.w.map.width / 2 + Z.back + row * 0.95 + ((q * 13) % 7) * 0.07); p.on = this.free(...this._xz(p.s, p.lat)); p.yaw = undefined; p.cheer = 0; });
+    const n = this.n, k = z2 ? Math.round(n * 0.62) : n; this.P.forEach((p, i) => { if (p.S.rag && Math.hypot(p.S.x - this.g0.cam.position.x, p.S.z - this.g0.cam.position.z) < 110 && this.at0) return; /* who lies in sight stays there */ p.S.rag = p.drop = p.pan = null; p.S.scare = 0; p.S.row = -1; const Z = i < k ? z : z2, q = i < k ? i : i - k, m = i < k ? k : n - k, row = q % 3, u = (q + 0.5) / m, S = Z.S, f = u * (S.length - 1), j = S[Math.round(f)]; p.z = Z; p.s = wrap(j * (this.w.track.length / this.w.track.n) + (((q * 29) % 17) / 17 - 0.5) * 1.6, this.w.track.length); p.base = p.lat = Z.side * (this.w.map.width / 2 + Z.back + row * 0.95 + ((q * 13) % 7) * 0.07); p.on = this.free(...this._xz(p.s, p.lat)); p.yaw = undefined; p.cheer = 0; });
   }
   _xz(s, lat) { const a = this.w.track.at(s); return [a.x + a.tz * lat, a.z - a.tx * lat]; }
   /** acts: [{P, me}] the cars worth watching */
@@ -42,6 +43,7 @@ export class Crowd extends People {
     let loud = 0; for (const p of this.P) {
       let [x, z] = this._xz(p.s, p.lat), best = 1e9, A = acts[0].P; for (const { P } of acts) { const dx = x - P.p.x, dz = z - P.p.z, d = Math.hypot(dx, dz); if (d < best) { best = d; A = P; } }
       if (p.S.rag) { this._loose(p, dt); continue; } if (this.hush > 0 && Math.hypot(x - this.hx, z - this.hz) < 16) p.cheer = 0;
+      if (p.on && p.S.on && panic(p, this, w, movers, dt, [x, z])) { p.cheer = 0; p.up = Math.max(0, p.up - dt * 5); loud = Math.max(loud, clamp(1 - best / 48, 0, 1)); continue; }
       const S = p.S, fan = clamp(1 - best / 48, 0, 1) * (this.hush > 0 ? 0.3 : 1), cx = A.p.x + A.v.x * 0.25 - x, cz = A.p.z + A.v.z * 0.25 - z, tc = t.at(p.s); loud = Math.max(loud, fan); S.x = x; S.z = z; S.y = w.terrain.groundAt(x, z); S.on = p.on; this.turn(p, best < 130 ? Math.atan2(cx, cz) : Math.atan2(-tc.tz * p.z.side, tc.tx * p.z.side) + Math.sin(p.i * 2.3) * 0.5, false, dt);
       const wild = !(this.hush > 0) && best < 36 + (p.i % 5) * 5; p.cheer = wild ? 1.6 + (p.i % 4) * 0.5 : p.cheer - dt; /* the joy lasts a moment longer than the car */ p.brolly = p.kind === 'brolly' || (rain && p.i % 3 === 0 && p.kind !== 'photo'); p.up += ((p.kind === 'photo' && best < 75 ? 1 : 0) - p.up) * Math.min(1, dt * 5);
       F.play(p.i, p.brolly ? 'brolly' : p.kind === 'photo' ? 'idle' : p.cheer > 0 ? p.joy : p.i % 3 ? 'idle' : 'look', 1); if (!p.on) for (const k in I) I[k].setMatrixAt(p.i, _none);
@@ -52,14 +54,14 @@ export class Crowd extends People {
   }
   /** What somebody held when they fell: it drops beside them. */
   _loose(p, dt) {
-    const k = p.kind === 'photo' ? 'camera' : p.brolly && p.S.now === 'brolly' ? 'brolly' : null, o = this.I[k]; for (const q in this.I) if (q !== k) this.I[q].setMatrixAt(p.i, _none); if (!o) return; let d = p.drop; if (!d) { const m = new THREE.Matrix4(); o.getMatrixAt(p.i, m); d = p.drop = { p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(), v: p.S.rag.vel(new THREE.Vector3()).multiplyScalar(0.6), w: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(), m, k: k === 'brolly' ? 1 : 0 }; m.decompose(d.p, d.q, d.s); d.v.y += 1.5; d.ok = d.s.x > 0.01; } if (!d.ok || d.done) return;
+    const k = p.kind === 'photo' ? 'camera' : p.brolly ? 'brolly' : null, o = this.I[k]; for (const q in this.I) if (q !== k) this.I[q].setMatrixAt(p.i, _none); if (!o) return; let d = p.drop; if (!d) { const m = new THREE.Matrix4(); o.getMatrixAt(p.i, m); d = p.drop = { p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(), v: p.S.rag.vel(new THREE.Vector3()).multiplyScalar(0.6), w: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(), m, k: k === 'brolly' ? 1 : 0 }; m.decompose(d.p, d.q, d.s); d.v.y += 1.5; d.ok = d.s.x > 0.01; } if (!d.ok || d.done) return;
     d.v.y -= (d.k ? 4 : 9.8) * dt; d.v.multiplyScalar(Math.exp(-dt * (d.k ? 1.2 : 0.1))); d.p.addScaledVector(d.v, dt); d.q.premultiply(_dq.setFromAxisAngle(d.w, dt * (d.k ? 2.5 : 7))); const g = this.w.terrain.groundAt(d.p.x, d.p.z, d.p.y + 0.5) + (d.k ? 0.5 : 0.05); if (d.p.y < g) { d.p.y = g; d.done = true; } o.setMatrixAt(p.i, d.m.compose(d.p, d.q, d.s));
   }
   /** Cameras at the eye, umbrellas in the right hand. */
   _hold(p, i, pose, s, M) {
     if (s.rag) return; /* _loose has it */ const { I } = this, h = this.H || (this.H = { v: new THREE.Vector3(), w: new THREE.Vector3(), q: new THREE.Quaternion(), m: new THREE.Matrix4(), e: new THREE.Euler(), one: new THREE.Vector3(1, 1, 1) }); if (!pose) { I.camera.setMatrixAt(i, _none); I.brolly.setMatrixAt(i, _none); return; }
     if (p.kind === 'photo') { const k = p.up * p.up * (3 - 2 * p.up), X = pose.X[BONE.head], a = s.look; h.q.setFromEuler(h.e.set(0, a, 0)); h.v.set(0, 0.085 - 0.42 * (1 - k), 0.17 + 0.03 * (1 - k)).applyQuaternion(h.q).add(X); for (const q of [0, 1]) { const n = q ? -1 : 1; h.w.set(n * 0.1, -0.06, -0.02).applyQuaternion(h.q).add(h.v); pose.reach(s.a, 0, q, h.w, ELBOW[q]); } h.m.compose(h.v, h.q, h.one).premultiply(M); I.camera.setMatrixAt(i, h.m); p.lens = (p.lens || new THREE.Vector3()).set(0, 0.1, 0.08).applyMatrix4(h.m); } else I.camera.setMatrixAt(i, _none);
-    if (p.brolly && s.now === 'brolly') { const g = pose.X[BONE.grip[1]], X = pose.X[BONE.hand[1]]; h.v.lerpVectors(X, g, 0.9); h.q.setFromEuler(h.e.set(0.1, 0, 0.08)); h.m.compose(h.v, h.q, h.one).premultiply(M); I.brolly.setMatrixAt(i, h.m); } else I.brolly.setMatrixAt(i, _none);
+    if (p.brolly && (s.now === 'brolly' || p.pan)) { const g = pose.X[BONE.grip[1]], X = pose.X[BONE.hand[1]]; h.v.lerpVectors(X, g, 0.9); h.q.setFromEuler(h.e.set(0.1, 0, 0.08)); h.m.compose(h.v, h.q, h.one).premultiply(M); I.brolly.setMatrixAt(i, h.m); } else I.brolly.setMatrixAt(i, _none);
   }
 }
 const _dq = new THREE.Quaternion(), _none = new THREE.Matrix4().makeScale(0, 0, 0), ELBOW = [new THREE.Vector3(0.7, -1, -0.1), new THREE.Vector3(-0.7, -1, -0.1)];

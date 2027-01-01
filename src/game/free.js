@@ -6,6 +6,7 @@ import { racingLine, speedPlan } from './rivals.js';
 import { bump, settle } from '../vehicles/contact.js';
 import { Figures } from './people.js';
 import { topple } from './topple.js';
+import { panic } from './panic.js';
 import { SURFACES, CarPhysics } from '../vehicles/physics.js';
 
 import { shared } from '../core/materials.js';
@@ -59,20 +60,22 @@ export class People {
     const g = m.g; this.m = m; this.n = cast.length ? count : 0; this.F = new Figures(g.world.scene, cast, this.n); this.P = Array.from({ length: this.n }, (_, i) => ({ i, v: 0.95 + (i % 5) * 0.13, dir: i % 2 ? 1 : -1, side: i % 4 < 2 ? 1 : -1, S: this.F.S[i] }));
   }
   free(x, z) { return !this.m.g.world.colliders.near(x, z).some((o) => (o.t === 0 ? Math.hypot(x - o.x, z - o.z) < o.r + 0.35 : Math.abs((x - o.x) * o.c - (z - o.z) * o.s) < o.hw + 0.35 && Math.abs((x - o.x) * o.s + (z - o.z) * o.c) < o.hd + 0.35)); }
-  put(p, s) { p.S.rag = null; p.S.row = -1; const g = this.m.g, t = g.world.track, hw = g.map.width / 2; for (let k = 0; k < 14; k++) { const a = t.at(s + k * 5); if (a.bridge) continue; for (const l of [1.1, 1.7, 2.4]) { const lat = p.side * (hw + l); if (this.free(a.x + a.tz * lat, a.z - a.tx * lat)) { p.s = (s + k * 5) % t.length; p.base = p.lat = lat; p.on = true; return; } } } p.on = false; p.s = s; p.base = p.lat = p.side * (hw + 1.2); }
+  /** They stay where the fright has taken them. */
+  settle(p, x, z) { const q = this.m.g.world.track.project(x, z); p.s = q.s; p.lat = p.base = q.lat; }
+  put(p, s) { p.S.rag = p.pan = null; p.S.scare = 0; p.S.row = -1; const g = this.m.g, t = g.world.track, hw = g.map.width / 2; for (let k = 0; k < 14; k++) { const a = t.at(s + k * 5); if (a.bridge) continue; for (const l of [1.1, 1.7, 2.4]) { const lat = p.side * (hw + l); if (this.free(a.x + a.tz * lat, a.z - a.tx * lat)) { p.s = (s + k * 5) % t.length; p.base = p.lat = lat; p.on = true; return; } } } p.on = false; p.s = s; p.base = p.lat = p.side * (hw + 1.2); }
   /** Feet and eyes: walking people turn as they go; those who stand follow with the head first and step round when the neck runs out. */
   turn(p, face, moving, dt) { let d = face - (p.yaw ?? face); d = Math.atan2(Math.sin(d), Math.cos(d)); p.yaw ??= face; if (moving) { p.yaw += d * Math.min(1, dt * 8); p.round = false; } else { if (Math.abs(d) > 0.95) p.round = true; else if (Math.abs(d) < 0.12) p.round = false; if (p.round) { const q = clamp(d, -3.2 * dt, 3.2 * dt); p.yaw += q; d -= q; } } const want = moving ? 0 : clamp(d, -1.25, 1.25); p.S.look += (want - p.S.look) * Math.min(1, dt * 7); p.S.yaw = p.yaw; }
   /** Somebody was pushed a little by a car that stands or creeps. */
-  shift(p, dx, dz) { const a = this.m.g.world.track.at(p.s); p.lat += dx * a.tz - dz * a.tx; p.base = p.lat; }
+  shift(p, dx, dz) { if (p.pan) { p.pan.x += dx; p.pan.z += dz; return; } const a = this.m.g.world.track.at(p.s); p.lat += dx * a.tz - dz * a.tx; p.base = p.lat; }
   update(dt, s0, me) {
-    const g = this.m.g, t = g.world.track, T = g.world.terrain, L = t.length;
+    const g = this.m.g, t = g.world.track, T = g.world.terrain, L = t.length, M = g.live.movers();
     for (const p of this.P) {
       let d = loop(p.s - s0, L); if (Math.abs(d) > 210) { this.put(p, (s0 + (me.v >= 0 ? 1 : -1) * (120 + ((p.i * 53) % 85)) + L) % L); d = loop(p.s - s0, L); }
-      if (p.S.rag) continue; /* down: see topple.js */ const v = p.v, ns = (p.s + p.dir * v * dt + L) % L, A = t.at(ns + p.dir * 0.6); if (A.bridge || !this.free(A.x + A.tz * p.lat, A.z - A.tx * p.lat)) { if ((p.turn = (p.turn || 0) + 1) > 2) { p.dir *= -1; p.turn = 0; } } else { p.s = ns; p.turn = 0; }
+      if (p.S.rag) continue; /* down: see topple.js */ if (p.on !== false && (p.pan || p.S.scare || p.S.on)) { const a = t.at(p.s); if (panic(p, this, g.world, M, dt, [a.x + a.tz * p.lat, a.z - a.tx * p.lat])) continue; } const v = p.v, ns = (p.s + p.dir * v * dt + L) % L, A = t.at(ns + p.dir * 0.6); if (A.bridge || !this.free(A.x + A.tz * p.lat, A.z - A.tx * p.lat)) { if ((p.turn = (p.turn || 0) + 1) > 2) { p.dir *= -1; p.turn = 0; } } else { p.s = ns; p.turn = 0; }
       const c = t.at(p.s), S = p.S; S.x = c.x + c.tz * p.lat; S.z = c.z - c.tx * p.lat; S.y = T.groundAt(S.x, S.z); S.on = p.on !== false; const C = S.a.clips, r = C.walk.v * S.a.hip * S.h; this.F.play(p.i, 'walk', v / r);
       this.turn(p, c.yaw + (p.dir < 0 ? Math.PI : 0), true, dt);
     }
-    topple(this, g, dt, g.live.movers()); this.F.draw(dt, g.cam);
+    topple(this, g, dt, M); this.F.draw(dt, g.cam);
   }
   dispose() { this.F.dispose(); }
 }
