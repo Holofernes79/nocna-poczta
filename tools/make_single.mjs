@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve('.');
-const dist = path.join(root, 'dist');
+const dist = path.join(root, 'dist-single');
 const outDir = path.join(root, 'eksport');
 fs.mkdirSync(outDir, { recursive: true });
 
@@ -19,7 +19,7 @@ css = css.replace(/url\((["']?)(?:\.\.?\/|\/)*fonts\/([^"')]+)\1\)/g, (_m, _q, f
 });
 if (/url\((["']?)(?!data:)[^"')]*fonts\//.test(css)) throw new Error('unresolved font URL in CSS');
 
-let js = fs.readFileSync(path.join(dist, jsSrc), 'utf8');
+let js = fs.readFileSync(path.join(dist, jsSrc), 'utf8').replaceAll('import.meta.url', 'document.baseURI').replaceAll('import.meta.resolve', 'void 0'); // left by Vite around import(), with nothing to preload
 // Wersja "bez serwera": plik musi działać po dwukliku z file://.
 // Dlatego bundel wstrzykujemy jako ZWYKŁY skrypt (bez type="module") na końcu <body>:
 // przeglądarki blokują zewnętrzne moduły z file:// (CORS), a inline module nie wszędzie działa.

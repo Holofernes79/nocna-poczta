@@ -13,3 +13,4 @@ models/fiat125p/*.blend2
 # Materiały referencyjne obcych autorów — trzymane lokalnie, nie publikujemy
 docs/ref/minus34-*
 docs/ref/moodboard.html
+dist-single/
