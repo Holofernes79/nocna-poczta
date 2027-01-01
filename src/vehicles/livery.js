@@ -5,19 +5,21 @@ import { clamp, lerp } from '../util/math.js';
 
 export const LIMIT = 24, FINISH = ['gloss', 'mat', 'metal'], THEMES = ['none', 'fso', 'milicja', 'poczta', 'pogotowie', 'taxi'];
 export const PALETTE = ['#f3efe2', '#d9cfae', '#e6b32c', '#e07a1c', '#c23a22', '#8e1f1c', '#5c1720', '#7fb0c9', '#2f6ea8', '#1f3560', '#2f7d74', '#3d7a4e', '#5b6b3a', '#8a7a55', '#8d9298', '#3a3f45', '#16181b'];
-const NZ = 5, KEY = 'np2:mal:', col = (h) => new THREE.Color(h), UP = new THREE.Vector3(0, 1, 0);
+const NZ = 5, NB = 4, KEY = 'np2:mal:', col = (h) => new THREE.Color(h), UP = new THREE.Vector3(0, 1, 0);
 
 /** Paint that knows which parts of the body carry the main colour, so the colour, two-tone bands and the finish change at once, without rebuilding the car. */
 export function paintable(mat, geo, base, base2) {
   const C = geo.attributes.color, n = C.count, B = new Float32Array(n * 2), L = [base, base2].filter((v) => v !== undefined).map((v) => col(v)); for (let i = 0; i < n; i++) { const c = [C.getX(i), C.getY(i), C.getZ(i)]; for (let k = 0; k < L.length; k++) { const b = L[k], s = (c[0] + c[1] + c[2]) / (b.r + b.g + b.b); if (s > 0.55 && s < 1.25 && Math.abs(c[0] - b.r * s) + Math.abs(c[1] - b.g * s) + Math.abs(c[2] - b.b * s) < 0.012) { B[i * 2] = k + 1; B[i * 2 + 1] = s; break; } } } geo.setAttribute('aB', new THREE.BufferAttribute(B, 2));
-  const u = { uC1: { value: L[0].clone() }, uC2: { value: (L[1] || L[0]).clone() }, uZ: { value: Array.from({ length: NZ }, () => new THREE.Vector4()) }, uZc: { value: Array.from({ length: NZ }, () => new THREE.Color()) }, uFl: { value: 0 } };
-  mat.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('void main() {', 'attribute vec2 aB; varying vec2 vB; varying vec3 vLp, vLn; void main() { vB = aB; vLp = position; vLn = normal;'); s.fragmentShader = s.fragmentShader.replace('void main() {', `varying vec2 vB; varying vec3 vLp, vLn; uniform vec3 uC1, uC2; uniform vec4 uZ[${NZ}]; uniform vec3 uZc[${NZ}]; uniform float uFl;
+  const u = { uC1: { value: L[0].clone() }, uC2: { value: (L[1] || L[0]).clone() }, uZ: { value: Array.from({ length: NZ }, () => new THREE.Vector4()) }, uZc: { value: Array.from({ length: NZ }, () => new THREE.Color()) }, uFl: { value: 0 }, uBl: { value: Array.from({ length: NB }, () => new THREE.Vector4()) } };
+  mat.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('void main() {', 'attribute vec2 aB; varying vec2 vB; varying vec3 vLp, vLn; void main() { vB = aB; vLp = position; vLn = normal;'); s.fragmentShader = s.fragmentShader.replace('void main() {', `varying vec2 vB; varying vec3 vLp, vLn; uniform vec3 uC1, uC2; uniform vec4 uZ[${NZ}]; uniform vec3 uZc[${NZ}]; uniform float uFl; uniform vec4 uBl[${NB}];
       float inb(float v, float a, float b){ float w = max(fwidth(v), 1e-4); return clamp((v - a) / w + .5, 0., 1.) * clamp((b - v) / w + .5, 0., 1.); }
       float hs(vec3 p){ p = fract(p * .3183 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+      float bn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec2 e = vec2(0., 1.); return mix(mix(mix(hs(i), hs(i + e.yxx), f.x), mix(hs(i + e.xyx), hs(i + e.yyx), f.x), f.y), mix(mix(hs(i + e.xxy), hs(i + e.yxy), f.x), mix(hs(i + e.xyy), hs(i + e.yyy), f.x), f.y), f.z); }
       void main() {`).replace('#include <color_fragment>', `#include <color_fragment>
       if (vB.x > .5) { vec3 c = vB.x > 1.5 ? uC2 : uC1; vec3 N = normalize(vLn);
         for (int i = 0; i < ${NZ}; i++) { vec4 z = uZ[i]; if (z.z < .5) continue; float k; if (z.z < 1.5) k = inb(vLp.y - z.w * vLp.z, z.x, z.y) * smoothstep(.93, .8, N.y); else if (z.z < 2.5) k = inb(vLp.z, z.x, 9.) * inb(vLp.y, z.y, 9.) * smoothstep(.3, .45, N.y); else if (z.z < 3.5) k = inb(vLp.y, z.x, z.y); else k = inb(abs(vLp.x), z.x, z.y) * smoothstep(.25, .4, abs(N.y) + abs(N.z) * z.w); c = mix(c, uZc[i], k); }
-        diffuseColor.rgb = c * vB.y; if (uFl > 0.) { float f = clamp(1. - length(fwidth(vLp)) * 420., 0., 1.); diffuseColor.rgb *= 1. + (hs(floor(vLp * 850.)) - .45) * .55 * f * uFl; } }`); };
+        diffuseColor.rgb = c * vB.y; if (uFl > 0.) { float f = clamp(1. - length(fwidth(vLp)) * 420., 0., 1.); diffuseColor.rgb *= 1. + (hs(floor(vLp * 850.)) - .45) * .55 * f * uFl; } }
+      for (int i = 0; i < ${NB}; i++) { vec4 b = uBl[i]; if (b.w < .01) continue; vec3 d = (vLp - b.xyz) / vec3(1., 1., 1.5); float l = length(d) / b.w; if (l > 1.25) continue; /* blood: a wet middle, drops around it */ vec3 q = vLp * vec3(30., 30., 17.); float n = bn(q * .45) * .6 + bn(q) * .4, k = smoothstep(.5, .6, n + .5 - l * .75), s = smoothstep(.69, .74, bn(q * 2.3 + 7.)) * smoothstep(1.25, .6, l); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.17, .004, .004), max(k * .93, s * .9)); }`); };
   mat.customProgramCacheKey = () => 'lakier'; return u;
 }
 
@@ -30,6 +32,9 @@ export class Livery {
     this.car = car; this.base = [base, base2 ?? base]; const P = (this.paint = car.body.children.find((o) => o.name === 'paint')), m = car.mats.paint; this.u = paintable(m, P.geometry, base, base2); this.own = { roughness: m.roughness, metalness: m.metalness, clearcoat: m.clearcoat, envMapIntensity: m.envMapIntensity }; this.meshes = []; this.S = EMPTY(); this.tex = new Map(); this.hot = -1;
     const b = P.geometry.boundingBox || (P.geometry.computeBoundingBox(), P.geometry.boundingBox), i = car.info; this.lo = Math.max(b.min.y, car.spec.wr * 0.95) + 0.02; this.belt = (i.trim?.y ?? i.dash[1]) - 0.02; this.top = b.max.y; this.zd = i.dash[0]; this.canvas = car.body.children.find((o) => o.name === 'canvas');
   }
+  /** Blood on the paint around a point of the body, r metres wide; the oldest mark gives way. */
+  stain(x, y, z, r) { this.bl = ((this.bl ?? -1) + 1) % NB; this.u.uBl.value[this.bl].set(x, y, z, r); }
+  wash() { for (const v of this.u.uBl.value) v.set(0, 0, 0, 0); this.car.screen?.clean?.(); }
   load() { const s = read(this.car.spec.id); this.set(s ? { ...EMPTY(), ...s } : EMPTY(), false); }
   save() { const s = this.S; write(this.car.spec.id, s.c || s.fin || s.th !== 'none' || s.D.length ? s : null); }
   set(s, keep = true) { this.S = s; this._paint(); this._all(); this.sign(); if (keep) this.save(); }
