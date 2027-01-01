@@ -50,11 +50,17 @@ export class CarPhysics {
   place(x, z, yaw) {
     const T = this.world.terrain, y = T.groundAt(x, z); this.q.setFromAxisAngle(v1.set(0, 1, 0), yaw); // sit on the slope
     const n = T.normalAt(x, z, v2); q1.setFromUnitVectors(v1.set(0, 1, 0), n); this.q.premultiply(q1); this._axes();
-    this.p.set(x, y, z).addScaledVector(this.up, this.cgy + 0.02).addScaledVector(this.fw, this.cgz); this.v.set(0, 0, 0); this.w.set(0, 0, 0); this.steer = 0; this.gear = 1; this.acc = 0; this.hint = -1; this.flip = 0; for (const w of this.wheels) { w.comp = w.prev = w.stat; w.omega = 0; w.slip = 0; } this.upset = this.shove = 0; this.pit = false; this.prevV = null; this.g.set(0, 0, 0); for (let i = 0; i < 90; i++) this._sub(true); this.v.set(0, 0, 0); this.w.set(0, 0, 0);
+    this.rolled = false; this.p.set(x, y, z).addScaledVector(this.up, this.cgy + 0.02).addScaledVector(this.fw, this.cgz); this.v.set(0, 0, 0); this.w.set(0, 0, 0); this.steer = 0; this.gear = 1; this.acc = 0; this.hint = -1; this.flip = 0; for (const w of this.wheels) { w.comp = w.prev = w.stat; w.omega = 0; w.slip = 0; } this.upset = this.shove = 0; this.pit = false; this.prevV = null; this.g.set(0, 0, 0); for (let i = 0; i < 90; i++) this._sub(true); this.v.set(0, 0, 0); this.w.set(0, 0, 0);
   }
   _axes() { this.up.set(0, 1, 0).applyQuaternion(this.q); this.fw.set(0, 0, 1).applyQuaternion(this.q); this.lf.set(1, 0, 0).applyQuaternion(this.q); }
 
-  step(dt) { this.acc = Math.min(this.acc + dt, 0.1); this.impact = 0; const v0 = v3.copy(this.v).clone(); let n = 0; while (this.acc >= this.h) { this._sub(false); this.acc -= this.h; n++; } if (n) { const a = v0.sub(this.v).multiplyScalar(-1 / (n * this.h)); const k = 1 - Math.exp(-dt * 14); this.g.x += (a.dot(this.lf) / G - this.g.x) * k; this.g.y += ((a.y + 0) / G - this.g.y) * k; this.g.z += (a.dot(this.fw) / G - this.g.z) * k; } this._post(dt); }
+  step(dt) {
+    if (this.rb) { // Rapier has already moved the body this frame (game/loose.js): only the gauges and the wheels are left
+      const k = 1 - Math.exp(-dt * 14), a = v3.copy(this.v).sub(this.v0).divideScalar(Math.max(dt, 1e-3)); this.g.x += (a.dot(this.lf) / G - this.g.x) * k; this.g.y += (a.y / G - this.g.y) * k; this.g.z += (a.dot(this.fw) / G - this.g.z) * k; this.impact = this.blow; this._post(dt); return;
+    }
+    this._run(dt);
+  }
+  _run(dt) { this.acc = Math.min(this.acc + dt, 0.1); this.impact = 0; const v0 = v3.copy(this.v).clone(); let n = 0; while (this.acc >= this.h) { this._sub(false); this.acc -= this.h; n++; } if (n) { const a = v0.sub(this.v).multiplyScalar(-1 / (n * this.h)); const k = 1 - Math.exp(-dt * 14); this.g.x += (a.dot(this.lf) / G - this.g.x) * k; this.g.y += ((a.y + 0) / G - this.g.y) * k; this.g.z += (a.dot(this.fw) / G - this.g.z) * k; } this._post(dt); }
 
   _force(F, r) { this.f.add(F); this.tq.add(v3.crossVectors(r, F)); }
 
@@ -82,11 +88,11 @@ export class CarPhysics {
       let gy = terrain.groundAt(ax - up.x * this.cgy * 1, az - up.z * this.cgy * 1, this.p.y); w.gx = ax - up.x * this.cgy; w.gz = az - up.z * this.cgy; w.gy = gy;
       if (this.tick % 4 === 0 || settle) { w.surf = terrain.surfaceAt(w.gx, w.gz); terrain.normalAt(w.gx, w.gz, w.n); }
       const S = SURFACES[w.surf]; w.bump = settle ? 0 : S.bump * Math.min(1, sp / 6) * (Math.sin(w.gx * 9.1 + w.gz * 3.7) * 0.5 + Math.sin(w.gx * 2.3 - w.gz * 5.9 + w.side) * 0.5); gy += w.bump;
-      const comp = w.stat + (gy - ay) / Math.max(up.y, 0.4); w.prev = w.comp; w.comp = comp; w.ground = comp > 0 - w.droop && up.y > 0.25; w.gap = -comp;
+      const comp = w.stat + (gy - ay) / Math.max(up.y, 0.4); w.prev = w.comp; w.comp = comp; w.ground = comp > 0 - w.droop && up.y > 0.25 && !this.rolled; w.gap = -comp;
     }
     for (let a = 0; a < 2; a++) { const L = wheels[a * 2], R = wheels[a * 2 + 1], d = (clamp(L.comp, 0, 1) - clamp(R.comp, 0, 1)) * this.arbK[a]; L.arb = d; R.arb = -d; }
     for (const [i, w] of wheels.entries()) {
-      w.load = 0; if (!w.ground) { w.slip *= 0.99; w.spin *= 0.98; if (up.y > 0.4 && w.gap < 0.5) this.stick++; continue; }
+      w.load = 0; if (!w.ground) { w.slip *= 0.99; w.spin *= 0.98; if (up.y > 0.4 && w.gap < 0.5 && !this.rolled) this.stick++; continue; }
       const cv = clamp((w.comp - w.prev) / dt, -3, 3); let N = w.k * Math.max(w.comp, 0) + w.cd * (cv > 0 ? 0.85 : 1.25) * cv + w.arb; const over = w.comp - w.bumpT; if (over > 0) N += over * w.k * 9 + Math.max(cv, 0) * w.cd * 2.4; N = clamp(N, 0, w.mc * G * 7); if (w.comp <= 0) N = Math.min(N, w.mc * G * 0.2); w.load = N; grounded++;
       const n = w.n; v1.set(w.gx - this.p.x, w.gy - this.p.y, w.gz - this.p.z); const rx = v1.clone(); this._force(v2.copy(up).multiplyScalar(N * 0.35).addScaledVector(n, N * 0.65), rx); if (N < 1) continue;
       // tyre frame on the ground
@@ -113,7 +119,7 @@ export class CarPhysics {
     // --- integrate
     this.v.addScaledVector(this.f, dt / m); const L = v1.copy(this.tq).applyQuaternion(q1.copy(this.q).invert()), wl = v2.copy(this.w).applyQuaternion(q1); L.x -= wl.y * wl.z * (this.I.z - this.I.y); L.y -= wl.z * wl.x * (this.I.x - this.I.z); L.z -= wl.x * wl.y * (this.I.y - this.I.x); wl.x += (L.x / this.I.x) * dt; wl.y += (L.y / this.I.y) * dt; wl.z += (L.z / this.I.z) * dt; wl.x *= 0.9995; wl.z *= 0.9992; this.w.copy(wl).applyQuaternion(this.q); if (this.w.lengthSq() > 64) this.w.setLength(8);
     this.p.addScaledVector(this.v, dt); const w = this.w; q1.set(w.x * dt * 0.5, w.y * dt * 0.5, w.z * dt * 0.5, 0).multiply(this.q); this.q.x += q1.x; this.q.y += q1.y; this.q.z += q1.z; this.q.w += q1.w; this.q.normalize();
-    if (!settle) { this._hull(); if (this.tick % 2 === 0) this._collide(); }
+    if (!settle) { if (!this.rolled) this._hull(); if (this.tick % 2 === 0) { if (this.rb) this._edge(); else this._collide(); } }
   }
 
   _hull() { // body corners against the ground (steep banks, roll-over)
@@ -131,7 +137,10 @@ export class CarPhysics {
         this._hit(nx, nz, pen, v1.x - nx * r, v1.z - nz * r);
       }
     }
-    const T = W.terrain, M = 14; let nx = 0, nz = 0, pen = 0; if (this.p.x < T.x0 + M) { nx = 1; pen = T.x0 + M - this.p.x; } else if (this.p.x > T.x1 - M) { nx = -1; pen = this.p.x - T.x1 + M; } else if (this.p.z < T.z0 + M) { nz = 1; pen = T.z0 + M - this.p.z; } else if (this.p.z > T.z1 - M) { nz = -1; pen = this.p.z - T.z1 + M; } if (pen > 0) this._hit(nx, nz, pen, 0, 0);
+    this._edge();
+  }
+  _edge() { // the end of the world
+    const T = this.world.terrain, M = 14; let nx = 0, nz = 0, pen = 0; if (this.p.x < T.x0 + M) { nx = 1; pen = T.x0 + M - this.p.x; } else if (this.p.x > T.x1 - M) { nx = -1; pen = this.p.x - T.x1 + M; } else if (this.p.z < T.z0 + M) { nz = 1; pen = T.z0 + M - this.p.z; } else if (this.p.z > T.z1 - M) { nz = -1; pen = this.p.z - T.z1 + M; } if (pen > 0) this._hit(nx, nz, pen, 0, 0);
   }
   _hit(nx, nz, pen, rx, rz) {
     this.p.x += nx * Math.min(pen, 0.25); this.p.z += nz * Math.min(pen, 0.25); const vx = this.v.x + this.w.y * rz, vz = this.v.z - this.w.y * rx, vn = vx * nx + vz * nz; if (vn >= 0) return; const rn = rz * nx - rx * nz, im = 1 / (1 / this.m + (rn * rn) / this.I.y), j = -vn * 1.12 * im, tx = -nz, tz = nx, vt = vx * tx + vz * tz, jt = clamp(-vt * im * 0.6, -j * 0.22, j * 0.22);
@@ -140,7 +149,7 @@ export class CarPhysics {
 
   _post(dt) {
     const wr = this.spec.wr; let spin = 0; for (const w of this.wheels) { const target = w.lock ? 0 : (this.speed / wr) * (1 + w.spin * 1.6) + (w.spin > 0.05 ? Math.sign(this.gear) * w.spin * 14 : 0); w.omega += (target - w.omega) * Math.min(1, dt * 18); w.rot = ((w.rot || 0) + w.omega * dt) % (Math.PI * 2); spin += w.omega; }
-    this.flip = this.up.y < 0.35 ? (this.flip || 0) + dt : 0;
+    this.flip = this.up.y < 0.35 || this.rolled ? (this.flip || 0) + dt * (this.rb && (this.w.lengthSq() > 2 || this.v.lengthSq() > 12) ? 0.25 : 1) : 0; /* let a car that still rolls finish its roll */
   }
 
   /** Writes the pose to the visual car. Wheels are set from the ground itself. */

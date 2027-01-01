@@ -1,7 +1,7 @@
 import { clamp } from '../util/math.js';
 
 /** Car against car. Bodies need: p (centre of mass), fw, v, w, m, I.y, cgz and spec.W / spec.L. */
-const corners = (P) => { const s = P.spec, l = Math.hypot(P.fw.x, P.fw.z) || 1, fx = P.fw.x / l, fz = P.fw.z / l, hw = s.W * 0.485, hl = s.L * 0.49, cx = P.p.x - fx * P.cgz, cz = P.p.z - fz * P.cgz; /* left = (fz, -fx) */ return { fx, fz, hw, hl, cx, cz, c: [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => [cx + fz * hw * a + fx * hl * b, cz - fx * hw * a + fz * hl * b]) }; };
+export const corners = (P) => { const s = P.spec, l = Math.hypot(P.fw.x, P.fw.z) || 1, fx = P.fw.x / l, fz = P.fw.z / l, hw = s.W * 0.485, hl = s.L * 0.49, cx = P.p.x - fx * P.cgz, cz = P.p.z - fz * P.cgz; /* left = (fz, -fx) */ return { fx, fz, hw, hl, cx, cz, c: [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => [cx + fz * hw * a + fx * hl * b, cz - fx * hw * a + fz * hl * b]) }; };
 const inside = (B, x, z) => { const dx = x - B.cx, dz = z - B.cz; return Math.abs(dx * B.fx + dz * B.fz) <= B.hl + 0.03 && Math.abs(dx * B.fz - dz * B.fx) <= B.hw + 0.03; };
 
 /** Overlap of two boxes seen from above: the axis of the least overlap (from b to a), its depth and the middle of the touching patch. */
@@ -14,10 +14,13 @@ export function overlap(a, b) {
 }
 
 /** A shove on the side of the tail: small pushes add up, then the rear tyres let go and the car swings round. */
-function tail(P, box, x, z, dvx, dvz) {
-  const along = (x - box.cx) * box.fx + (z - box.cz) * box.fz, side = Math.abs(dvx * box.fz - dvz * box.fx); if (along > -box.hl * 0.28 || side < 0.02) return; const speed = Math.hypot(P.v.x, P.v.z); if (speed < 4) return;
+function tail(P, box, x, z, dvx, dvz, least = 0.02) {
+  const along = (x - box.cx) * box.fx + (z - box.cz) * box.fz, side = Math.abs(dvx * box.fz - dvz * box.fx); if (along > -box.hl * 0.28 || side < least) return; const speed = Math.hypot(P.v.x, P.v.z); if (speed < 4) return;
   P.shove = (P.shove || 0) + side * clamp((-along / box.hl) * 1.5, 0, 1); if (P.shove > 0.7) { P.upset = Math.max(P.upset || 0, clamp(0.7 + P.shove * 0.42, 0.9, 2.3) * (P.steady || 1)); P.spins = (P.spins || 0) + (P.pit ? 0 : 1); P.pit = true; }
 }
+
+/** The same for a contact that Rapier has solved: (x, z) where, (dvx, dvz) what it did to the speed of P. */
+export const nudge = (P, x, z, dvx, dvz) => tail(P, corners(P), x, z, dvx, dvz, 0.002);
 
 /** One shared push at the point of contact, with the real mass and yaw inertia of both cars. Returns the closing speed. */
 export function bump(A, B) {

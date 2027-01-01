@@ -42,14 +42,15 @@ export function placeAll(world) {
   const street = (kind) => { const k = snow && STREET[kind + 'Snow'] ? kind + 'Snow' : kind; def(k, 's:' + k, STREET[k]); return k; };
   const nature = (kind) => { def(kind, 'n:' + kind, NATURE[kind]); return kind; };
 
+  const note = (name, m, o = null) => (world.breaks ||= []).push({ name, m: m.toArray(), o }), WOOD = { zerdzie: 1, sztachety: 1, balustrada: 1 }, SIGN = { szewron: 1, 'pachołek': 1 };
   const put = (name, x, z, ry, s = 1, o = {}) => {
     const d = sc.kinds.get(name), y = (o.y ?? T.groundAt(x, z)) + (o.dy || 0);
     M.compose(P.set(x, y, z), Q.setFromAxisAngle(UP, ry), S.set(s * (o.sx || 1), s * (o.sy || 1), s * (o.sx || 1))); sc.add(name, M, tint(o.tint ?? d.tint ?? 0.04));
-    if (d.r && o.collide !== false) col.circle(x, z, d.r * s, y, 4); return y;
+    if (d.r && o.collide !== false) col.circle(x, z, d.r * s, y, 4); if (SIGN[name]) note(name, M, d.r ? col.list.at(-1) : null); return y;
   };
   const seg = (name, x0, z0, y0, x1, z1, y1, L, h) => { // sheared so that posts stay upright on slopes
     const dx = (x1 - x0) / L, dz = (z1 - z0) / L, l = Math.hypot(dx, dz); M.set(dz / l, 0, dx, (x0 + x1) / 2, 0, 1, (y1 - y0) / L, (y0 + y1) / 2, -dx / l, 0, dz, (z0 + z1) / 2, 0, 0, 0, 1); sc.add(name, M, tint(0.08));
-    if (h) col.box((x0 + x1) / 2, (z0 + z1) / 2, 0.14, L * l / 2, Math.atan2(dx, dz), (y0 + y1) / 2, h);
+    if (h) col.box((x0 + x1) / 2, (z0 + z1) / 2, 0.14, L * l / 2, Math.atan2(dx, dz), (y0 + y1) / 2, h); if (WOOD[name]) note(name, M, col.list.at(-1));
   };
   const side = (i, lat) => [t.x[i] + t.tz[i] * lat, t.z[i] - t.tx[i] * lat];
   const smoke = [], lampList = [], beacons = []; world.houses = [];
