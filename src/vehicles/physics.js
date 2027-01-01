@@ -28,7 +28,7 @@ export class CarPhysics {
     this.p = new THREE.Vector3(); this.q = new THREE.Quaternion(); this.v = new THREE.Vector3(); this.w = new THREE.Vector3(); this.f = new THREE.Vector3(); this.tq = new THREE.Vector3();
     this.R = new THREE.Matrix3(); this.up = new THREE.Vector3(0, 1, 0); this.fw = new THREE.Vector3(0, 0, 1); this.lf = new THREE.Vector3(1, 0, 0);
     this.in = { throttle: 0, brake: 0, steer: 0, hand: 0 }; this.steer = 0; this.gear = 1; this.rpm = 850; this.shift = 0; this.acc = 0; this.time = 0; this.g = new THREE.Vector3(); this.impact = 0; this.upset = 0; this.shove = 0; this.air = 0; this.hint = -1; this.speed = 0; this.slipA = 0; this.ext = 0;
-    this.wheels = [0, 1, 2, 3].map((i) => ({ front: i < 2, side: i % 2 ? -1 : 1, x: ((i % 2 ? -1 : 1) * spec.tr) / 2, z: axles[i < 2 ? 0 : 1], comp: 0, prev: 0, load: 0, ground: false, slip: 0, slipLat: 0, spin: 0, omega: 0, surf: 'asphalt', n: new THREE.Vector3(0, 1, 0), c: new THREE.Vector3(), y: 0, bump: 0 }));
+    this.wheels = [0, 1, 2, 3].map((i) => ({ front: i < 2, side: i % 2 ? -1 : 1, x: ((i % 2 ? -1 : 1) * spec.tr) / 2, z: axles[i < 2 ? 0 : 1], comp: 0, prev: 0, load: 0, ground: false, slip: 0, slipLat: 0, bite: 0, spin: 0, omega: 0, surf: 'asphalt', n: new THREE.Vector3(0, 1, 0), c: new THREE.Vector3(), y: 0, bump: 0 }));
     this.setup();
   }
 
@@ -93,9 +93,9 @@ export class CarPhysics {
     }
     for (let a = 0; a < 2; a++) { const L = wheels[a * 2], R = wheels[a * 2 + 1], d = (clamp(L.comp, 0, 1) - clamp(R.comp, 0, 1)) * this.arbK[a]; L.arb = d; R.arb = -d; }
     for (const [i, w] of wheels.entries()) {
-      w.load = 0; if (!w.ground) { w.slip *= 0.99; w.spin *= 0.98; if (up.y > 0.4 && w.gap < 0.5 && !this.rolled) this.stick++; continue; }
+      w.load = 0; if (!w.ground) { w.slip *= 0.99; w.bite = 0; w.spin *= 0.98; if (up.y > 0.4 && w.gap < 0.5 && !this.rolled) this.stick++; continue; }
       const cv = clamp((w.comp - w.prev) / dt, -3, 3); let N = w.k * Math.max(w.comp, 0) + w.cd * (cv > 0 ? 0.85 : 1.25) * cv + w.arb; const over = w.comp - w.bumpT; if (over > 0) N += over * w.k * 9 + Math.max(cv, 0) * w.cd * 2.4; N = clamp(N, 0, w.mc * G * 7); if (w.comp <= 0) N = Math.min(N, w.mc * G * 0.2); w.load = N; grounded++;
-      const n = w.n; v1.set(w.gx - this.p.x, w.gy - this.p.y, w.gz - this.p.z); const rx = v1.clone(); this._force(v2.copy(up).multiplyScalar(N * 0.35).addScaledVector(n, N * 0.65), rx); if (N < 1) continue;
+      const n = w.n; v1.set(w.gx - this.p.x, w.gy - this.p.y, w.gz - this.p.z); const rx = v1.clone(); this._force(v2.copy(up).multiplyScalar(N * 0.35).addScaledVector(n, N * 0.65), rx); if (N < 1) { w.bite = 0; continue; }
       // tyre frame on the ground
       const st = w.front ? this.steer : 0, cs = Math.cos(st), sn = Math.sin(st), F = v1.copy(fw).multiplyScalar(cs).addScaledVector(lf, sn); F.addScaledVector(n, -F.dot(n)).normalize(); const fx = F.x, fy = F.y, fz = F.z, L = v2.crossVectors(n, F), lx = L.x, ly = L.y, lz = L.z;
       const wx = this.w.y * rx.z - this.w.z * rx.y, wy = this.w.z * rx.x - this.w.x * rx.z, wz = this.w.x * rx.y - this.w.y * rx.x, px = this.v.x + wx, py = this.v.y + wy, pz = this.v.z + wz, vx = px * fx + py * fy + pz * fz, vy = px * lx + py * ly + pz * lz;
@@ -105,7 +105,7 @@ export class CarPhysics {
       const dem = Math.abs(Fx) / Math.max(cap, 1); let lock2 = 0; w.spin += (((dw.includes(i) && dem > 1 && thr > 0.1 ? clamp((dem - 1) * 0.9, 0, 1) : 0)) - w.spin) * 0.06; if (dem > 0.98) { const pw = thr > 0.1 && brk < 0.1; Fx = Math.sign(Fx) * cap * (pw ? lerp(0.96, 0.86, clamp(dem - 1, 0, 1)) : 0.94); lock2 = pw ? clamp(dem - 1, 0, 1) : 0; }
       // lateral: slip-angle curve, progressive past the peak, friction circle
       const den = Math.max(Math.abs(vx), 1.6), al = Math.atan2(vy, den), pk = 0.12 + Math.max(0, 1.28 - S.mu) * 0.09, x = Math.abs(al) / pk, curve = x < 1 ? Math.sin((x * Math.PI) / 2) ** 0.92 : lerp(1, S.slide, Math.min(1, (x - 1) / 3.2)); const room = Math.sqrt(Math.max(1 - (Fx / Math.max(cap, 1)) ** 2, 0.09)); let lat = cap * curve * (lock1 ? 0.5 : room) * (1 - 0.25 * lock2); lat = Math.min(lat, (Math.abs(vy) * w.mc) / dt * 0.5); const Fy = -Math.sign(vy) * lat;
-      w.slipLat = Math.abs(vy); w.slip = clamp(Math.max(x - 0.9, 0) * 0.5 * Math.min(1, sp / 4) + w.spin * 0.9 + (lock1 && sp > 2 ? 0.8 : 0) + (brk > 0.5 && dem > 1 && sp > 6 ? 0.35 : 0), 0, 1); w.lock = lock1;
+      w.slipLat = Math.abs(vy); w.slip = clamp(Math.max(x - 0.9, 0) * 0.5 * Math.min(1, sp / 4) + w.spin * 0.9 + (lock1 && sp > 2 ? 0.8 : 0) + (brk > 0.5 && dem > 1 && sp > 6 ? 0.35 : 0), 0, 1); w.lock = lock1; w.bite += (((brk > 0.25 || lock1) && sp > 0.8 ? clamp((dem - 0.82) * 3, 0, 1) : 0) - w.bite) * Math.min(1, dt * 14); /* how hard the brakes drag the tyre: only for the ear */
       // tall cars: part of the side force acts near the roll centre, not at the tarmac
       const rc = this.rc; v3.set(0, 0, 0); const FX = fx * Fx + lx * Fy, FY = fy * Fx + ly * Fy, FZ = fz * Fx + lz * Fy; this.f.x += FX; this.f.y += FY; this.f.z += FZ; const RY = rx.y + rc; this.tq.x += RY * FZ - rx.z * FY; this.tq.y += rx.z * FX - rx.x * FZ; this.tq.z += rx.x * FY - RY * FX;
     }
