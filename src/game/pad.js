@@ -38,7 +38,7 @@ export class Pad {
   hit(k) { return this.now[k] > 0.5 && !(this.was[k] > 0.5); }
   get names() { const i = this.id || ''; return /054c|sony|dualsense|dualshock|playstation|^wireless controller/i.test(i) ? NAMES.ps : /057e|pro controller|joy-con|nintendo/i.test(i) ? NAMES.nsw : NAMES.xbox; }
   get title() { const n = (this.id || '').replace(/\(.*?(\)|$)/g, '').replace(/^[0-9a-f]{3,4}-[0-9a-f]{3,4}-/i, '').trim(), q = n.replace(/\s*(wireless|controller|gamepad)/gi, '').trim() || (this.names === NAMES.ps ? 'PlayStation' : this.names === NAMES.nsw ? 'Switch' : n); return q.length > 18 ? q.slice(0, 17).trim() + '…' : q || '1'; }
-  rumble(s, ms) { if (this.motors === false) return; try { this.gp?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: cl(s), weakMagnitude: cl(s * 0.7) })?.catch?.(() => {}); } catch { /* no motors */ } }
+  rumble(s, ms) { if (this.motors === false || this.g.audio?.off.has('rumble')) return; try { this.gp?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: cl(s), weakMagnitude: cl(s * 0.7) })?.catch?.(() => {}); } catch { /* no motors */ } }
 
   update(dt) {
     const g = this.g, L = this.list(); let q = L.find((p) => p.index === this.idx && p.id === this.id); this.clock += dt; this.calm = q && this.live(q) ? 0 : this.calm + dt; const other = L.find((p) => p !== q && this.live(p)); if (other && (!q || (this.calm > 1 && vendor(other.id) !== vendor(q.id)))) q = other; q = q || L[0]; this.gp = q || null;

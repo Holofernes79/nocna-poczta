@@ -33,7 +33,7 @@ export class EngineVoice {
     this.ac = ac; this.out = ac.createChannelSplitter(2); this.live = true;
     if (mode.get(ac) === 'worklet') { const n = (this.node = new AudioWorkletNode(ac, 'prl-engine', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { seed } })); this.p = n.parameters; this.send = (m) => n.port.postMessage(m); }
     else { // no AudioParams here: the synthesiser glides to the new values over each block by itself
-      const s = new EngineSynth(ac.sampleRate, seed), v = { rpm: 850, throttle: 0, load: 0 }, n = (this.node = ac.createScriptProcessor(1024, 0, 2)); let on = true; this.v = v;
+      const s = new EngineSynth(ac.sampleRate, seed), v = { rpm: 850, throttle: 0, load: 0 }, n = (this.node = ac.createScriptProcessor(4096, 0, 2) /* the page draws the game on the same thread: a short buffer runs dry */); let on = true; this.v = v;
       n.onaudioprocess = (e) => { const b = e.outputBuffer; if (on) s.render(b.getChannelData(0), b.getChannelData(1), b.length, v.rpm, v.throttle, v.load); }; this.send = (m) => { if (m.preset) s.preset(m.preset); if (m.start) s.start(); if (m.pop) s.pop(m.pop); if (m.on !== undefined) on = m.on; };
     }
     this.node.connect(this.out);

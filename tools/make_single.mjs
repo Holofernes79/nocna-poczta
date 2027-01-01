@@ -41,6 +41,8 @@ html = html
 
 const out = path.join(outDir, 'PRL-Rally.html');
 fs.writeFileSync(out, html);
+// The same game that opens with the sound check on: engine and surroundings only, every other layer behind a switch.
+fs.writeFileSync(path.join(outDir, 'PRL-Rally-proba-dzwieku.html'), html.replace('<script>window.__PREV=', () => '<script>window.SOUND_CHECK=1;window.__PREV='));
 console.log(JSON.stringify({
   out,
   mb: +(fs.statSync(out).size / 1048576).toFixed(2),

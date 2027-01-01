@@ -15,6 +15,7 @@ import { Cargo } from './cargo.js';
 const OUTFIT_OF = { zima: 'zima', wiosna: 'wiosna', lato: 'lato', jesień: 'jesien' }; // the postman dresses for the route
 import { Audio } from './audio.js';
 import { EngineTuner } from '../engine-sim/tuner.js';
+import { SoundLab } from './soundlab.js';
 import { CameraRig } from './cameras.js';
 import { RaceMode } from './race.js';
 import { FreeMode } from './free.js';
@@ -41,7 +42,7 @@ const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelect
 export class Game {
   constructor() {
     const c = $('#scene'), r = (this.r = new THREE.WebGLRenderer({ canvas: c, antialias: false, powerPreference: 'high-performance', stencil: false })); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = true; r.toneMapping = THREE.NoToneMapping; this.post = new PostFX(r); this.cam = new THREE.PerspectiveCamera(56, 1, 0.3, 4200);
-    this.lang = store('lang') || 'pl'; this.keys = {}; this.audio = new Audio(); this.tuner = new EngineTuner(this); this.perf = { fps: 60, scale: 1, auto: true, t: 0, good: 0, bad: 0, hold: 0 }; this.state = 'load'; this.sel = { map: store('map') || 'beskid', car: store('car') || 'honker', color: +(store('color') || 0), mode: store('mode3') || 'race', laps: +(store('laps') || 1), level: +(store('level') ?? 1), field: store('field') === 'same' ? 'same' : 'mixed', time: null, weather: null }; if (!MAPS.some((m) => m.id === this.sel.map)) this.sel.map = 'tatry';
+    this.lang = store('lang') || 'pl'; this.keys = {}; this.audio = new Audio(); this.tuner = new EngineTuner(this); this.lab = new SoundLab(this); this.perf = { fps: 60, scale: 1, auto: true, t: 0, good: 0, bad: 0, hold: 0 }; this.state = 'load'; this.sel = { map: store('map') || 'beskid', car: store('car') || 'honker', color: +(store('color') || 0), mode: store('mode3') || 'race', laps: +(store('laps') || 1), level: +(store('level') ?? 1), field: store('field') === 'same' ? 'same' : 'mixed', time: null, weather: null }; if (!MAPS.some((m) => m.id === this.sel.map)) this.sel.map = 'tatry';
     this.hud = new Hud(this); this.pace = new Pace(this); this.pad = new Pad(this); this.touch = new Touch(this); this.settings = new Settings(this); this.garageUi = new Garage(this); this.ui(); addEventListener('resize', () => this.resize()); this.resize(); this.input(); this.boot(); let last = performance.now(); const loop = (n) => { requestAnimationFrame(loop); const dt = Math.min((n - last) / 1000, 0.1); last = n; if (dt > 0) this.frame(dt); }; requestAnimationFrame(loop);
   }
   get t() { return T[this.lang]; }
