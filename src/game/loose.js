@@ -38,6 +38,8 @@ const WOOD = {
   'pachołek': { hw: 0.07, hl: 0.07, v: 0.4, E: 80, parts: [['pachołek', 0, 0.47, 0]] },
 };
 
+WOOD.zerdzieSnow = WOOD.zerdzie; WOOD.sztachetySnow = WOOD.plotek = WOOD.sztachety;
+
 /**
  * The world of Rapier: loose things, fences that break and the bodies of the cars. Engine, tyres and springs stay in
  * vehicles/physics.js. It says where a car would be after each step; Rapier moves it there, or finds what is in the way,
@@ -76,8 +78,8 @@ export class Loose {
       tyres: (s, d) => { for (let i = 0; i < 3; i++) for (let k = 0; k < 4; k++) put('tyre', s + i * 0.72, d * (hw - 0.05), k * 0.17); },
       bales: (s, d) => { for (let i = 0; i < 4; i++) put('bale', s + i * 0.98, d * (hw - 0.05), 0, Math.PI / 2, 0.03); for (let i = 0; i < 3; i++) put('bale', s + 0.49 + i * 0.98, d * (hw - 0.05), 0.4, Math.PI / 2, 0.03); },
       cans: (s, d) => { for (let i = 0; i < 5; i++) put('can', s + i * 0.42 + r() * 0.06, d * (hw - 0.5 + (i % 2) * 0.36)); },
-    }, K = ['crates', 'cones', 'tyres', 'bales', 'cans', 'cones']; let k = 0;
-    for (let s = 95; s < t.length - 40; s += 62 + r() * 30) { const c = t.curv[wrap(Math.round(s / DS), t.n)], n = Math.abs(c) > 0.008 ? (r() < 0.5 ? 'bales' : 'tyres') : K[k++ % K.length], d = Math.abs(c) > 0.008 ? (r() < 0.6 ? Math.sign(c) : -Math.sign(c)) : r() < 0.5 ? 1 : -1; if (ok(s) && ok(s + 15)) sets[n](s, d); }
+    }, town = !!w.map.city, K = town ? ['crates', 'cones', 'cones'] : ['crates', 'cones', 'tyres', 'bales', 'cans', 'cones']; let k = 0;
+    for (let s = 95; s < t.length - 40; s += 62 + r() * 30) { const c = t.curv[wrap(Math.round(s / DS), t.n)], n = Math.abs(c) > 0.008 ? (r() < 0.5 && !town ? 'bales' : 'tyres') : K[k++ % K.length], d = Math.abs(c) > 0.008 ? (r() < 0.6 ? Math.sign(c) : -Math.sign(c)) : r() < 0.5 ? 1 : -1; if (ok(s) && ok(s + 15)) sets[n](s, d); }
     for (const b of w.bales || []) L.push({ ...b }); // those in front of the spectators
     const { R, W, w: { terrain: T } } = this; for (const o of L) { const q = KINDS[o.kind]; o.y = T.groundAt(o.x, o.z) + q.h + o.up + 0.006; o.q = new THREE.Quaternion().setFromAxisAngle(_v.set(0, 1, 0), o.yaw); const n = T.normalAt(o.x, o.z, _v); if (!o.up && Math.abs(n.y) > 0.9) o.q.premultiply(_q.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n)); const B = (o.b = W.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(o.x, o.y, o.z).setRotation(o.q).setLinearDamping(0.12).setAngularDamping(0.5).setSoftCcdPrediction(0.6).setSleeping(true))); for (const d of q.shape(R)) W.createCollider(d.setCollisionGroups(g(ITEM, ALL)).setFriction(0.7).setRestitution(o.kind === 'tyre' ? 0.45 : 0.15), B); o.m = q.m; this.by.set(B.handle, o); o.p1 = new THREE.Vector3(); o.q1 = new THREE.Quaternion(); }
   }

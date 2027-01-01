@@ -10,7 +10,7 @@ import { Ambient } from './ambient.js';
 
 export class World {
   /** Only the shell; build() fills it in steps, so that the menu stays alive meanwhile. */
-  constructor(renderer, map) { this.map = map; this.loose = map.id === 'beskid'; /* trial of Rapier on one route */ this.renderer = renderer; this.scene = new THREE.Scene(); }
+  constructor(renderer, map) { this.map = map; this.loose = true; this.renderer = renderer; this.scene = new THREE.Scene(); }
   /** `next` runs between the steps: await it; when it answers false, the player has already moved on to another route. */
   async build(next = async () => true) {
     const { map, renderer } = this, ok = async (f) => { const t = performance.now(); f(); (this.times ||= []).push(performance.now() - t); return next(); };

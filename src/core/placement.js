@@ -42,7 +42,7 @@ export function placeAll(world) {
   const street = (kind) => { const k = snow && STREET[kind + 'Snow'] ? kind + 'Snow' : kind; def(k, 's:' + k, STREET[k]); return k; };
   const nature = (kind) => { def(kind, 'n:' + kind, NATURE[kind]); return kind; };
 
-  const note = (name, m, o = null) => (world.breaks ||= []).push({ name, m: m.toArray(), o }), WOOD = { zerdzie: 1, sztachety: 1, balustrada: 1 }, SIGN = { szewron: 1, 'pachołek': 1 };
+  const note = (name, m, o = null) => (world.breaks ||= []).push({ name, m: m.toArray(), o }), WOOD = { zerdzie: 1, sztachety: 1, balustrada: 1, zerdzieSnow: 1, sztachetySnow: 1, plotek: 1 }, SIGN = { szewron: 1, 'pachołek': 1 };
   const put = (name, x, z, ry, s = 1, o = {}) => {
     const d = sc.kinds.get(name), y = (o.y ?? T.groundAt(x, z)) + (o.dy || 0);
     M.compose(P.set(x, y, z), Q.setFromAxisAngle(UP, ry), S.set(s * (o.sx || 1), s * (o.sy || 1), s * (o.sx || 1))); sc.add(name, M, tint(o.tint ?? d.tint ?? 0.04));
