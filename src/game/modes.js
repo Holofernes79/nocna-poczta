@@ -38,7 +38,7 @@ export class TrialMode {
   constructor(g) {
     this.g = g; this.id = 'trial'; const t = g.world.track, n = (this.n = 10); this.cps = Array.from({ length: n }, (_, k) => t.at(((k + 1) / n) * t.length % t.length)); this.i = 0; this.t = 0; this.state = 'count'; this.cd = 3.2; this.rec = []; this.splits = []; this.best = best.get(g.map.id, g.spec.id + g.rules); this.gd = best.ghost(g.map.id + g.rules);
     buildGates(this, g); this._mark();
-    if (this.gd) { const c = (this.ghost = new Car(g.specOf(this.gd.car), 0)); c.group.visible = false; c.ready.then(() => { c.group.traverse((o) => { if (o.isSprite) o.visible = false; if (!o.isMesh) return; o.castShadow = o.receiveShadow = false; o.material = this.gm || (this.gm = new THREE.MeshBasicMaterial({ color: 0x9fc4ff, transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending })); }); }); g.world.scene.add(c.group); }
+    if (this.gd) { const c = (this.ghost = new Car(g.specOf(this.gd.car), 0)); c.group.visible = false; c.ready.then(() => { if (c.driver) c.driver.group.visible = false; /* without his own shader the man would stand upright through the roof */ c.group.traverse((o) => { if (o.isSprite) o.visible = false; if (!o.isMesh) return; o.castShadow = o.receiveShadow = false; o.material = this.gm || (this.gm = new THREE.MeshBasicMaterial({ color: 0x9fc4ff, transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending })); }); }); g.world.scene.add(c.group); }
   }
   _mark() { this.gates.forEach((q, k) => { q.visible = k === this.i || k === this.i + 1 || k === this.n - 1; q.getObjectByName('beam').visible = k === this.i; }); }
   get target() { const c = this.cps[this.i]; return c && { x: c.x, z: c.z, y: c.y }; }
