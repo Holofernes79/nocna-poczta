@@ -123,7 +123,7 @@ export class Loose {
       c.u.copy(P.p).sub(c.p0).divideScalar(h); _q.copy(c.q0).invert().premultiply(P.q); if (_q.w < 0) _q.set(-_q.x, -_q.y, -_q.z, -_q.w); const s = Math.hypot(_q.x, _q.y, _q.z), a = s > 1e-9 ? (2 * Math.atan2(s, _q.w)) / s / h : 0; c.wu.set(_q.x * a, _q.y * a, _q.z * a); c.b.setTranslation(c.p0, false); c.b.setRotation(c.q0, false); c.b.setLinvel(c.u, true); c.b.setAngvel(c.wu, true); });
     if (first) for (const [P, c] of ghosts) { const o = c.b.translation(); _q.setFromAxisAngle(_v.set(0, 1, 0), Math.atan2(P.fw.x, P.fw.z)); if (Math.hypot(o.x - P.p.x, o.z - P.p.z) > 4) { c.b.setTranslation(P.p, false); c.b.setRotation(_q, false); } c.b.setNextKinematicTranslation(P.p); c.b.setNextKinematicRotation(_q); }
     if (!this.act.length && !this._near(cars)) { return; } // the way is clear and nothing moves: the cars are where their own physics put them
-    W.step(); this.work++;
+    this._go(); this.work++;
     for (const [P, c] of cars) {
       const p = c.b.translation(), v = c.b.linvel(), w = c.b.angvel(), q = c.b.rotation(), dv = (c.dv ||= new THREE.Vector3()).set(v.x - c.u.x, v.y - c.u.y, v.z - c.u.z), dw = _v.set(w.x - c.wu.x, w.y - c.wu.y, w.z - c.wu.z); if (dv.lengthSq() < 1e-6 && dw.lengthSq() < 1e-6 && Math.hypot(p.x - P.p.x, p.y - P.p.y, p.z - P.p.z) < 2e-3) { dv.set(0, 0, 0); continue; }
       P.p.set(p.x, p.y, p.z); P.q.set(q.x, q.y, q.z, q.w).normalize(); P.v.add(dv); P.w.add(dw); if (P.w.lengthSq() > 64) P.w.setLength(8); P._axes(); const b = dv.length(); P.blow = Math.max(P.blow, b); if (P === cars[0][0] && b * P.m > 12 && b < 0.6 && this.quiet <= 0) { this.quiet = 0.08; this.g.audio.thud?.(clamp((b * P.m) / 420, 0.06, 0.5)); }
@@ -131,6 +131,8 @@ export class Loose {
     for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) this._meet(cars[i], cars[j]);
     const act = (this.act = []); W.forEachActiveRigidBody((b) => { const o = this.by.get(b.handle); if (!o) return; const p = b.translation(), q = b.rotation(); o.p1.set(p.x, p.y, p.z); o.q1.set(q.x, q.y, q.z, q.w); act.push(o); if (Math.abs(p.y) > 900) b.sleep(); }); this.awake = act.length;
   }
+  /** World.step() without its second half, which looks through every body and collider for pieces of soft bodies. There are none here, and it cost twice as much as the step. */
+  _go() { const W = this.W; W.physicsPipeline.step(W.gravity, W.integrationParameters, W.islands, W.broadPhase, W.narrowPhase, W.bodies, W.colliders, W.softBodies, W.impulseJoints, W.multibodyJoints, W.ccdSolver); }
   _near(cars) { for (let i = 0; i < cars.length; i++) { const P = cars[i][0], s = Math.hypot(P.v.x, P.v.z) * 0.1, d = 6 + s, X = P.p.x, Z = P.p.z; if (P.rolled) return true; for (let j = i + 1; j < cars.length; j++) { const Q = cars[j][0].p; if (Math.abs(Q.x - X) < 7 && Math.abs(Q.z - Z) < 7) return true; } const r = P.spec.L / 2 + 0.6 + s; for (let a = -1; a < 2; a++) for (let c = -1; c < 2; c++) for (const o of this.w.colliders.near(X + a * 8, Z + c * 8)) { const R = o.t === 0 ? o.r : Math.hypot(o.hw, o.hd); if (Math.hypot(o.x - X, o.z - Z) < R + r) return true; } for (const o of this.items) if (Math.abs(o.p1.x - X) < d && Math.abs(o.p1.z - Z) < d) return true; for (const k in this.parts) for (const o of this.parts[k]) if (!o.off && Math.abs(o.p1.x - X) < d && Math.abs(o.p1.z - Z) < d) return true; } return false; }
   /** Two cars that touch: how hard for the sound and the sparks, and whether the push has loosened a tail. */
   _meet([A, a], [B, b]) {
