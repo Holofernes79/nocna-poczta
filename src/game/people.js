@@ -2,6 +2,7 @@
 // One instanced mesh for each person and level of detail; the poses of everybody on screen lie in one small
 // texture, so a crowd costs a few draw calls and no work on the vertices for the processor.
 import * as THREE from 'three';
+import { Doll } from './doll.js';
 import { clamp } from '../util/math.js';
 
 const WARM = ['f01', 'm06', 'f05', 'm08', 'f15', 'm20', 'mc7', 'f11', 'm02', 'f14', 'm13', 'f07', 'm14', 'm05'], COLD = ['f04', 'm10', 'f07', 'm05', 'f05', 'md1', 'mc7', 'f09', 'm07', 'f14', 'm17', 'm03', 'f15', 'm13'];
@@ -76,11 +77,14 @@ export class Figures {
     for (let i = 0; i < count; i++) this.S.push({ k: this.K[i % cast.length], a: cast[i % cast.length], x: 0, y: 0, z: 0, yaw: 0, h: 0.97 + ((i * 7) % 5) * 0.015, on: false, look: 0, now: 'idle', t: i * 1.37, was: null, tw: 0, mix: 1, rate: 1, tint: TINT[Math.floor(i / cast.length) ? (i * 5 + 3) % TINT.length : 0] });
   }
   play(i, c, rate = 1) { const s = this.S[i]; s.rate = rate; if (s.now === c) return; if (s.mix < 0.5) { s.now = c; } else { s.was = s.now; s.tw = s.t; s.now = c; s.mix = 0; } s.t = c === 'run' || c === 'walk' ? 0 : i * 0.83; }
+  /** Turns a figure into a limp body, starting from how it stands in this moment. */
+  limp(i, extra) { const s = this.S[i], { o, pose } = this; pose.clip(s.a, s.now, s.t).fk(s.a, s.look); o.position.set(s.x, s.y, s.z); o.rotation.set(0, s.yaw, 0); o.scale.setScalar(s.h); o.updateMatrix(); extra?.(i, pose, s, o.matrix); s.row = -1; return new Doll(s.a, pose, o.matrix, s.h); }
   /** extra(i, pose, s): called with the finished pose, for things held in the hands. */
   draw(dt, cam, extra) {
     for (const k of this.K) for (const m of k.L) m.count = 0; if (!this.visible) { for (const k of this.K) for (const m of k.L) m.visible = false; return; } cam.updateMatrixWorld(); this.fr.setFromProjectionMatrix(m1.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const D = this.pal.image.data, { o, pose } = this, zoom = cam.fov / 50; let any = false; this.drawn = 0;
     for (let i = 0; i < this.n; i++) { const s = this.S[i]; if (!s.on) continue; s.t += dt * s.rate; if (s.mix < 1) { s.mix = Math.min(1, s.mix + dt / FADE); s.tw += dt; } this.sph.center.set(s.x, s.y + 1, s.z); if (!this.fr.intersectsSphere(this.sph)) { extra?.(i, null, s); continue; }
       const d = Math.hypot(s.x - cam.position.x, s.y + 1 - cam.position.y, s.z - cam.position.z) * zoom; if (d > 240) { extra?.(i, null, s); continue; } const l = d < 11 ? 0 : d < 32 ? 1 : 2, m = s.k.L[l], a = s.a; if (m.count >= m.instanceMatrix.count) continue;
+      if (s.rag) { if (!s.rag.still || s.row !== i) { s.rag.pose(pose, o.position); pose.write(a, D, i, s.tint); s.row = i; s.at = (s.at || new THREE.Vector3()).copy(o.position); any = true; } o.position.copy(s.at); o.rotation.set(0, 0, 0); o.scale.setScalar(s.h); o.updateMatrix(); extra?.(i, null, s); m.setMatrixAt(m.count, o.matrix); m.slot.array[m.count] = i; m.count++; this.drawn++; continue; }
       // far away every other picture of the movement is enough
       if (l < 2 || s.row !== i || (this.fi + i) % 3 === 0 || s.mix < 1) { if (s.mix < 1 && s.was) { const k = s.mix * s.mix * (3 - 2 * s.mix); pose.clip(a, s.was, s.tw).clip(a, s.now, s.t, k); } else pose.clip(a, s.now, s.t); pose.fk(a, s.look); o.position.set(s.x, s.y, s.z); o.rotation.set(0, s.yaw, 0); o.scale.setScalar(s.h); o.updateMatrix(); extra?.(i, pose, s, o.matrix); pose.write(a, D, i, s.tint); s.row = i; any = true; } else { o.position.set(s.x, s.y, s.z); o.rotation.set(0, s.yaw, 0); o.scale.setScalar(s.h); o.updateMatrix(); }
       m.setMatrixAt(m.count, o.matrix); m.slot.array[m.count] = i; m.count++; this.drawn++; }

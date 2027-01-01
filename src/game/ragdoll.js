@@ -3,6 +3,9 @@ import { clamp } from '../util/math.js';
 
 const V = () => new THREE.Vector3(), a1 = V(), a2 = V(), a3 = V(), X = V(), Y = V(), Z = V(), q1 = new THREE.Quaternion(), m1 = new THREE.Matrix4(), S = V(), H = 1 / 120, G = 9.81;
 
+/** Keeps a ball out of a house, a trunk or a fence. */
+export function outOf(q, r, c) { if (q.y > c.y + c.h || q.y < c.y - 0.5) return; const dx = q.x - c.x, dz = q.z - c.z; if (c.t === 0) { const d = Math.hypot(dx, dz), e = c.r + r - d; if (e > 0 && d > 1e-4) { const k = Math.min(e, 0.2) / d; q.x += dx * k; q.z += dz * k; } } else { const lx = dx * c.c - dz * c.s, lz = dx * c.s + dz * c.c, ex = c.hw + r - Math.abs(lx), ez = c.hd + r - Math.abs(lz); if (ex > 0 && ez > 0) { let mx = 0, mz = 0; if (ex < ez) mx = Math.sign(lx) * Math.min(ex, 0.2); else mz = Math.sign(lz) * Math.min(ez, 0.2); q.x += mx * c.c + mz * c.s; q.z += -mx * c.s + mz * c.c; } } }
+
 /**
  * A four-legged body that has lost its footing: sixteen points with weight, held together by bones of fixed length. The trunk is stiff,
  * the neck and the legs are limp. Points: 0-3 hips, 4-5 middle of the trunk, as thick as it is, 6 root of the neck, 7 muzzle, 8-11 knees, 12-15 hooves.
@@ -31,7 +34,7 @@ export class Ragdoll {
       for (const [i, j, l, k, far] of C) { a1.subVectors(p[j], p[i]); const d = a1.length(); if (d < 1e-6 || (far && d >= l)) continue; a1.multiplyScalar(((d - l) / d / (w[i] + w[j])) * k); p[i].addScaledVector(a1, w[i]); p[j].addScaledVector(a1, -w[j]); }
       for (let i = 0; i < 16; i++) { const q = p[i], g = T.groundAt(q.x, q.z, q.y + 0.5) + r[i], d = g - q.y; if (d <= 0) continue; q.y += Math.min(d, 0.25); if (i < 8) hit = true; /* rubbing takes off as much as the ground pushes back */ const tx = q.x - o[i].x, tz = q.z - o[i].z, l = Math.hypot(tx, tz); if (l > 1e-7) { const k = Math.min(1, (this.D.rub * d) / l); q.x -= tx * k; q.z -= tz * k; } }
     }
-    for (let i = 0; i < 8; i++) for (const c of near) { const q = p[i]; if (q.y > c.y + c.h || q.y < c.y - 0.5) continue; const dx = q.x - c.x, dz = q.z - c.z; if (c.t === 0) { const d = Math.hypot(dx, dz), e = c.r + r[i] - d; if (e > 0 && d > 1e-4) { const k = Math.min(e, 0.2) / d; q.x += dx * k; q.z += dz * k; } } else { const lx = dx * c.c - dz * c.s, lz = dx * c.s + dz * c.c, ex = c.hw + r[i] - Math.abs(lx), ez = c.hd + r[i] - Math.abs(lz); if (ex > 0 && ez > 0) { let mx = 0, mz = 0; if (ex < ez) mx = Math.sign(lx) * Math.min(ex, 0.2); else mz = Math.sign(lz) * Math.min(ez, 0.2); q.x += mx * c.c + mz * c.s; q.z += -mx * c.s + mz * c.c; } } }
+    for (let i = 0; i < 8; i++) for (const c of near) outOf(p[i], r[i], c);
     if (hit && this.age < 8) { /* nothing holds it up on its belly: it keels over to one side */ Z.copy(p[4]).sub(p[5]).normalize(); X.copy(p[0]).add(p[2]).sub(p[1]).sub(p[3]); Y.crossVectors(Z, X).normalize(); if (Y.y > 0.6) { if (!this.lean) this.lean = X.y > 0 ? -1 : 1; this.tip = true; for (let i = 0; i < 4; i++) { const k = (i % 2 ? 1 : -1) * this.lean * H * H * 16; p[i].y -= k; } } else this.tip = false; } else this.tip = false;
     for (const P of shapes) this._car(P); let top = 0; const f = Math.exp(-H * (hit ? 1.2 : 0.12)); for (let i = 0; i < 16; i++) { v[i].subVectors(p[i], o[i]).multiplyScalar(f / H); top = Math.max(top, v[i].lengthSq()); } this.touch = hit; this._mid();
     if (hit && !this.tip && top < 0.12) { if ((this.calm += H) > 0.35) { this.still = true; for (const q of v) q.set(0, 0, 0); } } else this.calm = 0;
