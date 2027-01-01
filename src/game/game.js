@@ -117,10 +117,10 @@ export class Game {
     for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { if (this.audio.ac?.state === 'suspended') this.audio.ac.resume(); /* a pad alone may not be allowed to start sound */ if (n === 'keydown' && this.pad.used && this.state === 'drive') this.pad.show(false); });
     addEventListener('keyup', (e) => { this.keys[e.code] = false; }); addEventListener('blur', () => { this.keys = {}; if (this.state === 'drive' && !new URLSearchParams(location.search).has('debug')) this.pause(true); }); this.mouse();
   }
-  /** The horn button. In the militia livery it switches the beacon and the siren instead. */
-  honk() { if (!this.car?.livery?.police) { this.tap = 0.12; return; } this.siren = !this.siren; this.hud.toast(`${this.t.siren}: ${this.siren ? this.t.on : this.t.offS}`); }
+  /** The horn button. In the militia and ambulance liveries it switches the beacon and the siren instead. */
+  honk() { if (!this.car?.livery?.alarm) { this.tap = 0.12; return; } this.siren = !this.siren; this.hud.toast(`${this.t.siren}: ${this.siren ? this.t.on : this.t.offS}`); }
   signals(dt, live) {
-    const L = this.car.livery, pol = !!L?.police, drive = this.state === 'drive', B = L?.beacon; if (!pol || /menu|garage/.test(this.state)) this.siren = false; this.tap = Math.max(0, (this.tap || 0) - dt); const held = drive && !pol && (this.tap > 0 || !!this.keys.KeyH || this.pad.now.x > 0.5 || !!this.touch.hn), cabin = this.rig.name === 'cabin' && live;
+    const L = this.car.livery, alarm = !!L?.alarm, drive = this.state === 'drive', B = L?.beacon; if (!alarm || /menu|garage/.test(this.state)) this.siren = false; this.tap = Math.max(0, (this.tap || 0) - dt); const held = drive && !alarm && (this.tap > 0 || !!this.keys.KeyH || this.pad.now.x > 0.5 || !!this.touch.hn), cabin = this.rig.name === 'cabin' && live;
     this.audio.sig.frame(held, !!this.siren, this.spec.id, cabin); if (B) { B.set(!!this.siren); B.update(live ? dt : 0, this.cam, shared.uNight.value, this.world.ambient.lights[2], cabin ? 0.35 : 1); }
   }
   toggleLights() { this.lights = !this.lightsOn; this.hud.toast(`${this.t.lights}: ${this.lights ? this.t.on : this.t.offS}`); }

@@ -17,6 +17,6 @@ export class Beacon {
   update(dt, cam, night, lit, cab) {
     if (!this.on) return; this.a = (this.a + dt * TURN) % (Math.PI * 2); this.turn.rotation.y = this.a; this.turn.updateWorldMatrix(true, false); this.turn.getWorldPosition(this.at); this.turn.getWorldQuaternion(this.q); const d = this.v.set(0, 0, 1).applyQuaternion(this.q), x = cam.position.x - this.at.x, z = cam.position.z - this.at.z, f = Math.max(0, (d.x * x + d.z * z) / (Math.hypot(x, z) || 1)) ** 10;
     this.dome.emissiveIntensity = 1.1 + 2.6 * f; this.flare.material.opacity = (0.22 + 0.78 * f) * (0.55 + 0.45 * night); this.flare.scale.setScalar(0.5 + 1.5 * f); this.beam.material.uniforms.k.value = (0.05 + 0.3 * night) * cab;
-    if (lit) { lit.color.setHex(0x2f5cff); lit.position.copy(this.at).addScaledVector(d, 2.6); lit.position.y += 0.35; lit.intensity = (20 + 65 * night) * cab; }
+    if (lit) { lit.color.setHex(0x2f5cff); lit.position.copy(this.at).addScaledVector(d, 4.6); lit.position.y += 0.5; lit.intensity = (20 + 60 * night) * cab; }
   }
 }

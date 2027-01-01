@@ -1,9 +1,9 @@
-// The horn of every car and the siren of the militia livery. Both play on the effects bus of audio.js and are made here, without recordings.
+// The horn of every car and the siren of the militia and ambulance liveries. Both play on the effects bus of audio.js and are made here, without recordings.
 const HORN = { fiat125p: [405, 500], kombi: [405, 500], maluch: [415], polonez: [420, 525], syrena: [370], bosto: [370], warszawa: [310, 392], nysa: [330, 415], zuk: [330, 415], tarpan: [330, 415], honker: [340, 428] }; // Hz; cars with two values have a pair of horns
-const LOW = 540, HIGH = 1180, WAIL = 3.4; // the siren: Hz at the bottom and at the top, seconds for one rise and fall
+const LOW = 290, HIGH = 610, WAIL = 4.4; // the siren: Hz at the bottom and at the top, seconds for one rise and fall
 
 /** One period of a horn: a membrane is rich in overtones, and its disc rings loudest around `top` Hz. */
-const voice = (ac, f, top, width, gain) => { const n = Math.min(48, Math.floor(9000 / f)), re = new Float32Array(n + 1), im = new Float32Array(n + 1); for (let k = 1; k <= n; k++) { const a = k ** -0.9 * (1 + gain * Math.exp(-(((k * f - top) / width) ** 2))), ph = k * k * 0.37; /* spread phases: no sharp peaks */ re[k] = a * Math.cos(ph); im[k] = a * Math.sin(ph); } return ac.createPeriodicWave(re, im); };
+const voice = (ac, f, top, width, gain, fall = 0.9) => { const n = Math.min(48, Math.floor(9000 / f)), re = new Float32Array(n + 1), im = new Float32Array(n + 1); for (let k = 1; k <= n; k++) { const a = k ** -fall * (1 + gain * Math.exp(-(((k * f - top) / width) ** 2))), ph = k * k * 0.37; /* spread phases: no sharp peaks */ re[k] = a * Math.cos(ph); im[k] = a * Math.sin(ph); } return ac.createPeriodicWave(re, im); };
 
 export class Signals {
   constructor(audio) { this.a = audio; this.h = this.s = null; this.waves = new Map(); }
@@ -25,6 +25,6 @@ export class Signals {
     const ac = this.a.ac; if (!on) { const s = this.s; if (!s) return; this.s = null; const t = ac.currentTime; s.g.gain.cancelScheduledValues(t); s.g.gain.setTargetAtTime(0, t, 0.05); for (const o of [s.o, s.l]) o.stop(t + 0.5); s.o.onended = () => s.g.disconnect(); return; }
     const out = this._out(); if (!out || this.s) return; const t = ac.currentTime;
     if (!this.curve) { const R = 8000, n = Math.round(R * WAIL), b = (this.curve = ac.createBuffer(1, n, R)), d = b.getChannelData(0); for (let i = 0; i < n; i++) { const p = i / n, k = p < 0.42 ? p / 0.42 : 1 - (p - 0.42) / 0.58; /* up faster than down */ d[i] = LOW * (HIGH / LOW) ** (k * k * (3 - 2 * k)) - LOW; } }
-    const o = ac.createOscillator(), l = ac.createBufferSource(), g = ac.createGain(); o.setPeriodicWave(this._wave('siren', 800, 1700, 900, 1.2)); o.frequency.value = LOW; l.buffer = this.curve; l.loop = true; l.connect(o.frequency); g.gain.setValueAtTime(0, t); g.gain.setTargetAtTime(0.14, t, 0.06); o.connect(g); g.connect(out); o.start(t); l.start(t); this.s = { o, l, g };
+    const o = ac.createOscillator(), l = ac.createBufferSource(), g = ac.createGain(); o.setPeriodicWave(this._wave('siren', 450, 900, 450, 0.5, 1.7) /* few overtones: it should howl, not shriek */); o.frequency.value = LOW; l.buffer = this.curve; l.loop = true; l.connect(o.frequency); g.gain.setValueAtTime(0, t); g.gain.setTargetAtTime(0.14, t, 0.06); o.connect(g); g.connect(out); o.start(t); l.start(t); this.s = { o, l, g };
   }
 }

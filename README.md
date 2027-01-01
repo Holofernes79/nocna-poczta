@@ -89,7 +89,7 @@ Fiat 125p, Fiat 125p Kombi, Fiat 126p, Polonez MR'78, Syrena 105, Syrena Bosto, 
 | `V` | wycieraczki |
 | `P` | tryb foto |
 | `M` / `N` | dźwięk / muzyka |
-| `H` | klakson; w malowaniu „Milicja” włącza i wyłącza koguta z syreną |
+| `H` | klakson; w malowaniu „Milicja” i „Pogotowie” włącza i wyłącza koguta z syreną |
 | `T` | dane techniczne, w tym liczba klatek |
 | `T`, potem `K` | strojenie dźwięku silnika (dla developera) |
 | `Esc` | pauza |
